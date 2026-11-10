@@ -1,0 +1,30 @@
+{
+  "name": "studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "sanity build",
+    "deploy": "sanity deploy",
+    "dev": "sanity dev",
+    "start": "sanity start",
+    "lint": "oxlint",
+    "typegen": "sanity schema extract --workspace default --enforce-required-fields --force && sanity typegen generate",
+    "seed:demo": "node seed/demo.mjs && sanity dataset import seed/demo.ndjson demo --replace"
+  },
+  "dependencies": {
+    "@sanity/icons": "^5.3.0",
+    "@sanity/vision": "^6.24.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "^6.24.0",
+    "sanity-plugin-internationalized-array": "^5.3.10",
+    "styled-components": "^6.6.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2"
+  }
+}
