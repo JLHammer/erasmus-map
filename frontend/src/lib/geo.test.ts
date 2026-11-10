@@ -1,0 +1,158 @@
+import { Object3D, Vector3 } from "three";
+import { describe, expect, it } from "vitest";
+
+import {
+  cameraFacing,
+  directionToLatLng,
+  GLOBE_RADIUS,
+  isFacingCamera,
+  latLngToDirection,
+  latLngToPosition,
+  parseLatLng,
+  placeOnSurface,
+  surfaceNormal,
+  unitsToDegrees,
+  wrapLng,
+  writePositions,
+} from "./geo";
+
+describe("latLngToDirection / directionToLatLng", () => {
+  it("points lng 0 at +z, north at +y and east at +x", () => {
+    close(latLngToDirection(0, 0), 0, 0, 1);
+    close(latLngToDirection(90, 0), 0, 1, 0);
+    close(latLngToDirection(0, 90), 1, 0, 0);
+  });
+
+  it("round-trips", () => {
+    const p = directionToLatLng(latLngToDirection(57.05, 9.92));
+    expect(p.lat).toBeCloseTo(57.05);
+    expect(p.lng).toBeCloseTo(9.92);
+  });
+
+  it("accepts vectors that aren't unit length", () => {
+    expect(directionToLatLng(new Vector3(0, 5, 5)).lat).toBeCloseTo(45);
+  });
+});
+
+describe("unitsToDegrees", () => {
+  it("turns a quarter of the circumference into 90°", () => {
+    expect(unitsToDegrees((2 * Math.PI) / 4)).toBeCloseTo(90);
+  });
+});
+
+const close = (v: Vector3, x: number, y: number, z: number) => {
+  expect(v.x).toBeCloseTo(x);
+  expect(v.y).toBeCloseTo(y);
+  expect(v.z).toBeCloseTo(z);
+};
+
+describe("latLngToPosition", () => {
+  it("places points on the globe", () => {
+    close(latLngToPosition(0, 0), 0, 0, 1);
+    close(latLngToPosition(90, 0), 0, 1, 0);
+    close(latLngToPosition(0, 90), 1, 0, 0);
+  });
+
+  it("places points on the flat map", () => {
+    close(latLngToPosition(0, 180, 1), Math.PI, 0, 0);
+    close(latLngToPosition(-90, 0, 1), 0, -Math.PI / 2, 0);
+  });
+});
+
+describe("surfaceNormal", () => {
+  it("is the sphere normal on the globe and +z on the flat map", () => {
+    close(surfaceNormal(0, 90, 0), 1, 0, 0);
+    close(surfaceNormal(45, 170, 1), 0, 0, 1);
+  });
+
+  it("stays unit length mid-morph, even on the far side", () => {
+    expect(surfaceNormal(30, 179, 0.5).length()).toBeCloseTo(1);
+  });
+});
+
+describe("placeOnSurface", () => {
+  const outwards = (o: Object3D) => new Vector3(0, 0, 1).applyQuaternion(o.quaternion);
+
+  it("lifts the object off the globe and turns its +z outwards", () => {
+    const o = placeOnSurface(new Object3D(), 57.05, 9.92, 0, 0.1);
+    const n = latLngToDirection(57.05, 9.92);
+    const p = n.clone().multiplyScalar(GLOBE_RADIUS + 0.1);
+    close(o.position, p.x, p.y, p.z);
+    close(outwards(o), n.x, n.y, n.z);
+  });
+
+  it("lies flat on the map, facing +z", () => {
+    const o = placeOnSurface(new Object3D(), 45, 90, 1, 0.1);
+    close(o.position, (Math.PI / 2) * GLOBE_RADIUS, (Math.PI / 4) * GLOBE_RADIUS, 0.1);
+    close(outwards(o), 0, 0, 1);
+  });
+
+  it("handles the point facing straight away from +z", () => {
+    const o = placeOnSurface(new Object3D(), 0, 180, 0);
+    close(outwards(o), 0, 0, -1);
+  });
+});
+
+describe("isFacingCamera", () => {
+  const camera = new Vector3(0, 0, 3);
+  it("hides the far side of the globe", () => {
+    expect(isFacingCamera(0, 0, 0, camera)).toBe(true);
+    expect(isFacingCamera(0, 180, 0, camera)).toBe(false);
+  });
+  it("shows everything on the flat map", () => {
+    expect(isFacingCamera(0, 180, 1, camera)).toBe(true);
+  });
+});
+
+describe("cameraFacing", () => {
+  const camera = new Vector3(0, 0, 3);
+  it("is 1 straight below the camera", () => {
+    expect(cameraFacing(0, 0, 0, camera)).toBeCloseTo(1);
+  });
+  it("falls to 0 at the horizon and goes negative beyond it", () => {
+    // Seen from distance 3, the horizon is acos(1/3) ≈ 70.53° from the point below the camera.
+    const horizon = Math.acos(1 / 3) * (180 / Math.PI);
+    expect(cameraFacing(0, horizon, 0, camera)).toBeCloseTo(0);
+    expect(cameraFacing(0, 40, 0, camera)).toBeGreaterThan(cameraFacing(0, 60, 0, camera));
+    expect(cameraFacing(0, 90, 0, camera)).toBeLessThan(0);
+  });
+  it("faces the camera everywhere on the flat map", () => {
+    expect(cameraFacing(0, 180, 1, new Vector3(0, 0, 3))).toBeGreaterThan(0);
+  });
+});
+
+describe("parseLatLng", () => {
+  it("accepts valid points", () => {
+    expect(parseLatLng({ lat: 57.05, lng: 9.92 })).toEqual({ lat: 57.05, lng: 9.92 });
+  });
+  it.each([
+    null,
+    undefined,
+    {},
+    { lat: 57 },
+    { lat: null, lng: 9 },
+    { lat: NaN, lng: 9 },
+    { lat: 91, lng: 9 },
+    { lat: 57, lng: -181 },
+    { lat: 0, lng: 0 },
+  ])("rejects %j", (p) => {
+    expect(parseLatLng(p)).toBeNull();
+  });
+});
+
+describe("wrapLng", () => {
+  it("wraps into [-180, 180)", () => {
+    expect(wrapLng(190)).toBe(-170);
+    expect(wrapLng(-190)).toBe(170);
+    expect(wrapLng(180)).toBe(-180);
+    expect(wrapLng(720 + 10)).toBe(10);
+  });
+});
+
+describe("writePositions", () => {
+  it("lifts each vertex by its height", () => {
+    const out = writePositions(new Float32Array([0, 0, 0.5, 0, 90, 0]), 0);
+    close(new Vector3(out[0], out[1], out[2]), 0, 0, 1.5);
+    close(new Vector3(out[3], out[4], out[5]), 1, 0, 0);
+  });
+});

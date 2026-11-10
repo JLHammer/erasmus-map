@@ -1,0 +1,170 @@
+/*
+ * geo.ts: lat/lng ↔ the 3D scene.
+ *
+ * Every activity has a real-world location (lat/lng from Sanity), but the scene
+ * works in x/y/z. This file is the one place that conversion lives: where a point
+ * sits on the globe, on the flat map or anywhere between the two during the morph,
+ * which way the surface faces there, how to stand an object (like a pin) on it,
+ * and whether the camera can currently see it.
+ * It also validates coordinates, so a missing or broken geopoint in the CMS is
+ * skipped instead of crashing the map or drawing a pin in the wrong place.
+ *
+ * The position and normal formulas are mirrored in GLSL (scene/shaders/geo.ts), which
+ * the globe and the coastline and border lines use. Change one and you must change the other.
+ */
+
+import { MathUtils, Vector3, type Object3D } from "three";
+
+import type { GeoBuffer, LatLng } from "../types/geo";
+
+/** Globe radius in world units. Altitudes and pan limits elsewhere in lib/ are measured in the same units. */
+export const GLOBE_RADIUS = 1;
+
+/** Distance once around the globe at the equator, which is also the flat map's width. */
+export const GLOBE_CIRCUMFERENCE = 2 * Math.PI * GLOBE_RADIUS;
+
+/** Techcollege, Aalborg. The default view and idle reset centre here. */
+export const HOME: LatLng = { lat: 57.05, lng: 9.92 };
+
+const { DEG2RAD, RAD2DEG, clamp, lerp } = MathUtils;
+
+/** Wraps a longitude into [-180, 180). */
+export function wrapLng(lng: number) {
+  return ((((lng + 180) % 360) + 360) % 360) - 180;
+}
+
+/**
+ * Returns a clean LatLng, or null when the point can't be placed on the map:
+ * missing, non-finite or out-of-range values, and 0,0 ("Null Island"), which is
+ * what an unset coordinate usually turns into.
+ */
+export function parseLatLng(
+  point: { lat?: number | null; lng?: number | null } | null | undefined,
+): LatLng | null {
+  const lat = point?.lat;
+  const lng = point?.lng;
+  if (typeof lat !== "number" || typeof lng !== "number") return null;
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  if (lat === 0 && lng === 0) return null;
+  return { lat, lng };
+}
+
+/** A distance along the surface, in world units, as degrees of arc. */
+export function unitsToDegrees(units: number) {
+  return (units / GLOBE_RADIUS) * RAD2DEG;
+}
+
+/**
+ * Direction (unit vector) from the Earth's centre towards a lat/lng.
+ * This sets the globe's orientation (lng 0 faces +z, north is +y, east is +x),
+ * so pins, arcs and the sun all go through here and can't drift apart.
+ */
+export function latLngToDirection(lat: number, lng: number, target = new Vector3()) {
+  const la = lat * DEG2RAD;
+  const lo = lng * DEG2RAD;
+  const c = Math.cos(la);
+  return target.set(c * Math.sin(lo), Math.sin(la), c * Math.cos(lo));
+}
+
+/** Inverse of latLngToDirection. The vector doesn't need to be unit length. */
+export function directionToLatLng(v: Vector3): LatLng {
+  const length = v.length();
+  return {
+    lat: Math.asin(clamp(v.y / length, -1, 1)) * RAD2DEG,
+    lng: Math.atan2(v.x, v.z) * RAD2DEG,
+  };
+}
+
+/**
+ * World position of a lat/lng at a given morph (0 = globe, 1 = flat map).
+ * Must stay identical to geoPosition in scene/shaders/geo.ts, so markers stay on the surface in both views.
+ */
+export function latLngToPosition(lat: number, lng: number, morph = 0, target = new Vector3()) {
+  latLngToDirection(lat, lng, target);
+  return target
+    .set(
+      lerp(target.x, lng * DEG2RAD, morph),
+      lerp(target.y, lat * DEG2RAD, morph),
+      lerp(target.z, 0, morph),
+    )
+    .multiplyScalar(GLOBE_RADIUS);
+}
+
+/**
+ * The direction the surface faces at a lat/lng, unfolding smoothly from the sphere
+ * normal (morph 0) to the flat map's +z (morph 1). It interpolates the angles rather
+ * than the vectors, so it never passes through zero, even for points on the far side.
+ * Mirrored by geoNormal in scene/shaders/geo.ts.
+ */
+export function surfaceNormal(lat: number, lng: number, morph = 0, target = new Vector3()) {
+  const k = 1 - morph;
+  return latLngToDirection(lat * k, lng * k, target);
+}
+
+const _point = new Vector3();
+const _normal = new Vector3();
+
+/**
+ * Fills a position attribute (x, y, z per vertex) from a GeoBuffer at the given morph.
+ * Each vertex is lifted `height` off the surface along its normal.
+ * Only needs re-running while the morph is changing.
+ */
+export function writePositions(
+  coords: GeoBuffer,
+  morph: number,
+  out: Float32Array = new Float32Array(coords.length),
+) {
+  for (let i = 0; i < coords.length; i += 3) {
+    const lat = coords[i];
+    const lng = coords[i + 1];
+    latLngToPosition(lat, lng, morph, _point);
+    surfaceNormal(lat, lng, morph, _normal);
+    _point.addScaledVector(_normal, coords[i + 2]);
+    out[i] = _point.x;
+    out[i + 1] = _point.y;
+    out[i + 2] = _point.z;
+  }
+  return out;
+}
+
+const Z_AXIS = new Vector3(0, 0, 1);
+
+/**
+ * Stands an object on the surface at a lat/lng for the given morph: moves it there,
+ * lifts it `height` along the surface normal and turns its local +z to face out of
+ * the surface. A flat shape built in the xy plane (like a CircleGeometry) then lies
+ * on the ground in both views and unfolds together with the globe.
+ */
+export function placeOnSurface(
+  object: Object3D,
+  lat: number,
+  lng: number,
+  morph: number,
+  height = 0,
+) {
+  latLngToPosition(lat, lng, morph, object.position);
+  surfaceNormal(lat, lng, morph, _normal);
+  object.position.addScaledVector(_normal, height);
+  object.quaternion.setFromUnitVectors(Z_AXIS, _normal);
+  return object;
+}
+
+/**
+ * How squarely the surface at a lat/lng faces the camera: the cosine of the angle
+ * between the surface normal and the direction to the camera. 1 when the camera
+ * looks straight down at it, 0 edge-on at the globe's horizon, negative on the far
+ * side. Use it to fade things out as they turn towards the horizon.
+ */
+export function cameraFacing(lat: number, lng: number, morph: number, cameraPosition: Vector3) {
+  latLngToPosition(lat, lng, morph, _point);
+  surfaceNormal(lat, lng, morph, _normal);
+  const toCamera = _point.subVectors(cameraPosition, _point);
+  const distance = toCamera.length();
+  return distance === 0 ? 1 : _normal.dot(toCamera) / distance;
+}
+
+/** False when the point is on the far side of the globe, e.g. to hide its HTML label or close its info box. */
+export function isFacingCamera(lat: number, lng: number, morph: number, cameraPosition: Vector3) {
+  return cameraFacing(lat, lng, morph, cameraPosition) > 0;
+}

@@ -1,0 +1,102 @@
+/*
+ * zoom.ts: how close the camera is, and what that means.
+ *
+ * The map is pinch-zoomable within limits in both views, and clustering needs to
+ * know how zoomed in the user is. Zoom is expressed as altitude: the camera's
+ * distance to the surface point at the centre of the screen, in world units. That
+ * one number means the same thing on the globe and on the flat map. This file holds
+ * the zoom limits for each view, turns pinches and mouse-wheel input into new
+ * altitudes, and translates altitude into the web-map zoom levels that
+ * supercluster expects.
+ */
+
+import { MathUtils } from "three";
+
+import { GLOBE_CIRCUMFERENCE, GLOBE_RADIUS } from "./geo";
+
+/** Vertical field of view in degrees. The scene's camera must use this value. */
+export const CAMERA_FOV = 45;
+const TAN_HALF_FOV = Math.tan((CAMERA_FOV * MathUtils.DEG2RAD) / 2);
+
+export const GLOBE_ALTITUDE = {
+  min: 0.3 * GLOBE_RADIUS,
+  max: 4 * GLOBE_RADIUS,
+  default: 2 * GLOBE_RADIUS,
+};
+
+/** Closest zoom on the flat map. Its max comes from flatMaxAltitude, which depends on the screen's aspect. */
+export const FLAT_MIN_ALTITUDE = 0.15 * GLOBE_RADIUS;
+
+/**
+ * Supercluster's default `extent`. Measuring the world in these units makes
+ * supercluster's `radius` option mean real screen pixels.
+ */
+const TILE_SIZE = 512;
+
+/** Half the height of the visible ground at the screen centre, in world units. */
+export function visibleHalfHeight(altitude: number) {
+  return altitude * TAN_HALF_FOV;
+}
+
+/**
+ * World units covered by one CSS pixel at the screen centre.
+ * Pixels → units: px * unitsPerPixel(...). Units → pixels: units / unitsPerPixel(...).
+ */
+export function unitsPerPixel(altitude: number, viewportHeight: number) {
+  return (2 * visibleHalfHeight(altitude)) / viewportHeight;
+}
+
+/** The highest altitude at which the flat map still covers the whole screen. */
+export function flatMaxAltitude(aspect: number) {
+  const fitHeight = ((Math.PI / 2) * GLOBE_RADIUS) / TAN_HALF_FOV;
+  const fitWidth = (Math.PI * GLOBE_RADIUS) / (TAN_HALF_FOV * aspect);
+  return Math.min(fitHeight, fitWidth);
+}
+
+/** Zoom limits blended between the two views, so they stay continuous during the morph. */
+export function altitudeLimits(morph: number, aspect: number) {
+  return {
+    min: MathUtils.lerp(GLOBE_ALTITUDE.min, FLAT_MIN_ALTITUDE, morph),
+    max: MathUtils.lerp(GLOBE_ALTITUDE.max, flatMaxAltitude(aspect), morph),
+  };
+}
+
+export function clampAltitude(altitude: number, morph: number, aspect: number) {
+  const { min, max } = altitudeLimits(morph, aspect);
+  return MathUtils.clamp(altitude, min, max);
+}
+
+/**
+ * Altitude during a pinch. Spreading the fingers to twice the distance halves
+ * the altitude, so the ground scales with the fingers.
+ */
+export function pinchAltitude(startAltitude: number, startSpread: number, spread: number) {
+  if (startSpread <= 0 || spread <= 0) return startAltitude;
+  return startAltitude * (startSpread / spread);
+}
+
+const WHEEL_SPEED = 0.001;
+
+/** Mouse-wheel zoom, for development on a desktop. */
+export function wheelAltitude(altitude: number, deltaY: number) {
+  return altitude * Math.exp(deltaY * WHEEL_SPEED);
+}
+
+/**
+ * Converts altitude to a web-map zoom level (0 = whole world, ~16 = street level) for supercluster.
+ * Uses the viewport height in CSS pixels. Returns a fraction, which supercluster floors.
+ */
+export function zoomFromAltitude(altitude: number, viewportHeight: number) {
+  const worldWidthPx = GLOBE_CIRCUMFERENCE / unitsPerPixel(altitude, viewportHeight);
+  return Math.log2(worldWidthPx / TILE_SIZE);
+}
+
+/**
+ * Inverse of zoomFromAltitude, e.g. to fly to supercluster's getClusterExpansionZoom.
+ * Works out the units per pixel the zoom level asks for, then solves unitsPerPixel for altitude.
+ */
+export function altitudeFromZoom(zoom: number, viewportHeight: number) {
+  const worldWidthPx = TILE_SIZE * 2 ** zoom;
+  const unitsPerPx = GLOBE_CIRCUMFERENCE / worldWidthPx;
+  return (unitsPerPx * viewportHeight) / (2 * TAN_HALF_FOV);
+}
