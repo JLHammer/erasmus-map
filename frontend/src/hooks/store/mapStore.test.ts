@@ -1,0 +1,127 @@
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { HOME } from "../../lib/geo";
+import { GLOBE_ALTITUDE } from "../../lib/zoom";
+import { useMapStore } from "./mapStore";
+
+const initial = useMapStore.getState();
+beforeEach(() => useMapStore.setState(initial, true));
+
+describe("view", () => {
+  it("toggles between globe and flat", () => {
+    const { toggleView } = useMapStore.getState();
+    toggleView();
+    expect(useMapStore.getState().view).toBe("flat");
+    toggleView();
+    expect(useMapStore.getState().view).toBe("globe");
+  });
+
+  it("remembers the spot to fly back to and stops a flick", () => {
+    const s = useMapStore.getState();
+    s.setCamera({ center: { lat: 10, lng: 20 }, altitude: 0.5, flickVelocity: { x: 300, y: 0 } });
+    s.toggleView();
+    expect(useMapStore.getState()).toMatchObject({
+      returnTo: { center: { lat: 10, lng: 20 }, altitude: 0.5 },
+      flickVelocity: { x: 0, y: 0 },
+    });
+  });
+
+  it("keeps the original spot when toggled again mid-switch", () => {
+    const s = useMapStore.getState();
+    s.setCamera({ center: { lat: 10, lng: 20 }, altitude: 0.5 });
+    s.toggleView();
+    s.setCamera({ center: { lat: 3, lng: 5 }, altitude: 1.5 }); // partway out
+    s.toggleView();
+    expect(useMapStore.getState().returnTo).toEqual({
+      center: { lat: 10, lng: 20 },
+      altitude: 0.5,
+    });
+  });
+
+  it("ignores setting the view it already has", () => {
+    useMapStore.getState().setView("globe");
+    expect(useMapStore.getState().returnTo).toBeNull();
+  });
+});
+
+describe("selection", () => {
+  it("closing the info box leaves the location expanded", () => {
+    const s = useMapStore.getState();
+    s.expandLocation("location-1");
+    s.selectActivity("activity-1");
+    s.selectActivity(null);
+    expect(useMapStore.getState()).toMatchObject({
+      expandedLocationId: "location-1",
+      selectedActivityId: null,
+    });
+  });
+
+  it("expanding another location closes the info box", () => {
+    const s = useMapStore.getState();
+    s.expandLocation("location-1");
+    s.selectActivity("activity-1");
+    s.expandLocation("location-2");
+    expect(useMapStore.getState()).toMatchObject({
+      expandedLocationId: "location-2",
+      selectedActivityId: null,
+    });
+  });
+
+  it("a tap outside collapses everything", () => {
+    const s = useMapStore.getState();
+    s.expandLocation("location-1");
+    s.selectActivity("activity-1");
+    s.expandLocation(null);
+    expect(useMapStore.getState()).toMatchObject({
+      expandedLocationId: null,
+      selectedActivityId: null,
+    });
+  });
+});
+
+describe("resetView", () => {
+  it("closes the info box and flies back to the default globe view", () => {
+    const s = useMapStore.getState();
+    s.setView("flat");
+    s.expandLocation("location-1");
+    s.selectActivity("activity-1");
+    s.setCamera({
+      center: { lat: 10, lng: 20 },
+      altitude: 0.5,
+      flickVelocity: { x: 300, y: 0 },
+    });
+
+    s.resetView();
+
+    const after = useMapStore.getState();
+    expect(after.view).toBe("globe");
+    expect(after.expandedLocationId).toBeNull();
+    expect(after.selectedActivityId).toBeNull();
+    expect(after.returnTo).toEqual({ center: HOME, altitude: GLOBE_ALTITUDE.default });
+    expect(after.flickVelocity).toEqual({ x: 0, y: 0 });
+    // The camera rig flies there, so the camera itself doesn't snap.
+    expect(after.center).toEqual({ lat: 10, lng: 20 });
+  });
+
+  it("keeps the morph progress, so the flat map animates back", () => {
+    const s = useMapStore.getState();
+    s.setCamera({ morphProgress: 1 });
+    s.resetView();
+    expect(useMapStore.getState().morphProgress).toBe(1);
+  });
+
+  it("doesn't share the centre object with HOME", () => {
+    useMapStore.getState().resetView();
+    expect(useMapStore.getState().returnTo?.center).not.toBe(HOME);
+  });
+});
+
+describe("touch", () => {
+  it("tracks touching and the time of the last touch", () => {
+    const s = useMapStore.getState();
+    s.touchStart(1000);
+    expect(useMapStore.getState()).toMatchObject({ isTouching: true, lastTouchAt: 1000 });
+    s.touchEnd(1500);
+    expect(useMapStore.getState()).toMatchObject({ isTouching: false, lastTouchAt: 1500 });
+  });
+});
