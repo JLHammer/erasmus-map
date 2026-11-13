@@ -1,0 +1,84 @@
+/*
+ * TouchControls: turns touch (and the mouse, for development) into map movement.
+ *
+ * @use-gesture/react reads the pointers on the canvas: drag deltas, pinch spread,
+ * release velocity, and taps vs drags. Each gesture works out the new centre or
+ * altitude with the helpers in lib/ and writes it to the store. Nothing here moves
+ * the camera: CameraRig reads the store every frame, applies the limits, keeps a
+ * flick gliding and places the camera.
+ *
+ * While a view switch runs (see viewSwitch.ts), drag, pinch and wheel do nothing,
+ * so hands on the screen can't fight the animation. The toggle still works.
+ */
+
+import { useRef } from "react";
+import { useThree } from "@react-three/fiber";
+import { useGesture } from "@use-gesture/react";
+
+import { useMapStore } from "../hooks/store/mapStore";
+import { panCenter, releaseVelocity, STILL, TAP_SLOP_PX } from "../lib/controls";
+import { easedMorph } from "../lib/morph";
+import { isSwitching } from "../lib/viewSwitch";
+import { pinchAltitude, wheelAltitude } from "../lib/zoom";
+
+export function TouchControls() {
+  const target = useThree((s) => s.gl.domElement);
+  const viewportHeight = useThree((s) => s.size.height);
+  // Fingers currently down. The touch only ends when the last one lifts.
+  const pointers = useRef(new Set<number>());
+
+  const release = (event: PointerEvent) => {
+    pointers.current.delete(event.pointerId);
+    if (pointers.current.size === 0) {
+      useMapStore.getState().touchEnd(event.timeStamp);
+    }
+  };
+
+  useGesture(
+    {
+      onPointerDown: ({ event }) => {
+        pointers.current.add(event.pointerId);
+        const s = useMapStore.getState();
+        s.touchStart(event.timeStamp);
+        s.setCamera({ flickVelocity: STILL }); // a finger on a gliding globe catches it
+      },
+      onPointerUp: ({ event }) => release(event),
+      onPointerCancel: ({ event }) => release(event),
+
+      onDrag: ({ delta: [dx, dy], last, tap, pinching, cancel, velocity, direction }) => {
+        if (pinching) return cancel();
+        if (tap) return;
+        const s = useMapStore.getState();
+        if (isSwitching(s)) return;
+        s.setCamera({
+          center: panCenter(s.center, dx, dy, s.altitude, easedMorph(s), viewportHeight),
+        });
+        if (last) s.setCamera({ flickVelocity: releaseVelocity(velocity, direction) });
+      },
+
+      // Altitude follows the fingers from where the pinch started, so the ground scales with them.
+      onPinch: ({ da: [spread], first, memo }) => {
+        const s = useMapStore.getState();
+        if (isSwitching(s)) return; // no memo, so a pinch still going afterwards starts afresh
+        const start: { altitude: number; spread: number } =
+          first || !memo ? { altitude: s.altitude, spread } : memo;
+        s.setCamera({ altitude: pinchAltitude(start.altitude, start.spread, spread) });
+        return start;
+      },
+
+      onWheel: ({ delta: [, dy], event }) => {
+        if (event.ctrlKey) return; // a trackpad pinch, which onPinch already handles
+        const s = useMapStore.getState();
+        if (isSwitching(s)) return;
+        s.setCamera({ altitude: wheelAltitude(s.altitude, dy) });
+      },
+    },
+    {
+      target,
+      eventOptions: { passive: false },
+      drag: { filterTaps: true, tapsThreshold: TAP_SLOP_PX },
+    },
+  );
+
+  return null;
+}

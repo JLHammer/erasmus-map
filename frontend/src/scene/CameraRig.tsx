@@ -1,0 +1,64 @@
+/*
+ * CameraRig: the one place the camera moves.
+ *
+ * Every frame it reads the store, runs a view switch if one is under way (fly
+ * out, unfold, fly back in: see viewSwitch.ts) or otherwise keeps a flick
+ * gliding (stepFlick), applies the zoom and pan limits for the current morph, writes the
+ * result back and places the camera. It runs before the default useFrame priority, so the
+ * globe and pins draw with this frame's morph.
+ */
+
+import { useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+
+import { useMapStore } from "../hooks/store/mapStore";
+import { clampSpot, panCenter, stepFlick, STILL } from "../lib/controls";
+import { easedMorph, placeCamera } from "../lib/morph";
+import { stepViewSwitch } from "../lib/viewSwitch";
+import type { Flight } from "../types/map";
+
+/** Longest step one frame may take, so the first frame after a stall (e.g. a hidden tab) doesn't jump. */
+const MAX_DT = 0.1;
+
+/** Negative: runs before the default 0 without taking over rendering, which positive priorities do. */
+const PRIORITY = -1;
+
+export function CameraRig() {
+  // The view switch's current flight. Only this component steps it, so it lives here, not in the store.
+  const flight = useRef<Flight | null>(null);
+
+  useFrame(({ camera, size }, delta) => {
+    const dt = Math.min(delta, MAX_DT);
+    const aspect = size.width / size.height;
+    const s = useMapStore.getState();
+
+    let { center, altitude, morphProgress, flickVelocity, returnTo } = s;
+    const step = stepViewSwitch(s, flight.current, dt, aspect);
+    flight.current = step?.flight ?? null;
+
+    if (step) {
+      ({ center, altitude, morphProgress, returnTo } = step);
+    } else if (!s.isTouching && (flickVelocity.x !== 0 || flickVelocity.y !== 0)) {
+      const glide = stepFlick(flickVelocity, dt);
+      center = panCenter(center, glide.dx, glide.dy, altitude, easedMorph(s), size.height);
+      flickVelocity = glide.stopped ? STILL : glide.velocity;
+    }
+
+    // The limits change during the morph, so they apply every frame, not only on input.
+    const morph = easedMorph({ morphProgress });
+    ({ center, altitude } = clampSpot({ center, altitude }, morph, aspect));
+
+    const changed =
+      morphProgress !== s.morphProgress ||
+      altitude !== s.altitude ||
+      flickVelocity !== s.flickVelocity ||
+      returnTo !== s.returnTo ||
+      center.lat !== s.center.lat ||
+      center.lng !== s.center.lng;
+    if (changed) s.setCamera({ center, altitude, morphProgress, flickVelocity, returnTo });
+
+    placeCamera(camera, center, altitude, morph);
+  }, PRIORITY);
+
+  return null;
+}
