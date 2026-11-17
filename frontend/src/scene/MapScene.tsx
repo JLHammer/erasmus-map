@@ -1,0 +1,63 @@
+import { Suspense } from "react";
+import { Canvas } from "@react-three/fiber";
+
+import { useMapLocations } from "../hooks/queries/useActivities";
+import { CAMERA_FOV } from "../lib/zoom";
+import { theme } from "../styles/theme";
+import { BackgroundTap } from "./BackgroundTap";
+import { CameraRig } from "./CameraRig";
+import { GeoLines } from "./GeoLines";
+import { Globe } from "./Globe";
+import { Pins } from "./Pins";
+import { ReloadOnContextLoss } from "./ReloadOnContextLoss";
+import { SceneErrorBoundary } from "./SceneErrorBoundary";
+import { TouchControls } from "./TouchControls";
+
+/** No locations yet: still loading, or Sanity unreachable at startup. */
+const NO_LOCATIONS: never[] = [];
+
+/** Natural Earth 1:50m lines, prepared for the map (see README, Credits). */
+const COASTLINES_URL = "/geo/coastlines.json";
+const BORDERS_URL = "/geo/borders.json";
+
+// Starts the downloads when this file is imported, before the Canvas first renders.
+GeoLines.preload(COASTLINES_URL);
+GeoLines.preload(BORDERS_URL);
+
+export function MapScene() {
+  // Fetched out here and passed in, so the data doesn't depend on the Canvas's own React tree.
+  const { data: locations = NO_LOCATIONS } = useMapLocations();
+
+  return (
+    <SceneErrorBoundary>
+      <Canvas
+        // CameraRig places the camera every frame, so no starting position here.
+        camera={{ fov: CAMERA_FOV, near: 0.01, far: 100 }}
+        dpr={[1, 2]}
+        // No tone mapping, so the theme colours come out exactly as written.
+        flat
+        // Drag and pinch move the map, never the page (no browser scroll or page zoom).
+        style={{ touchAction: "none" }}
+      >
+        <color attach="background" args={[theme.colors.background]} />
+        {/* One boundary, so the lines never show before the globe that hides their far side. */}
+        <Suspense fallback={null}>
+          <Globe />
+          <GeoLines
+            url={COASTLINES_URL}
+            color={theme.colors.coastline}
+            opacity={0.5}
+            lineWidth={1}
+          />
+          <GeoLines url={BORDERS_URL} color={theme.colors.border} opacity={0.6} lineWidth={1} />
+          <Pins locations={locations} />
+        </Suspense>
+        {/* A tap that hits no pin collapses the expanded location (instead of onPointerMissed). */}
+        <BackgroundTap />
+        <CameraRig />
+        <TouchControls />
+        <ReloadOnContextLoss />
+      </Canvas>
+    </SceneErrorBoundary>
+  );
+}
