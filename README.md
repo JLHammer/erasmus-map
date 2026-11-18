@@ -1,0 +1,130 @@
+# Erasmus+ World Map
+
+An interactive world map for the Globalisation Department at Techcollege, built to run on a touchscreen. It shows the school's current Erasmus+ activities at their real locations, on either a 3D globe or a flat 2D map. Tapping an activity opens an info box with details. All content (activities, news, office info) comes from Sanity CMS.
+
+## Repository structure
+
+| Folder                  | Contents                                        |
+| ----------------------- | ----------------------------------------------- |
+| [`frontend/`](frontend) | The React app shown on the touchscreen          |
+| [`studio/`](studio)     | Sanity Studio, where editors manage the content |
+
+## Prerequisites
+
+- Node.js 26 (the version Netlify builds with)
+- Access to the Sanity project
+
+## Getting started
+
+### Frontend
+
+1. Install dependencies:
+
+   ```sh
+   cd frontend
+   npm install
+   ```
+
+2. Copy `.env.example` to `.env` and fill in the Sanity project details:
+
+   ```sh
+   VITE_SANITY_PROJECT_ID=project-id
+   VITE_SANITY_DATASET=production
+   ```
+
+3. Allow the app to fetch from Sanity: in [sanity.io/manage](https://www.sanity.io/manage), open the project, go to **API → CORS origins** and add `http://localhost:5173`. Add the Netlify URL as well for production. Without this, the browser blocks all requests to Sanity.
+
+4. Start the dev server:
+
+   ```sh
+   npm run dev
+   ```
+
+### Studio
+
+```sh
+cd studio
+npm install
+npm run dev
+```
+
+The Studio runs at `http://localhost:3333`.
+
+### Formatting
+
+Formatting is set up once for the whole repo, at the root: [Prettier](https://prettier.io/) with the config in [`.prettierrc.json`](.prettierrc.json). The [`@ianvs/prettier-plugin-sort-imports`](https://github.com/IanVS/prettier-plugin-sort-imports) plugin also sorts imports: Node built-ins, then React and other packages, then the project's own files (each group A–Z, and the names inside `{ }` too).
+
+```sh
+npm install        # in the repo root, once
+npm run format     # formats frontend/, studio/ and the root files
+```
+
+See [`frontend/README.md`](frontend/README.md) and [`studio/README.md`](studio/README.md) for each app's scripts.
+
+## Deployment
+
+- **Frontend:** deployed to Netlify. [`netlify.toml`](netlify.toml) tells Netlify to build only `frontend/`.
+- **Studio:** deployed separately with `npm run deploy` in `studio/`.
+
+## Packages
+
+### Both
+
+| Package               | Used for                                                                                                                     |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `react` / `react-dom` | UI framework for the app and the Studio                                                                                      |
+| `typescript`          | Static typing across the codebase                                                                                            |
+| `styled-components`   | Styling. In the frontend it styles the overlay UI (info box, news panel, view toggle) and theme. The Studio needs it to run. |
+| `oxlint`              | Linting, with a `.oxlintrc.json` in each folder                                                                              |
+
+Both folders use identical versions of these.
+
+### Frontend (`frontend/`)
+
+| Package                          | Used for                                                                                          |
+| -------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `vite` + `@vitejs/plugin-react`  | Dev server with HMR and production bundler                                                        |
+| `three`                          | 3D rendering engine for the map scene                                                             |
+| `@react-three/fiber`             | React Three Fiber (R3F): React renderer for Three.js, so the scene is built from React components |
+| `@react-three/drei`              | R3F helpers, e.g. `useTexture` for loading the Earth texture                                      |
+| `@use-gesture/react`             | Touch and pointer gestures (drag, pinch, tap) for the custom map controls                         |
+| `zustand`                        | Global state store for the map (view mode, selection, camera state)                               |
+| `@sanity/client`                 | Fetching content from the Sanity CMS                                                              |
+| `groq`                           | Writing GROQ queries for Sanity content                                                           |
+| `@sanity/image-url`              | Building image URLs from Sanity image assets                                                      |
+| `@tanstack/react-query`          | Fetching and caching Sanity data, with periodic refetching                                        |
+| `@tanstack/react-query-devtools` | Inspecting the query cache during development (left out of production builds)                     |
+| `supercluster`                   | Grouping location pins that are close together into clusters, based on zoom level                 |
+| `vitest`                         | Unit tests (e.g. `lib/*.test.ts`, `hooks/store/*.test.ts`)                                        |
+
+### Studio (`studio/`)
+
+| Package                                 | Used for                                                             |
+| --------------------------------------- | -------------------------------------------------------------------- |
+| `sanity`                                | Sanity Studio, where editors manage activities, news and office info |
+| `@sanity/vision`                        | GROQ query playground inside the Studio for testing queries          |
+| `@sanity/icons`                         | Icons for the document types in the Studio's sidebar                 |
+| `sanity-plugin-internationalized-array` | Danish/English translated fields                                     |
+| `@sanity/language-filter`               | Not switched on yet: lets editors hide languages they don't edit     |
+
+### Repo root
+
+| Package                               | Used for                         |
+| ------------------------------------- | -------------------------------- |
+| `prettier`                            | Formatting for the whole repo    |
+| `@ianvs/prettier-plugin-sort-imports` | Sorts imports when Prettier runs |
+
+## Credits
+
+| Asset                           | File                                                | Source                                                                                           | Licence                                                   |
+| ------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Earth day map (8K, 8192 × 4096) | `frontend/public/textures/earth_day.jpg`            | [Solar System Scope – Textures](https://www.solarsystemscope.com/textures/) (based on NASA data) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Favicon (globe)                 | `frontend/public/favicon.*`, `apple-touch-icon.png` | Rendered from the Earth day map above                                                            | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Coastlines (1:50m)              | `frontend/public/geo/coastlines.json`               | [Natural Earth](https://www.naturalearthdata.com/) `ne_50m_coastline`                            | Public domain                                             |
+| Country borders (1:50m)         | `frontend/public/geo/borders.json`                  | [Natural Earth](https://www.naturalearthdata.com/) `ne_50m_admin_0_boundary_lines_land`          | Public domain                                             |
+
+The Natural Earth files are the GeoJSON versions from [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson), slimmed down for the map: properties removed and coordinates rounded to 4 decimals (about 11 m).
+
+## Author
+
+Made by Jens Tordenskjold Hammer (JLHammer), Web Developer student at Techcollege.
