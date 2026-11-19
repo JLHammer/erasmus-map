@@ -4,6 +4,8 @@ import { Canvas } from "@react-three/fiber";
 import { useMapLocations } from "../hooks/queries/useActivities";
 import { CAMERA_FOV } from "../lib/zoom";
 import { theme } from "../styles/theme";
+import { ActivityChips } from "../ui/ActivityChips";
+import { InfoBox } from "../ui/InfoBox";
 import { BackgroundTap } from "./BackgroundTap";
 import { CameraRig } from "./CameraRig";
 import { IncisionDebug } from "./debug/IncisionDebug";
@@ -56,6 +58,9 @@ export function MapScene() {
         {/* A tap that hits no pin collapses the expanded location (instead of onPointerMissed). */}
         <BackgroundTap />
         <CameraRig />
+        {/* HTML overlays for the expanded location (see HtmlOverlay). */}
+        <ActivityChips locations={locations} />
+        <InfoBox locations={locations} />
         <TouchControls />
         <ReloadOnContextLoss />
         {/* Debug overlay: where the globe is cut open (see scene/debug/). */}

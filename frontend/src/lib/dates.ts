@@ -14,6 +14,20 @@ export function localDate(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
+/**
+ * Two "YYYY-MM-DD" dates as a short range in the locale's style, e.g. "2.–20. mar. 2026"
+ * in Danish. Those dates parse as UTC midnight, so they're formatted in UTC as well,
+ * or a screen west of UTC would show the day before.
+ */
+export function formatDateRange(startDate: string, stopDate: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).formatRange(Date.parse(startDate), Date.parse(stopDate));
+}
+
 /** True when the activity hasn't started yet, so the map labels it "Upcoming". */
 export function isUpcoming(startDate: string, today = localDate()) {
   return startDate > today;

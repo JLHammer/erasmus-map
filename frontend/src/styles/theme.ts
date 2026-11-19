@@ -2,6 +2,8 @@ export const theme = {
   colors: {
     background: "#0C111E",
     text: "#FFFFFF",
+    /** Secondary text, e.g. the facts under a title. */
+    textMuted: "#FFFFFFB3",
     pin: "#F2A541",
     pinExpanded: "#E4572E",
     pinOutline: "#FFFFFF",
@@ -19,8 +21,12 @@ export const theme = {
     /** See-through surface for buttons and panels over the map. */
     glass: "#FFFFFF1A",
     glassBorder: "#FFFFFF40",
+    /** Background for panels with a lot of text (the info box): darker than glass, so it reads over a bright map. */
+    panel: "#0C111EE6",
     /** Drop shadow under panels, lifting them off the map. */
     shadow: "#00000073",
+    /** Dark backing for small text on top of a photo, e.g. the photo credit. */
+    scrim: "#0000008C",
     /** Colours for the incision debug overlay (scene/debug/IncisionDebug.tsx). */
     debug: {
       incision: "#FF00FF",

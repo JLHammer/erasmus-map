@@ -13,10 +13,11 @@
  * the globe and the coastline and border lines use. Change one and you must change the other.
  */
 
-import { MathUtils, Vector3, type Object3D } from "three";
+import { MathUtils, Vector3, type Camera, type Object3D } from "three";
 
 import type { GeoBuffer, LatLng } from "../types/geo";
 import type { UnfoldFrame } from "../types/map";
+import type { ScreenPoint, ScreenSize } from "../types/screen";
 
 /** Globe radius in world units. Altitudes and pan limits elsewhere in lib/ are measured in the same units. */
 export const GLOBE_RADIUS = 1;
@@ -244,4 +245,23 @@ export function horizonOpacity(lat: number, lng: number, morph: number, cameraPo
 /** False when the point is on the far side of the globe, e.g. to hide its HTML label or close its info box. */
 export function isFacingCamera(lat: number, lng: number, morph: number, cameraPosition: Vector3) {
   return cameraFacing(lat, lng, morph, cameraPosition) > 0;
+}
+
+/**
+ * Where a lat/lng appears on screen at the given morph, in CSS pixels from the
+ * canvas's top-left corner, e.g. to put HTML next to a pin. The camera's matrices
+ * must be up to date (drei's <Html> updates them before it places anything).
+ */
+export function latLngToScreen(
+  lat: number,
+  lng: number,
+  morph: number,
+  camera: Camera,
+  screen: ScreenSize,
+): ScreenPoint {
+  latLngToPosition(lat, lng, morph, _point).project(camera);
+  return {
+    x: ((_point.x + 1) / 2) * screen.width,
+    y: ((1 - _point.y) / 2) * screen.height,
+  };
 }

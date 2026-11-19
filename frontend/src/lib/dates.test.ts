@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { isUpcoming, localDate } from "./dates";
+import { formatDateRange, isUpcoming, localDate } from "./dates";
 
 describe("localDate", () => {
   it("formats the local date with zero padding", () => {
@@ -17,5 +17,19 @@ describe("isUpcoming", () => {
     expect(isUpcoming("2026-11-18", "2026-11-17")).toBe(true);
     expect(isUpcoming("2026-11-17", "2026-11-17")).toBe(false);
     expect(isUpcoming("2026-11-01", "2026-11-17")).toBe(false);
+  });
+});
+
+describe("formatDateRange", () => {
+  it("shortens a range within one month", () => {
+    expect(formatDateRange("2026-03-02", "2026-03-20", "da-DK")).toBe("2.–20. mar. 2026");
+  });
+
+  it("writes both years when the range crosses New Year", () => {
+    expect(formatDateRange("2026-12-28", "2027-01-08", "da-DK")).toBe("28. dec. 2026–8. jan. 2027");
+  });
+
+  it("formats in UTC, so the dates don't shift a day", () => {
+    expect(formatDateRange("2026-03-01", "2026-03-01", "en-GB")).toBe("1 Mar 2026");
   });
 });

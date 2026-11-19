@@ -9,6 +9,7 @@
 import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
+import { SCREEN_MARGIN_PX } from "../lib/placement";
 
 export function ViewToggle() {
   const view = useMapStore((s) => s.view);
@@ -23,8 +24,9 @@ export function ViewToggle() {
 
 const Button = styled.button`
   position: fixed;
-  top: 16px;
-  right: 16px;
+  top: ${SCREEN_MARGIN_PX}px;
+  /* The info box docks to the same margin, so their right edges line up. */
+  right: ${SCREEN_MARGIN_PX}px;
   padding: 12px 20px;
   border: 1px solid ${({ theme }) => theme.colors.glassBorder};
   border-radius: 999px;

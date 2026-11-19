@@ -1,4 +1,4 @@
-import { Object3D, Vector3 } from "three";
+import { Object3D, PerspectiveCamera, Vector3 } from "three";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -9,6 +9,7 @@ import {
   isFacingCamera,
   latLngToDirection,
   latLngToPosition,
+  latLngToScreen,
   parseLatLng,
   placeOnSurface,
   relativeLng,
@@ -18,6 +19,8 @@ import {
   wrapLng,
   writePositions,
 } from "./geo";
+import { placeCamera } from "./morph";
+import { CAMERA_FOV } from "./zoom";
 
 describe("latLngToDirection / directionToLatLng", () => {
   it("points lng 0 at +z, north at +y and east at +x", () => {
@@ -208,5 +211,23 @@ describe("writePositions", () => {
     const out = writePositions(new Float32Array([0, 0, 0.5, 0, 90, 0]), 0);
     close(new Vector3(out[0], out[1], out[2]), 0, 0, 1.5);
     close(new Vector3(out[3], out[4], out[5]), 1, 0, 0);
+  });
+});
+
+describe("latLngToScreen", () => {
+  const screen = { width: 1000, height: 500 };
+  const camera = new PerspectiveCamera(CAMERA_FOV, screen.width / screen.height, 0.01, 100);
+  placeCamera(camera, { lat: 10, lng: 20 }, 2, 0);
+  camera.updateMatrixWorld();
+
+  it("puts the point the camera looks at in the middle of the screen", () => {
+    const p = latLngToScreen(10, 20, 0, camera, screen);
+    expect(p.x).toBeCloseTo(500);
+    expect(p.y).toBeCloseTo(250);
+  });
+
+  it("puts east to the right and north up (smaller y)", () => {
+    expect(latLngToScreen(10, 30, 0, camera, screen).x).toBeGreaterThan(500);
+    expect(latLngToScreen(20, 20, 0, camera, screen).y).toBeLessThan(250);
   });
 });

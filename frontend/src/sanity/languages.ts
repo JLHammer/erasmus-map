@@ -11,6 +11,9 @@ export type Language = "da" | "en";
 /** The language every translated field is filled in for. Mirrors studio/lib/languages.ts. */
 export const DEFAULT_LANGUAGE: Language = "da";
 
+/** The locale each language formats dates and country names in. */
+export const LOCALES: Record<Language, string> = { da: "da-DK", en: "en-GB" };
+
 /**
  * A GROQ expression for a translated field: the row in `$lang`, or else the Danish
  * row. Use it inside a projection, e.g. `"title": ${translated("title")}`.

@@ -92,6 +92,7 @@ Both folders use identical versions of these.
 | `@sanity/client`                 | Fetching content from the Sanity CMS                                                              |
 | `groq`                           | Writing GROQ queries for Sanity content                                                           |
 | `@sanity/image-url`              | Building image URLs from Sanity image assets                                                      |
+| `@portabletext/react`            | Rendering Sanity's rich text (Portable Text), e.g. an activity's description in the info box      |
 | `@tanstack/react-query`          | Fetching and caching Sanity data, with periodic refetching                                        |
 | `@tanstack/react-query-devtools` | Inspecting the query cache during development (left out of production builds)                     |
 | `supercluster`                   | Grouping location pins that are close together into clusters, based on zoom level                 |
