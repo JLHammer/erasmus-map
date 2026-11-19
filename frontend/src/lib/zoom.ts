@@ -31,7 +31,7 @@ export const FLAT_MIN_ALTITUDE = 0.15 * GLOBE_RADIUS;
  * Supercluster's default `extent`. Measuring the world in these units makes
  * supercluster's `radius` option mean real screen pixels.
  */
-const TILE_SIZE = 512;
+export const TILE_SIZE = 512;
 
 /** Half the height of the visible ground at the screen centre, in world units. */
 export function visibleHalfHeight(altitude: number) {

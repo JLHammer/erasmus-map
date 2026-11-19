@@ -51,7 +51,7 @@ describe("selection", () => {
     s.selectActivity("activity-1");
     s.selectActivity(null);
     expect(useMapStore.getState()).toMatchObject({
-      expandedLocationId: "location-1",
+      expandedLocationIds: ["location-1"],
       selectedActivityId: null,
     });
   });
@@ -62,8 +62,55 @@ describe("selection", () => {
     s.selectActivity("activity-1");
     s.expandLocation("location-2");
     expect(useMapStore.getState()).toMatchObject({
-      expandedLocationId: "location-2",
+      expandedLocationIds: ["location-2"],
       selectedActivityId: null,
+    });
+  });
+
+  it("flies the expanded location to the centre, keeping the zoom", () => {
+    const s = useMapStore.getState();
+    s.setCamera({ altitude: 1.5 });
+    s.expandLocation("location-1", { lat: 41.4, lng: 2.2 });
+    expect(useMapStore.getState().returnTo).toEqual({
+      center: { lat: 41.4, lng: 2.2 },
+      altitude: 1.5,
+    });
+  });
+
+  it("during a view switch, expands without sending the camera elsewhere", () => {
+    const s = useMapStore.getState();
+    s.toggleView();
+    const switchingTo = useMapStore.getState().returnTo;
+    s.expandLocation("location-1", { lat: 41.4, lng: 2.2 });
+    expect(useMapStore.getState()).toMatchObject({
+      expandedLocationIds: ["location-1"],
+      returnTo: switchingTo,
+    });
+  });
+
+  it("doesn't move the camera without a point to fly to", () => {
+    useMapStore.getState().expandLocation("location-1");
+    expect(useMapStore.getState().returnTo).toBeNull();
+  });
+
+  it("expands all the places of a cluster that can't be split", () => {
+    const s = useMapStore.getState();
+    s.expandLocations(["location-1", "location-2"], { lat: 41.4, lng: 2.2 });
+    expect(useMapStore.getState()).toMatchObject({
+      expandedLocationIds: ["location-1", "location-2"],
+      returnTo: { center: { lat: 41.4, lng: 2.2 } },
+    });
+  });
+
+  it("flying into a cluster collapses what was expanded", () => {
+    const s = useMapStore.getState();
+    s.expandLocation("location-1");
+    s.selectActivity("activity-1");
+    s.flyTo({ center: { lat: 41.4, lng: 2.2 }, altitude: 0.5 });
+    expect(useMapStore.getState()).toMatchObject({
+      expandedLocationIds: [],
+      selectedActivityId: null,
+      returnTo: { center: { lat: 41.4, lng: 2.2 }, altitude: 0.5 },
     });
   });
 
@@ -73,7 +120,7 @@ describe("selection", () => {
     s.selectActivity("activity-1");
     s.expandLocation(null);
     expect(useMapStore.getState()).toMatchObject({
-      expandedLocationId: null,
+      expandedLocationIds: [],
       selectedActivityId: null,
     });
   });
@@ -95,7 +142,7 @@ describe("resetView", () => {
 
     const after = useMapStore.getState();
     expect(after.view).toBe("globe");
-    expect(after.expandedLocationId).toBeNull();
+    expect(after.expandedLocationIds).toEqual([]);
     expect(after.selectedActivityId).toBeNull();
     expect(after.returnTo).toEqual({ center: HOME, altitude: GLOBE_ALTITUDE.default });
     expect(after.flickVelocity).toEqual({ x: 0, y: 0 });

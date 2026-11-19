@@ -95,6 +95,22 @@ export function parseLatLng(
   return { lat, lng };
 }
 
+/**
+ * The middle of a few nearby points, e.g. the places of a cluster: the average
+ * latitude and longitude. Longitudes are averaged relative to the first point, so
+ * points either side of the date line don't average out to the other side of the world.
+ */
+export function centroid(points: readonly LatLng[]): LatLng {
+  const [first] = points;
+  let lat = 0;
+  let dLng = 0;
+  for (const p of points) {
+    lat += p.lat;
+    dLng += wrapLng(p.lng - first.lng);
+  }
+  return { lat: lat / points.length, lng: wrapLng(first.lng + dLng / points.length) };
+}
+
 /** A distance along the surface, in world units, as degrees of arc. */
 export function unitsToDegrees(units: number) {
   return (units / GLOBE_RADIUS) * RAD2DEG;
@@ -208,6 +224,21 @@ export function cameraFacing(lat: number, lng: number, morph: number, cameraPosi
   const toCamera = _point.subVectors(cameraPosition, _point);
   const distance = toCamera.length();
   return distance === 0 ? 1 : _normal.dot(toCamera) / distance;
+}
+
+/**
+ * Things on the surface fade out as it turns away from the camera: fully visible
+ * while it faces the camera at least this squarely (see cameraFacing), gone at the
+ * horizon. Raise it for a longer fade.
+ */
+const FADE_START_FACING = 0.4;
+
+/** Something fainter than this can't be tapped, so a tap near the horizon doesn't pick what you can barely see. */
+export const MIN_TAPPABLE_OPACITY = 0.25;
+
+/** The opacity of a pin (and its info box) at a lat/lng: 1 facing the camera, fading to 0 at the horizon. */
+export function horizonOpacity(lat: number, lng: number, morph: number, cameraPosition: Vector3) {
+  return MathUtils.smoothstep(cameraFacing(lat, lng, morph, cameraPosition), 0, FADE_START_FACING);
 }
 
 /** False when the point is on the far side of the globe, e.g. to hide its HTML label or close its info box. */

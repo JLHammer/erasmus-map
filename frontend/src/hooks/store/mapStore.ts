@@ -16,7 +16,9 @@
  * controls.ts, because those need the screen's aspect ratio.
  *
  * Terms, kept apart throughout the code:
- * - Expand: one location's activities fanned out as chips around its pin.
+ * - Expand: one location's activities fanned out as chips beside its pin. A cluster
+ *   that can't be split by zooming in (its places are too close together) expands
+ *   all its locations at once, into one stack of chips.
  * - Cluster: several nearby locations grouped into one marker by supercluster.
  */
 
@@ -24,16 +26,20 @@ import { create } from "zustand";
 
 import { STILL } from "../../lib/controls";
 import { HOME } from "../../lib/geo";
+import { isMorphing } from "../../lib/morph";
 import { GLOBE_ALTITUDE } from "../../lib/zoom";
+import type { LatLng } from "../../types/geo";
 import type { CameraSpot, CameraState, MapView } from "../../types/map";
 
-interface MapState extends CameraState {
+export interface MapState extends CameraState {
   view: MapView;
   /**
-   * The expanded location: its activities show as chips. One pin is one location,
-   * which can hold several activities.
+   * The expanded locations: their activities show as chips. Usually one (one pin is
+   * one location, which can hold several activities), several for a cluster that
+   * can't be split. Empty when nothing is expanded. Expanded locations are left out
+   * of clustering, so their pins stay visible.
    */
-  expandedLocationId: string | null;
+  expandedLocationIds: readonly string[];
   /** The activity whose info box is open. The info box always shows exactly one activity. */
   selectedActivityId: string | null;
   /** A finger (or mouse button) is down. Background refetches wait until it lifts. */
@@ -51,8 +57,19 @@ interface MapState extends CameraState {
   /**
    * Expands a location and closes any open info box, since that activity belongs to
    * the previous location. null collapses everything (a tap outside).
+   *
+   * With `flyTo`, the camera also flies that point to the centre of the screen,
+   * keeping the zoom, so the location's chips have room around it. It reuses the
+   * view switch's returnTo flight, so drag and pinch pause until it lands.
    */
-  expandLocation: (id: string | null) => void;
+  expandLocation: (id: string | null, flyTo?: LatLng) => void;
+  /** Like expandLocation, for several locations at once: a cluster that can't be split. */
+  expandLocations: (ids: readonly string[], flyTo?: LatLng) => void;
+  /**
+   * Collapses everything and flies the camera to `spot`, e.g. into a cluster until it
+   * splits. Reuses the view switch's returnTo flight, like expandLocation's flyTo.
+   */
+  flyTo: (spot: CameraSpot) => void;
   /** Opens the info box for an activity. null closes it and leaves the location expanded. */
   selectActivity: (id: string | null) => void;
   /** Camera writes from the controls and the camera rig. Called every frame, so keep it cheap. */
@@ -65,6 +82,9 @@ interface MapState extends CameraState {
    */
   resetView: () => void;
 }
+
+/** Nothing expanded. Shared, so the selector's value only changes when something is expanded. */
+const NONE: readonly string[] = Object.freeze([]);
 
 /** The default view: over Techcollege at the default globe zoom. A fresh copy each time. */
 const homeSpot = (): CameraSpot => ({ center: { ...HOME }, altitude: GLOBE_ALTITUDE.default });
@@ -83,7 +103,7 @@ const initialCamera = (): CameraState => ({
 
 export const useMapStore = create<MapState>()((set, get) => ({
   view: "globe",
-  expandedLocationId: null,
+  expandedLocationIds: NONE,
   selectedActivityId: null,
   isTouching: false,
   lastTouchAt: 0,
@@ -100,7 +120,27 @@ export const useMapStore = create<MapState>()((set, get) => ({
           },
     ),
   toggleView: () => get().setView(get().view === "globe" ? "flat" : "globe"),
-  expandLocation: (expandedLocationId) => set({ expandedLocationId, selectedActivityId: null }),
+  expandLocation: (id, flyTo) => get().expandLocations(id ? [id] : NONE, flyTo),
+  expandLocations: (ids, flyTo) =>
+    set((s) => ({
+      expandedLocationIds: ids.length > 0 ? [...ids] : NONE,
+      selectedActivityId: null,
+      ...(flyTo &&
+        !isMorphing(s) && {
+          flickVelocity: STILL,
+          // Mid-flight (e.g. into a cluster), land at the zoom that flight was heading for.
+          returnTo: { center: { ...flyTo }, altitude: s.returnTo?.altitude ?? s.altitude },
+        }),
+    })),
+  flyTo: (spot) =>
+    set((s) => ({
+      expandedLocationIds: NONE,
+      selectedActivityId: null,
+      ...(!isMorphing(s) && {
+        flickVelocity: STILL,
+        returnTo: { center: { ...spot.center }, altitude: spot.altitude },
+      }),
+    })),
   selectActivity: (selectedActivityId) => set({ selectedActivityId }),
   setCamera: (camera) => set(camera),
   touchStart: (timeMs = performance.now()) => set({ isTouching: true, lastTouchAt: timeMs }),
@@ -113,7 +153,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
       returnTo: homeSpot(),
       // A switch already running is replanned to end at home.
       switchPath: null,
-      expandedLocationId: null,
+      expandedLocationIds: NONE,
       selectedActivityId: null,
     }),
 }));

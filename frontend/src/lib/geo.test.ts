@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   cameraFacing,
+  centroid,
   directionToLatLng,
   GLOBE_RADIUS,
   isFacingCamera,
@@ -148,6 +149,25 @@ describe("wrapLng", () => {
     expect(wrapLng(-190)).toBe(170);
     expect(wrapLng(180)).toBe(-180);
     expect(wrapLng(720 + 10)).toBe(10);
+  });
+});
+
+describe("centroid", () => {
+  it("averages nearby points", () => {
+    expect(
+      centroid([
+        { lat: 41.4, lng: 2.17 },
+        { lat: 41.38, lng: 2.17 },
+      ]),
+    ).toEqual({ lat: 41.39, lng: 2.17 });
+  });
+
+  it("stays on the near side across the date line", () => {
+    const c = centroid([
+      { lat: 0, lng: 179 },
+      { lat: 0, lng: -179 },
+    ]);
+    expect(Math.abs(c.lng)).toBeCloseTo(180);
   });
 });
 

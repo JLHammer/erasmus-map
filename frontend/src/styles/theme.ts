@@ -5,12 +5,22 @@ export const theme = {
     pin: "#F2A541",
     pinExpanded: "#E4572E",
     pinOutline: "#FFFFFF",
+    /** Soft ring around the expanded pin's head. */
+    pinHalo: "#FFFFFF59",
+    /** The count badge on a pin with several activities. */
+    badge: "#D62839",
+    badgeText: "#FFFFFF",
+    /** A cluster of nearby places. Blue, to tell it apart from the orange pins and the red badges. */
+    cluster: "#2B59C3",
+    clusterText: "#FFFFFF",
     /** Map lines (GeoLines). Their opacity is set per layer in MapScene. */
     coastline: "#CFE3F5",
     border: "#FFFFFF",
     /** See-through surface for buttons and panels over the map. */
     glass: "#FFFFFF1A",
     glassBorder: "#FFFFFF40",
+    /** Drop shadow under panels, lifting them off the map. */
+    shadow: "#00000073",
     /** Colours for the incision debug overlay (scene/debug/IncisionDebug.tsx). */
     debug: {
       incision: "#FF00FF",
