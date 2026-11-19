@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@sanity/icons": "^5.3.0",
+    "@sanity/language-filter": "^5.0.24",
     "@sanity/vision": "^6.24.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
