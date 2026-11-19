@@ -6,6 +6,7 @@ import { CAMERA_FOV } from "../lib/zoom";
 import { theme } from "../styles/theme";
 import { BackgroundTap } from "./BackgroundTap";
 import { CameraRig } from "./CameraRig";
+import { IncisionDebug } from "./debug/IncisionDebug";
 import { GeoLines } from "./GeoLines";
 import { Globe } from "./Globe";
 import { Pins } from "./Pins";
@@ -57,6 +58,8 @@ export function MapScene() {
         <CameraRig />
         <TouchControls />
         <ReloadOnContextLoss />
+        {/* Debug overlay: where the globe is cut open (see scene/debug/). */}
+        <IncisionDebug />
       </Canvas>
     </SceneErrorBoundary>
   );
