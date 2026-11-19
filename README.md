@@ -32,6 +32,8 @@ An interactive world map for the Globalisation Department at Techcollege, built 
    VITE_SANITY_DATASET=production
    ```
 
+   To work with example content instead of the real data, set `VITE_SANITY_DATASET=demo`. The `demo` dataset is filled by running `npm run seed:demo` in `studio/` (see [`studio/README.md`](studio/README.md)).
+
 3. Allow the app to fetch from Sanity: in [sanity.io/manage](https://www.sanity.io/manage), open the project, go to **API → CORS origins** and add `http://localhost:5173`. Add the Netlify URL as well for production. Without this, the browser blocks all requests to Sanity.
 
 4. Start the dev server:
@@ -68,7 +70,14 @@ See [`frontend/README.md`](frontend/README.md) and [`studio/README.md`](studio/R
 
 ## Packages
 
-### Both
+### Repo root
+
+| Package                               | Used for                         |
+| ------------------------------------- | -------------------------------- |
+| `prettier`                            | Formatting for the whole repo    |
+| `@ianvs/prettier-plugin-sort-imports` | Sorts imports when Prettier runs |
+
+### Frontend and Studio
 
 | Package               | Used for                                                                                                                     |
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -108,13 +117,6 @@ Both folders use identical versions of these.
 | `sanity-plugin-internationalized-array` | Danish/English translated fields                                     |
 | `@sanity/language-filter`               | Not switched on yet: lets editors hide languages they don't edit     |
 
-### Repo root
-
-| Package                               | Used for                         |
-| ------------------------------------- | -------------------------------- |
-| `prettier`                            | Formatting for the whole repo    |
-| `@ianvs/prettier-plugin-sort-imports` | Sorts imports when Prettier runs |
-
 ## Credits
 
 | Asset                           | File                                                | Source                                                                                           | Licence                                                   |
@@ -128,4 +130,4 @@ The Natural Earth files are the GeoJSON versions from [natural-earth-vector](htt
 
 ## Author
 
-Made by Jens Tordenskjold Hammer (JLHammer), Web Developer student at Techcollege.
+Made by Jens Tordenskjold Hammer ([JLHammer](https://github.com/JLHammer)), Web Developer student at Techcollege.

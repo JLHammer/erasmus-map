@@ -7,7 +7,7 @@ import { DEFAULT_LANGUAGE, LANGUAGES } from "./lib/languages";
 import { schemaTypes } from "./schemaTypes";
 import { SINGLETON_ACTIONS, SINGLETON_TYPES, structure } from "./structure";
 
-/** Settings shared by both workspaces. Only the dataset differs. */
+/** Settings shared by both workspaces. Each workspace adds its own name, title, path and dataset. */
 const shared = {
   projectId: "bzdy5w94",
 

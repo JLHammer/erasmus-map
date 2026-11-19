@@ -6,5 +6,6 @@ import { news } from "./news";
 import { photo } from "./photo";
 import { richText } from "./richText";
 
-// The document types come first, in the order Studio lists them.
+// The document types come first, in the order Studio lists them below the divider
+// (structure.ts puts the information singleton above it).
 export const schemaTypes = [activity, location, education, news, information, photo, richText];

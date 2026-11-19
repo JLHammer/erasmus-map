@@ -1,10 +1,3 @@
-/*
- * map.ts: types for the map's view and camera.
- *
- * The functions working with them live in lib/controls.ts, lib/morph.ts and
- * lib/viewSwitch.ts, and the state itself in hooks/store/mapStore.ts.
- */
-
 import type { LatLng } from "./geo";
 
 export type MapView = "globe" | "flat";

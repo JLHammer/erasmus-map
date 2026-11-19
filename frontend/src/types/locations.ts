@@ -1,9 +1,3 @@
-/*
- * locations.ts: types for the places drawn as pins.
- *
- * lib/locations.ts groups activities into these.
- */
-
 import type { LatLng } from "./geo";
 
 /** The fields grouping needs from an activity. The real one (sanity/groq/activities.ts) has more. */
