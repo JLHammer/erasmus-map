@@ -48,6 +48,15 @@ describe("clampCenter", () => {
     expect(c.lat).toBeLessThan(89);
     expect(c.lng).toBeLessThan(179);
   });
+
+  it("puts the flat map's edges 180° either side of the unfold longitude", () => {
+    // Unfolded around Aalborg (10°E): 179°E is near the right edge, so it gets pulled back west.
+    const nearEdge = clampCenter({ lat: 0, lng: 179 }, 1, 1, 16 / 9, 10);
+    expect(nearEdge.lng).toBeLessThan(179);
+    expect(nearEdge.lng).toBeGreaterThan(10);
+    // ...and the old edge at ±180 is now in the middle of the map, so it's left alone.
+    expect(clampCenter({ lat: 0, lng: -170 }, 1, 1, 16 / 9, 170).lng).toBeCloseTo(-170);
+  });
 });
 
 describe("clampSpot", () => {

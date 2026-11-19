@@ -14,8 +14,10 @@ import type { LatLng } from "../types/geo";
 import type { MapView } from "../types/map";
 import { latLngToPosition, surfaceNormal } from "./geo";
 
-/** Seconds for a full globe ↔ flat transition. */
-export const MORPH_DURATION = 1.6;
+/** Seconds for a full globe ↔ flat transition, zooming out and back in included (see viewSwitch.ts). */
+export const MORPH_DURATION = 2;
+/** The same transition for people who turned on reduced motion: short, without the zoom-out. */
+export const REDUCED_MOTION_MORPH_DURATION = 0.4;
 
 /** The progress a view settles at: 0 = globe, 1 = flat. */
 export function targetProgress(view: MapView) {
@@ -26,9 +28,14 @@ export function targetProgress(view: MapView) {
  * Moves the linear transition progress (0 = globe, 1 = flat) towards the chosen view.
  * Toggling mid-transition just reverses direction from where it is.
  */
-export function advanceMorphProgress(progress: number, view: MapView, dt: number) {
+export function advanceMorphProgress(
+  progress: number,
+  view: MapView,
+  dt: number,
+  duration = MORPH_DURATION,
+) {
   const target = targetProgress(view);
-  const step = dt / MORPH_DURATION;
+  const step = dt / duration;
   return progress < target ? Math.min(progress + step, target) : Math.max(progress - step, target);
 }
 
@@ -41,11 +48,24 @@ export function easeInOutCubic(t: number) {
 }
 
 /**
+ * A gentler ease than easeInOutCubic: it gets going sooner and settles sooner, so
+ * the unfold starts right after the tap instead of seeming to hesitate.
+ */
+export function easeInOutSine(t: number) {
+  return (1 - Math.cos(Math.PI * t)) / 2;
+}
+
+/**
  * The morph value for drawing (shader, pins, camera): the eased transition progress.
  * Takes the map store's state directly, e.g. easedMorph(useMapStore.getState()).
  */
 export function easedMorph(state: { morphProgress: number }) {
-  return easeInOutCubic(state.morphProgress);
+  return easeInOutSine(state.morphProgress);
+}
+
+/** True while the globe is (un)folding: the morph hasn't reached the chosen view yet. */
+export function isMorphing(s: { view: MapView; morphProgress: number }) {
+  return s.morphProgress !== targetProgress(s.view);
 }
 
 const _target = new Vector3();

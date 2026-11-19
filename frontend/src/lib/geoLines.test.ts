@@ -31,15 +31,16 @@ describe("geoLineSegments", () => {
     expect(out.length / 6).toBe(5); // 10° in 2° steps
   });
 
-  it("drops segments that cross the date line", () => {
-    expect(
-      geoLineSegments(
-        line([
-          [179, 0],
-          [-179, 0],
-        ]),
-      ),
-    ).toHaveLength(0);
+  it("takes the short way across the date line", () => {
+    const out = geoLineSegments(
+      line([
+        [179, 0],
+        [-179, 0],
+      ]),
+    );
+    expect(out.length / 6).toBe(1); // 2°, not 358°
+    expect(out[1]).toBe(179);
+    expect(out[4]).toBe(181);
   });
 
   it("reads polygons and skips features without geometry", () => {

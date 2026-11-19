@@ -1,7 +1,7 @@
 import { useMemo, useRef } from "react";
 import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { SRGBColorSpace, type ShaderMaterial } from "three";
+import { MathUtils, RepeatWrapping, SRGBColorSpace, type ShaderMaterial } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { GLOBE_RADIUS } from "../lib/geo";
@@ -18,6 +18,8 @@ export function Globe() {
   const dayTexture = useTexture(DAY_TEXTURE_URL, (t) => {
     t.colorSpace = SRGBColorSpace;
     t.anisotropy = 8;
+    // Repeats sideways, so the shader can sample it past the edges (see shaders/globe.ts).
+    t.wrapS = RepeatWrapping;
   });
 
   // Created once. R3F copies this object, so later updates go through materialRef.
@@ -25,6 +27,8 @@ export function Globe() {
     () => ({
       uDayTexture: { value: dayTexture },
       uMorph: { value: 0 },
+      uUnfoldLng: { value: 0 },
+      uUnfoldLat: { value: 0 },
       uRadius: { value: GLOBE_RADIUS },
     }),
     [dayTexture],
@@ -34,7 +38,10 @@ export function Globe() {
     const mat = materialRef.current;
     if (!mat) return;
     // CameraRig advances the morph earlier in the frame, so this is the same value the camera used.
-    mat.uniforms.uMorph.value = easedMorph(useMapStore.getState());
+    const s = useMapStore.getState();
+    mat.uniforms.uMorph.value = easedMorph(s);
+    mat.uniforms.uUnfoldLng.value = s.unfoldLng * MathUtils.DEG2RAD;
+    mat.uniforms.uUnfoldLat.value = s.unfoldLat * MathUtils.DEG2RAD;
   });
 
   return (

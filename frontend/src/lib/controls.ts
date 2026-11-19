@@ -17,7 +17,7 @@ import { MathUtils } from "three";
 
 import type { LatLng } from "../types/geo";
 import type { CameraSpot, Vec2 } from "../types/map";
-import { unitsToDegrees, wrapLng } from "./geo";
+import { relativeLng, unitsToDegrees, wrapLng } from "./geo";
 import { clampAltitude, unitsPerPixel, visibleHalfHeight } from "./zoom";
 
 const { DEG2RAD, clamp, lerp } = MathUtils;
@@ -55,7 +55,8 @@ export function panCenter(
 
 /**
  * Globe: wraps longitude and keeps clear of the poles.
- * Flat map: keeps the map's edges outside the screen.
+ * Flat map: keeps the map's edges outside the screen. The flat map is centred on
+ * `unfoldLng` (see relativeLng), so its left and right edges lie 180° either side.
  * The limits blend with the morph, so the centre eases in during the transition instead of jumping.
  */
 export function clampCenter(
@@ -63,13 +64,15 @@ export function clampCenter(
   altitude: number,
   morph: number,
   aspect: number,
+  unfoldLng = 0,
 ): LatLng {
   const halfHeightDeg = unitsToDegrees(visibleHalfHeight(altitude));
   const latLimit = lerp(GLOBE_MAX_LAT, Math.max(0, 90 - halfHeightDeg), morph);
   const lngLimit = lerp(180, Math.max(0, 180 - halfHeightDeg * aspect), morph);
+  const lng = clamp(relativeLng(center.lng, unfoldLng), -lngLimit, lngLimit);
   return {
     lat: clamp(center.lat, -latLimit, latLimit),
-    lng: clamp(wrapLng(center.lng), -lngLimit, lngLimit),
+    lng: wrapLng(lng + unfoldLng),
   };
 }
 
@@ -77,9 +80,14 @@ export function clampCenter(
  * A spot moved inside the zoom and pan limits of the given morph. The one place
  * both limits are applied together, for normal movement and the view switch alike.
  */
-export function clampSpot(spot: CameraSpot, morph: number, aspect: number): CameraSpot {
+export function clampSpot(
+  spot: CameraSpot,
+  morph: number,
+  aspect: number,
+  unfoldLng = 0,
+): CameraSpot {
   const altitude = clampAltitude(spot.altitude, morph, aspect);
-  return { center: clampCenter(spot.center, altitude, morph, aspect), altitude };
+  return { center: clampCenter(spot.center, altitude, morph, aspect, unfoldLng), altitude };
 }
 
 /** No movement: the flick velocity when nothing is gliding. Shared, so comparing by reference works. */

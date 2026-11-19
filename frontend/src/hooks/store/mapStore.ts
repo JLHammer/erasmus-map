@@ -72,6 +72,11 @@ const homeSpot = (): CameraSpot => ({ center: { ...HOME }, altitude: GLOBE_ALTIT
 const initialCamera = (): CameraState => ({
   ...homeSpot(),
   morphProgress: 0,
+  // Any value works until the first view switch sets it: on the globe it can't be seen.
+  unfoldLng: 0,
+  unfoldLat: 0,
+  switchPath: null,
+  lastSwitchPath: null,
   flickVelocity: STILL,
   returnTo: null,
 });
@@ -106,6 +111,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
       view: "globe",
       flickVelocity: STILL,
       returnTo: homeSpot(),
+      // A switch already running is replanned to end at home.
+      switchPath: null,
       expandedLocationId: null,
       selectedActivityId: null,
     }),

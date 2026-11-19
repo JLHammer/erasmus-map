@@ -10,7 +10,9 @@ import {
   latLngToPosition,
   parseLatLng,
   placeOnSurface,
+  relativeLng,
   surfaceNormal,
+  toFrame,
   unitsToDegrees,
   wrapLng,
   writePositions,
@@ -146,6 +148,38 @@ describe("wrapLng", () => {
     expect(wrapLng(-190)).toBe(170);
     expect(wrapLng(180)).toBe(-180);
     expect(wrapLng(720 + 10)).toBe(10);
+  });
+});
+
+describe("relativeLng", () => {
+  it("measures from the unfold longitude, wrapped into [-180, 180)", () => {
+    expect(relativeLng(30, 10)).toBe(20);
+    expect(relativeLng(-170, 170)).toBe(20); // across the date line
+    expect(relativeLng(10, -170)).toBe(-180); // right at the seam
+  });
+});
+
+describe("toFrame", () => {
+  it("is just the relative longitude at unfold latitude 0", () => {
+    expect(toFrame(57, 30, { unfoldLng: 10, unfoldLat: 0 })).toEqual({ lat: 57, lng: 20 });
+  });
+
+  it("puts the unfold point at the origin", () => {
+    const at = toFrame(57, 10, { unfoldLng: 10, unfoldLat: 57 });
+    expect(at.lat).toBeCloseTo(0);
+    expect(at.lng).toBeCloseTo(0);
+  });
+
+  it("puts the point opposite the user on the cut, behind them", () => {
+    // The antipode of 57°N 10°E is 57°S 170°W.
+    const at = toFrame(-57, -170, { unfoldLng: 10, unfoldLat: 57 });
+    expect(Math.abs(at.lng)).toBeCloseTo(180);
+    expect(at.lat).toBeCloseTo(0);
+  });
+
+  it("moves the pole away from the user, 90° along the frame", () => {
+    const pole = toFrame(90, 0, { unfoldLng: 10, unfoldLat: 57 });
+    expect(pole.lat).toBeCloseTo(33); // 90° − 57°: no longer a frame pole
   });
 });
 

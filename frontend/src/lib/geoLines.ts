@@ -4,9 +4,11 @@
  * Borders and coastlines come as GeoJSON (e.g. Natural Earth), which lists
  * outlines as lng/lat points that can be far apart. Drawn as straight 3D lines,
  * long segments would cut through the globe. This file turns the GeoJSON into line
- * segments, splits long ones into short steps so they hug the curved surface, and
- * drops segments that cross the date line, which would otherwise streak across
- * the flat map. The result is a GeoBuffer of (lat, lng, height) points, which
+ * segments and splits long ones into short steps so they hug the curved surface.
+ * A segment across the date line (e.g. 179° to -179°) is kept and goes the short
+ * way, with longitudes past ±180 where needed. Where the flat map's seam falls
+ * depends on the view switch (see relativeLng), so the line shader, not this file,
+ * hides the one segment that crosses it. The result is a GeoBuffer of (lat, lng, height) points, which
  * scene/GeoLines.tsx passes straight to the line shader, so the lines morph
  * together with the globe.
  */
@@ -62,8 +64,9 @@ export function geoLineSegments(
     for (const line of linesOf(feature.geometry)) {
       for (let i = 1; i < line.length; i++) {
         const [lng0, lat0] = line[i - 1];
-        const [lng1, lat1] = line[i];
-        if (Math.abs(lng1 - lng0) > 180) continue; // crosses the date line
+        const [rawLng1, lat1] = line[i];
+        // Across the date line, go the short way: 179° to -179° becomes 179° to 181°.
+        const lng1 = lng0 + (((((rawLng1 - lng0 + 180) % 360) + 360) % 360) - 180);
 
         const steps = Math.max(
           1,

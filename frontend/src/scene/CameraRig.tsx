@@ -13,7 +13,9 @@ import { useFrame } from "@react-three/fiber";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { clampSpot, panCenter, stepFlick, STILL } from "../lib/controls";
+import { toFrame } from "../lib/geo";
 import { easedMorph, placeCamera } from "../lib/morph";
+import { REDUCED_MOTION } from "../lib/motion";
 import { stepViewSwitch } from "../lib/viewSwitch";
 import type { Flight } from "../types/map";
 
@@ -32,12 +34,14 @@ export function CameraRig() {
     const aspect = size.width / size.height;
     const s = useMapStore.getState();
 
-    let { center, altitude, morphProgress, flickVelocity, returnTo } = s;
-    const step = stepViewSwitch(s, flight.current, dt, aspect);
+    let { center, altitude, morphProgress, unfoldLng, unfoldLat, flickVelocity, returnTo } = s;
+    let { switchPath, lastSwitchPath } = s;
+    const step = stepViewSwitch(s, flight.current, dt, aspect, REDUCED_MOTION);
     flight.current = step?.flight ?? null;
 
     if (step) {
-      ({ center, altitude, morphProgress, returnTo } = step);
+      ({ center, altitude, morphProgress, unfoldLng, unfoldLat, returnTo } = step);
+      ({ switchPath, lastSwitchPath } = step);
     } else if (!s.isTouching && (flickVelocity.x !== 0 || flickVelocity.y !== 0)) {
       const glide = stepFlick(flickVelocity, dt);
       center = panCenter(center, glide.dx, glide.dy, altitude, easedMorph(s), size.height);
@@ -46,18 +50,39 @@ export function CameraRig() {
 
     // The limits change during the morph, so they apply every frame, not only on input.
     const morph = easedMorph({ morphProgress });
-    ({ center, altitude } = clampSpot({ center, altitude }, morph, aspect));
+    // Not while following a view switch's path, which is already where it should be:
+    // the pan limits would push the camera off the user's spot.
+    if (!step?.followsPath) {
+      ({ center, altitude } = clampSpot({ center, altitude }, morph, aspect, unfoldLng));
+    }
 
     const changed =
       morphProgress !== s.morphProgress ||
+      unfoldLng !== s.unfoldLng ||
+      unfoldLat !== s.unfoldLat ||
+      switchPath !== s.switchPath ||
+      lastSwitchPath !== s.lastSwitchPath ||
       altitude !== s.altitude ||
       flickVelocity !== s.flickVelocity ||
       returnTo !== s.returnTo ||
       center.lat !== s.center.lat ||
       center.lng !== s.center.lng;
-    if (changed) s.setCamera({ center, altitude, morphProgress, flickVelocity, returnTo });
+    if (changed) {
+      s.setCamera({
+        center,
+        altitude,
+        morphProgress,
+        unfoldLng,
+        unfoldLat,
+        switchPath,
+        lastSwitchPath,
+        flickVelocity,
+        returnTo,
+      });
+    }
 
-    placeCamera(camera, center, altitude, morph);
+    // The scene is laid out in the unfold frame (see toFrame), so the camera is too.
+    placeCamera(camera, toFrame(center.lat, center.lng, { unfoldLng, unfoldLat }), altitude, morph);
   }, PRIORITY);
 
   return null;

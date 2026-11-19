@@ -15,12 +15,12 @@ import { useLayoutEffect, useMemo, useRef, type ComponentRef } from "react";
 import { Line } from "@react-three/drei";
 import { useFrame, useLoader } from "@react-three/fiber";
 import type { FeatureCollection } from "geojson";
-import { FileLoader } from "three";
+import { FileLoader, MathUtils } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { geoLineSegments } from "../lib/geoLines";
 import { easedMorph } from "../lib/morph";
-import { makeGeoLineMaterial } from "./shaders/geoLine";
+import { makeGeoLineMaterial, type GeoLineUniforms } from "./shaders/geoLine";
 
 interface GeoLinesProps {
   /** A GeoJSON FeatureCollection in public/, e.g. "/geo/coastlines.json". */
@@ -33,7 +33,7 @@ interface GeoLinesProps {
 
 export function GeoLines({ url, color, opacity, lineWidth }: GeoLinesProps) {
   const lineRef = useRef<ComponentRef<typeof Line>>(null);
-  const morphUniform = useRef<{ value: number } | null>(null);
+  const uniforms = useRef<GeoLineUniforms | null>(null);
 
   // FileLoader returns text unless it's given another responseType.
   const text = useLoader(FileLoader, url) as string;
@@ -49,12 +49,17 @@ export function GeoLines({ url, color, opacity, lineWidth }: GeoLinesProps) {
   // Runs after drei's <Line> has created its material, before the first frame draws it.
   useLayoutEffect(() => {
     const line = lineRef.current;
-    if (line) morphUniform.current = makeGeoLineMaterial(line.material);
+    if (line) uniforms.current = makeGeoLineMaterial(line.material);
   }, []);
 
   useFrame(() => {
-    // CameraRig advances the morph earlier in the frame, so this is the same value the globe uses.
-    if (morphUniform.current) morphUniform.current.value = easedMorph(useMapStore.getState());
+    // CameraRig advances the morph earlier in the frame, so these are the values the globe uses.
+    const u = uniforms.current;
+    if (!u) return;
+    const s = useMapStore.getState();
+    u.uMorph.value = easedMorph(s);
+    u.uUnfoldLng.value = s.unfoldLng * MathUtils.DEG2RAD;
+    u.uUnfoldLat.value = s.unfoldLat * MathUtils.DEG2RAD;
   });
 
   return (

@@ -16,11 +16,22 @@ describe("makeGeoLineMaterial", () => {
     );
   });
 
-  it("patches once and returns the same morph uniform when called again", () => {
+  it("hides the segment across the seam once the globe unfolds", () => {
+    const material = new LineMaterial();
+    makeGeoLineMaterial(material);
+    expect(material.vertexShader).toContain(
+      "if ( uMorph > 0.0 && geoCrossesSeam( instanceStart, instanceEnd ) )",
+    );
+  });
+
+  it("patches once and returns the same uniforms when called again", () => {
     const material = new LineMaterial();
     const first = makeGeoLineMaterial(material);
     const shader = material.vertexShader;
-    expect(makeGeoLineMaterial(material)).toBe(first);
+    const again = makeGeoLineMaterial(material);
+    expect(again.uMorph).toBe(first.uMorph);
+    expect(again.uUnfoldLng).toBe(first.uUnfoldLng);
+    expect(again.uUnfoldLat).toBe(first.uUnfoldLat);
     expect(material.vertexShader).toBe(shader);
   });
 });

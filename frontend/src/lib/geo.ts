@@ -16,6 +16,7 @@
 import { MathUtils, Vector3, type Object3D } from "three";
 
 import type { GeoBuffer, LatLng } from "../types/geo";
+import type { UnfoldFrame } from "../types/map";
 
 /** Globe radius in world units. Altitudes and pan limits elsewhere in lib/ are measured in the same units. */
 export const GLOBE_RADIUS = 1;
@@ -28,9 +29,53 @@ export const HOME: LatLng = { lat: 57.05, lng: 9.92 };
 
 const { DEG2RAD, RAD2DEG, clamp, lerp } = MathUtils;
 
-/** Wraps a longitude into [-180, 180). */
+/** Wraps a longitude into [-180, 180). One already in range comes back exactly as it was. */
 export function wrapLng(lng: number) {
+  if (lng >= -180 && lng < 180) return lng; // the arithmetic below would add rounding noise
   return ((((lng + 180) % 360) + 360) % 360) - 180;
+}
+
+/**
+ * A longitude measured from the unfold longitude: the longitude part of the scene's
+ * frame. Scene code should use toFrame, which adds the unfold latitude. On its own
+ * it serves the finished flat map's layout, whose unfold latitude is 0 (pan limits,
+ * flights, clusters).
+ */
+export function relativeLng(lng: number, unfoldLng: number) {
+  return wrapLng(lng - unfoldLng);
+}
+
+/** Unfolding around lat 0 / lng 0: the frame where positions are plain lat/lng. */
+export const PLAIN_FRAME: UnfoldFrame = Object.freeze({ unfoldLng: 0, unfoldLat: 0 });
+
+const _frameDir = new Vector3();
+
+/**
+ * A lat/lng in the scene's frame: what everything that turns lat/lng into a scene
+ * position works in (latLngToPosition and the functions built on it, the camera,
+ * the shaders' geoToFrame).
+ *
+ * The globe unfolds along the frame's meridian 180° from the frame's origin, and its
+ * two poles stretch into the flat map's top and bottom edges. During a view switch
+ * the frame is turned so the user's spot is at its origin (see viewSwitch.ts): the
+ * longitude is measured from `unfoldLng`, then the globe is turned about its
+ * east–west axis by `unfoldLat` degrees, which moves that latitude to the frame's
+ * equator. (unfoldLat, unfoldLng) is the point the globe unfolds around. Then the cut and both stretched poles lie 90° or more from the user,
+ * behind the globe, wherever they are. As the map flattens unfoldLat goes back to 0,
+ * so the finished flat map is the usual one, north up.
+ *
+ * On the globe the frame can't be seen, because the world and the camera turn
+ * together. Stored positions (camera centre, locations) stay plain.
+ */
+export function toFrame(lat: number, lng: number, frame: UnfoldFrame): LatLng {
+  const rel = relativeLng(lng, frame.unfoldLng);
+  if (frame.unfoldLat === 0) return { lat, lng: rel };
+  latLngToDirection(lat, rel, _frameDir);
+  const turn = frame.unfoldLat * DEG2RAD;
+  const c = Math.cos(turn);
+  const s = Math.sin(turn);
+  const { x, y, z } = _frameDir;
+  return directionToLatLng(_frameDir.set(x, y * c - z * s, y * s + z * c));
 }
 
 /**
@@ -107,17 +152,18 @@ const _normal = new Vector3();
 
 /**
  * Fills a position attribute (x, y, z per vertex) from a GeoBuffer at the given morph.
- * Each vertex is lifted `height` off the surface along its normal.
- * Only needs re-running while the morph is changing.
+ * Each vertex is lifted `height` off the surface along its normal. The buffer holds
+ * plain lat/lng; they're placed in the scene's frame (see toFrame).
+ * Only needs re-running while the morph or the frame is changing.
  */
 export function writePositions(
   coords: GeoBuffer,
   morph: number,
+  frame: UnfoldFrame = PLAIN_FRAME,
   out: Float32Array = new Float32Array(coords.length),
 ) {
   for (let i = 0; i < coords.length; i += 3) {
-    const lat = coords[i];
-    const lng = coords[i + 1];
+    const { lat, lng } = toFrame(coords[i], coords[i + 1], frame);
     latLngToPosition(lat, lng, morph, _point);
     surfaceNormal(lat, lng, morph, _normal);
     _point.addScaledVector(_normal, coords[i + 2]);
