@@ -9,6 +9,7 @@ import { InfoBox } from "../ui/InfoBox";
 import { BackgroundTap } from "./BackgroundTap";
 import { CameraRig } from "./CameraRig";
 import { IncisionDebug } from "./debug/IncisionDebug";
+import { Atmosphere } from "./effects/Atmosphere";
 import { GeoLines } from "./GeoLines";
 import { Globe } from "./Globe";
 import { Pins } from "./Pins";
@@ -46,6 +47,7 @@ export function MapScene() {
         {/* One boundary, so the lines never show before the globe that hides their far side. */}
         <Suspense fallback={null}>
           <Globe />
+          <Atmosphere />
           <GeoLines
             url={COASTLINES_URL}
             color={theme.colors.coastline}

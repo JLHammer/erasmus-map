@@ -119,12 +119,13 @@ Both folders use identical versions of these.
 
 ## Credits
 
-| Asset                           | File                                                | Source                                                                                           | Licence                                                   |
-| ------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
-| Earth day map (8K, 8192 × 4096) | `frontend/public/textures/earth_day.jpg`            | [Solar System Scope – Textures](https://www.solarsystemscope.com/textures/) (based on NASA data) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Favicon (globe)                 | `frontend/public/favicon.*`, `apple-touch-icon.png` | Rendered from the Earth day map above                                                            | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Coastlines (1:50m)              | `frontend/public/geo/coastlines.json`               | [Natural Earth](https://www.naturalearthdata.com/) `ne_50m_coastline`                            | Public domain                                             |
-| Country borders (1:50m)         | `frontend/public/geo/borders.json`                  | [Natural Earth](https://www.naturalearthdata.com/) `ne_50m_admin_0_boundary_lines_land`          | Public domain                                             |
+| Asset                             | File                                                | Source                                                                                           | Licence                                                   |
+| --------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Earth day map (8K, 8192 × 4096)   | `frontend/public/textures/earth_day.jpg`            | [Solar System Scope – Textures](https://www.solarsystemscope.com/textures/) (based on NASA data) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Earth night map (8K, 8192 × 4096) | `frontend/public/textures/earth_night.jpg`          | [Solar System Scope – Textures](https://www.solarsystemscope.com/textures/) (based on NASA data) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Favicon (globe)                   | `frontend/public/favicon.*`, `apple-touch-icon.png` | Rendered from the Earth day map above                                                            | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Coastlines (1:50m)                | `frontend/public/geo/coastlines.json`               | [Natural Earth](https://www.naturalearthdata.com/) `ne_50m_coastline`                            | Public domain                                             |
+| Country borders (1:50m)           | `frontend/public/geo/borders.json`                  | [Natural Earth](https://www.naturalearthdata.com/) `ne_50m_admin_0_boundary_lines_land`          | Public domain                                             |
 
 The Natural Earth files are the GeoJSON versions from [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson), slimmed down for the map: properties removed and coordinates rounded to 4 decimals (about 11 m).
 

@@ -1,0 +1,58 @@
+/*
+ * Atmosphere: the blue glow around the globe's edge, lit by the real sun (blue on
+ * the day side, orange at dusk, faint at night). 3D only: it fades out as soon as
+ * the globe starts unfolding. The haze on the globe's own edge is in the globe's
+ * shader; both take their look from lib/atmosphere.ts.
+ */
+
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import { AdditiveBlending, BackSide, Vector3, type Mesh, type ShaderMaterial } from "three";
+
+import { useMapStore } from "../../hooks/store/mapStore";
+import { ATMOSPHERE_RADIUS, atmosphereFade } from "../../lib/atmosphere";
+import { easedMorph } from "../../lib/morph";
+import { sunDirectionInFrame } from "../../lib/sun";
+import { haloFragmentShader, haloVertexShader } from "../shaders/atmosphere";
+
+// Never hit by taps: the pins and the map underneath handle those.
+const noRaycast = () => null;
+
+export function Atmosphere() {
+  const meshRef = useRef<Mesh>(null);
+  const materialRef = useRef<ShaderMaterial>(null);
+
+  // Created once. R3F copies this object, so later updates go through materialRef.
+  const uniforms = useMemo(
+    () => ({ uSunDirection: { value: new Vector3() }, uFade: { value: 1 } }),
+    [],
+  );
+
+  useFrame(() => {
+    const mat = materialRef.current;
+    const mesh = meshRef.current;
+    if (!mat || !mesh) return;
+    const s = useMapStore.getState();
+    const fade = atmosphereFade(easedMorph(s));
+    // Not drawn at all on the flat map.
+    mesh.visible = fade > 0;
+    mat.uniforms.uFade.value = fade;
+    sunDirectionInFrame(new Date(), s, mat.uniforms.uSunDirection.value);
+  });
+
+  return (
+    <mesh ref={meshRef} raycast={noRaycast}>
+      <sphereGeometry args={[ATMOSPHERE_RADIUS, 96, 48]} />
+      <shaderMaterial
+        ref={materialRef}
+        uniforms={uniforms}
+        vertexShader={haloVertexShader}
+        fragmentShader={haloFragmentShader}
+        side={BackSide}
+        blending={AdditiveBlending}
+        transparent
+        depthWrite={false}
+      />
+    </mesh>
+  );
+}

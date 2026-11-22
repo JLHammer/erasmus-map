@@ -12,7 +12,8 @@
 import { MathUtils, Vector3 } from "three";
 
 import type { LatLng } from "../types/geo";
-import { latLngToDirection, wrapLng } from "./geo";
+import type { UnfoldFrame } from "../types/map";
+import { latLngToDirection, toFrame, wrapLng } from "./geo";
 
 const { DEG2RAD, RAD2DEG } = MathUtils;
 
@@ -37,8 +38,16 @@ export function subsolarPoint(date: Date): LatLng {
   const declination = Math.asin(Math.sin(obliquity) * Math.sin(eclipticLongitude)) * RAD2DEG;
 
   // ...minus how far the Earth has turned (sidereal time) gives the longitude below it.
-  const siderealTime = 280.46061837 + 360.98564736629 * d;
-  return { lat: declination, lng: wrapLng(rightAscension - siderealTime) };
+  return { lat: declination, lng: wrapLng(rightAscension - siderealTime(date)) };
+}
+
+/**
+ * How far the Earth has turned against the stars at `date` (Greenwich mean sidereal
+ * time), in degrees: the right ascension straight above longitude 0. Shared with the
+ * star background (lib/stars.ts), so the sun and the stars turn together.
+ */
+export function siderealTime(date: Date) {
+  return 280.46061837 + 360.98564736629 * daysSinceJ2000(date);
 }
 
 /**
@@ -48,5 +57,16 @@ export function subsolarPoint(date: Date): LatLng {
  */
 export function sunDirection(date: Date, target = new Vector3()) {
   const { lat, lng } = subsolarPoint(date);
+  return latLngToDirection(lat, lng, target);
+}
+
+/**
+ * The same direction in the scene's frame (see toFrame in geo.ts), for shaders that
+ * work in scene positions rather than real lat/lng, like the atmosphere's halo.
+ * During a view switch the frame is turned, and the sun has to turn with it.
+ */
+export function sunDirectionInFrame(date: Date, frame: UnfoldFrame, target = new Vector3()) {
+  const sun = subsolarPoint(date);
+  const { lat, lng } = toFrame(sun.lat, sun.lng, frame);
   return latLngToDirection(lat, lng, target);
 }
