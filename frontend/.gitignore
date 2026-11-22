@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+# Screenshots from the browser scripts in e2e/
+e2e/shots
 
 # Editor directories and files
 .vscode/*

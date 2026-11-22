@@ -8,7 +8,13 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "e2e:smoke": "node e2e/smoke.mjs",
+    "e2e:pins": "node e2e/pins.mjs",
+    "e2e:toggle": "node e2e/toggle-touch.mjs",
+    "e2e:burst": "node e2e/switch-burst.mjs",
+    "e2e:language": "node e2e/language.mjs",
+    "e2e:daynight": "node e2e/daynight.mjs"
   },
   "dependencies": {
     "@portabletext/react": "^8.0.1",
