@@ -126,6 +126,9 @@ Both folders use identical versions of these.
 | Favicon (globe)                   | `frontend/public/favicon.*`, `apple-touch-icon.png` | Rendered from the Earth day map above                                                            | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Coastlines (1:50m)                | `frontend/public/geo/coastlines.json`               | [Natural Earth](https://www.naturalearthdata.com/) `ne_50m_coastline`                            | Public domain                                             |
 | Country borders (1:50m)           | `frontend/public/geo/borders.json`                  | [Natural Earth](https://www.naturalearthdata.com/) `ne_50m_admin_0_boundary_lines_land`          | Public domain                                             |
+| Stars (to magnitude 5.5)          | `frontend/public/sky/stars.json`                    | [Yale Bright Star Catalogue](http://tdc-www.harvard.edu/catalogs/bsc5.html), 5th edition         | Public domain                                             |
+
+The stars are converted by `frontend/scripts/build-stars.mjs` (how to run it is at the top of the script).
 
 The Natural Earth files are the GeoJSON versions from [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson), slimmed down for the map: properties removed and coordinates rounded to 4 decimals (about 11 m).
 

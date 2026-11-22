@@ -10,6 +10,7 @@ import { BackgroundTap } from "./BackgroundTap";
 import { CameraRig } from "./CameraRig";
 import { IncisionDebug } from "./debug/IncisionDebug";
 import { Atmosphere } from "./effects/Atmosphere";
+import { Stars } from "./effects/Stars";
 import { GeoLines } from "./GeoLines";
 import { Globe } from "./Globe";
 import { Pins } from "./Pins";
@@ -44,6 +45,10 @@ export function MapScene() {
         style={{ touchAction: "none" }}
       >
         <color attach="background" args={[theme.colors.background]} />
+        {/* Its own boundary: the globe doesn't wait for the stars. */}
+        <Suspense fallback={null}>
+          <Stars />
+        </Suspense>
         {/* One boundary, so the lines never show before the globe that hides their far side. */}
         <Suspense fallback={null}>
           <Globe />
