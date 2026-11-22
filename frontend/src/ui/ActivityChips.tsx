@@ -21,6 +21,7 @@ import styled, { css } from "styled-components";
 import type { Camera } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
+import { useLanguage } from "../hooks/useLanguage";
 import { isUpcoming } from "../lib/dates";
 import { centroid, latLngToScreen, toFrame } from "../lib/geo";
 import { easedMorph } from "../lib/morph";
@@ -42,6 +43,7 @@ interface ActivityChipsProps {
 export function ActivityChips({ locations }: ActivityChipsProps) {
   const expandedIds = useMapStore((s) => s.expandedLocationIds);
   const selectedActivityId = useMapStore((s) => s.selectedActivityId);
+  const { t } = useLanguage();
 
   const expanded = locations.filter((l) => expandedIds.includes(l.id));
   const activityCount = expanded.reduce((n, l) => n + l.activities.length, 0);
@@ -69,14 +71,14 @@ export function ActivityChips({ locations }: ActivityChipsProps) {
       >
         <ChipTitle>{activity.title}</ChipTitle>
         <ChipMeta>
-          {isUpcoming(activity.startDate) && <Upcoming>Upcoming</Upcoming>}
+          {isUpcoming(activity.startDate) && <Upcoming>{t.upcoming}</Upcoming>}
           {activity.education?.name}
         </ChipMeta>
       </Chip>
     </li>
   );
 
-  const title = grouped ? `${expanded.length} places` : expanded[0].location.name;
+  const title = grouped ? t.places(expanded.length) : expanded[0].location.name;
 
   return (
     // Keyed by what's expanded, so another stack starts scrolled to the top.
@@ -84,7 +86,7 @@ export function ActivityChips({ locations }: ActivityChipsProps) {
       <Stack aria-label={title}>
         <Header>
           <strong>{title}</strong>
-          <span>{activityCount} activities</span>
+          <span>{t.activities(activityCount)}</span>
         </Header>
         <Chips>
           {grouped

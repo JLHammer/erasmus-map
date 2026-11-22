@@ -1,0 +1,53 @@
+/*
+ * panelStyles: the sizes and the round button style shared by the panels
+ * (Panel.tsx) and the info button. Kept apart from Panel.tsx, which only exports
+ * components, so hot reload keeps working.
+ */
+
+import { css } from "styled-components";
+
+/** A panel's width, and a photo's size inside it, in CSS pixels. Photos are fetched at twice that, for a high-DPI screen. */
+export const PANEL_WIDTH_PX = 400;
+export const PHOTO_HEIGHT_PX = 225;
+
+/** Round icon buttons: big enough for a finger. */
+export const ROUND_BUTTON_SIZE_PX = 44;
+
+/** Space between buttons that sit side by side along the screen's top edge. */
+export const BUTTON_GAP_PX = 12;
+
+/** The DA/EN slider (LanguageToggle.tsx): one side's width, and the space round the knob. */
+export const LANGUAGE_OPTION_WIDTH_PX = 44;
+export const LANGUAGE_KNOB_INSET_PX = 4;
+/** The whole slider's width: both sides, the space round the knob, and the 1px border. */
+export const LANGUAGE_TOGGLE_WIDTH_PX =
+  2 * LANGUAGE_OPTION_WIDTH_PX + 2 * LANGUAGE_KNOB_INSET_PX + 2;
+
+/** A round icon button that lights up and presses in under the finger. The caller sets its background. */
+export const roundButton = css`
+  display: grid;
+  place-items: center;
+  width: ${ROUND_BUTTON_SIZE_PX}px;
+  height: ${ROUND_BUTTON_SIZE_PX}px;
+  border: 1px solid ${({ theme }) => theme.colors.glassBorder};
+  border-radius: 50%;
+  transition:
+    background-color 0.15s ease-out,
+    color 0.15s ease-out,
+    transform 0.1s ease-out;
+
+  /* Only on devices that really hover (a mouse), or a touch would leave it stuck lit. */
+  @media (hover: hover) {
+    &:hover {
+      background-color: ${({ theme }) => theme.colors.text};
+      color: ${({ theme }) => theme.colors.background};
+    }
+  }
+
+  /* The touchscreen's version of hover: lights up and presses in under the finger. */
+  &:active {
+    background-color: ${({ theme }) => theme.colors.text};
+    color: ${({ theme }) => theme.colors.background};
+    transform: scale(0.92);
+  }
+`;

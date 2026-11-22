@@ -28,7 +28,7 @@ export function formatDateRange(startDate: string, stopDate: string, locale: str
   }).formatRange(Date.parse(startDate), Date.parse(stopDate));
 }
 
-/** True when the activity hasn't started yet, so the map labels it "Upcoming". */
+/** True when the activity hasn't started yet, so the map labels it "Kommende" (upcoming). */
 export function isUpcoming(startDate: string, today = localDate()) {
   return startDate > today;
 }

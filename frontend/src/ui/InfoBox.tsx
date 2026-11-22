@@ -13,27 +13,30 @@
  * it too (BackgroundTap).
  */
 
-import { useId } from "react";
+import { useId, useMemo } from "react";
 import { PortableText } from "@portabletext/react";
 import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
+import { useLanguage } from "../hooks/useLanguage";
 import { formatDateRange, isUpcoming } from "../lib/dates";
 import { activityDurationInWeeks } from "../lib/duration";
 import { sidePanelPosition } from "../lib/placement";
 import type { Activity } from "../sanity/groq/activities";
 import { imageUrl } from "../sanity/image";
-import { DEFAULT_LANGUAGE, LOCALES } from "../sanity/languages";
 import { HtmlOverlay } from "../scene/HtmlOverlay";
 import type { MapLocation } from "../types/locations";
-
-// The map shows Danish until the DA/EN toggle exists (as useMapLocations does).
-const LOCALE = LOCALES[DEFAULT_LANGUAGE];
-const countryNames = new Intl.DisplayNames(LOCALE, { type: "region" });
-
-/** Photo size in CSS pixels. Fetched at twice that, for sharp images on a high-DPI screen. */
-const PHOTO_WIDTH_PX = 400;
-const PHOTO_HEIGHT_PX = 225;
+import {
+  CloseButton,
+  Content,
+  Panel,
+  Photo,
+  PhotoCredit,
+  RichText,
+  Scroller,
+  Title,
+} from "./Panel";
+import { PANEL_WIDTH_PX, PHOTO_HEIGHT_PX } from "./panelStyles";
 
 interface InfoBoxProps {
   locations: readonly MapLocation<Activity>[];
@@ -73,6 +76,9 @@ function close() {
 /** The box itself: photos, title, facts and description. */
 function ActivityDetails({ activity }: { activity: Activity }) {
   const titleId = useId();
+  const { locale, t } = useLanguage();
+  // Country names in the chosen language ("Tyskland" / "Germany").
+  const countryNames = useMemo(() => new Intl.DisplayNames(locale, { type: "region" }), [locale]);
   const { title, description, startDate, stopDate, education, location } = activity;
   const images = activity.images ?? [];
   const weeks = activityDurationInWeeks(activity);
@@ -80,16 +86,7 @@ function ActivityDetails({ activity }: { activity: Activity }) {
 
   return (
     <Box aria-labelledby={titleId}>
-      <CloseButton type="button" aria-label="Close" onClick={close}>
-        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-          <path
-            d="M5 5l10 10M15 5L5 15"
-            stroke="currentColor"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-          />
-        </svg>
-      </CloseButton>
+      <CloseButton onClick={close} />
 
       <Scroller>
         {images.length > 0 && (
@@ -98,24 +95,24 @@ function ActivityDetails({ activity }: { activity: Activity }) {
               <Photo key={image._key}>
                 <img
                   src={imageUrl(image)
-                    .width(PHOTO_WIDTH_PX * 2)
+                    .width(PANEL_WIDTH_PX * 2)
                     .height(PHOTO_HEIGHT_PX * 2)
                     .fit("crop")
                     .url()}
                   // The photo's title doubles as its alt text (see REQUIREMENTS.md, Decisions).
                   alt={image.title ?? ""}
-                  width={PHOTO_WIDTH_PX}
+                  width={PANEL_WIDTH_PX}
                   height={PHOTO_HEIGHT_PX}
                   draggable={false}
                 />
-                {image.author && <Credit>Photo: {image.author}</Credit>}
+                {image.author && <PhotoCredit>{t.photoCredit(image.author)}</PhotoCredit>}
               </Photo>
             ))}
           </Photos>
         )}
 
         <Content $clearCloseButton={images.length === 0}>
-          {isUpcoming(startDate) && <Badge>Upcoming</Badge>}
+          {isUpcoming(startDate) && <Badge>{t.upcoming}</Badge>}
           {education?.name && <Eyebrow>{education.name}</Eyebrow>}
           <Title id={titleId}>{title}</Title>
 
@@ -125,20 +122,15 @@ function ActivityDetails({ activity }: { activity: Activity }) {
               {place && <> · {place}</>}
             </li>
             <li>
-              {formatDateRange(startDate, stopDate, LOCALE)}
-              {weeks !== null && (
-                <>
-                  {" "}
-                  · {weeks} {weeks === 1 ? "week" : "weeks"}
-                </>
-              )}
+              {formatDateRange(startDate, stopDate, locale)}
+              {weeks !== null && <> · {t.weeks(weeks)}</>}
             </li>
           </Facts>
 
           {description && (
-            <Description>
+            <RichText>
               <PortableText value={description} />
-            </Description>
+            </RichText>
           )}
         </Content>
       </Scroller>
@@ -146,63 +138,9 @@ function ActivityDetails({ activity }: { activity: Activity }) {
   );
 }
 
-const Box = styled.article`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: min(${PHOTO_WIDTH_PX}px, calc(100vw - 32px));
+/** Fits between the screen's top and bottom margins, as it's centred vertically. */
+const Box = styled(Panel)`
   max-height: min(640px, calc(100dvh - 32px));
-  overflow: hidden;
-  border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 10px;
-  background-color: ${({ theme }) => theme.colors.panel};
-  backdrop-filter: blur(16px);
-  box-shadow: 0 16px 48px ${({ theme }) => theme.colors.shadow};
-  font-size: 17px;
-  user-select: none;
-`;
-
-const CloseButton = styled.button`
-  position: absolute;
-  top: 12px;
-  /* Far enough in to stay clear of the Scroller's scrollbar along the right edge. */
-  right: 24px;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 50%;
-  background-color: ${({ theme }) => theme.colors.panel};
-  transition:
-    background-color 0.15s ease-out,
-    color 0.15s ease-out,
-    transform 0.1s ease-out;
-
-  /* Only on devices that really hover (a mouse), or a touch would leave it stuck lit. */
-  @media (hover: hover) {
-    &:hover {
-      background-color: ${({ theme }) => theme.colors.text};
-      color: ${({ theme }) => theme.colors.background};
-    }
-  }
-
-  /* The touchscreen's version of hover: lights up and presses in under the finger. */
-  &:active {
-    background-color: ${({ theme }) => theme.colors.text};
-    color: ${({ theme }) => theme.colors.background};
-    transform: scale(0.92);
-  }
-`;
-
-/** The only part that scrolls, so the close button stays put. */
-const Scroller = styled.div`
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  touch-action: pan-y;
-  scrollbar-width: thin;
-  scrollbar-color: ${({ theme }) => theme.colors.glassBorder} transparent;
 `;
 
 /** One photo, or several side by side to swipe through. */
@@ -213,39 +151,6 @@ const Photos = styled.div`
   overscroll-behavior-x: contain;
   touch-action: pan-x pan-y;
   scrollbar-width: none;
-`;
-
-const Photo = styled.figure`
-  position: relative;
-  flex: 0 0 100%;
-  margin: 0;
-  scroll-snap-align: start;
-
-  img {
-    width: 100%;
-    height: auto;
-    aspect-ratio: ${PHOTO_WIDTH_PX} / ${PHOTO_HEIGHT_PX};
-    object-fit: cover;
-  }
-`;
-
-const Credit = styled.figcaption`
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  padding: 2px 8px;
-  border-top-left-radius: 8px;
-  background-color: ${({ theme }) => theme.colors.scrim};
-  font-size: 12px;
-`;
-
-const Content = styled.div<{ $clearCloseButton: boolean }>`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px 24px 24px;
-  /* Without a photo the title starts at the top, so leave room for the close button. */
-  padding-right: ${({ $clearCloseButton }) => ($clearCloseButton ? "80px" : "24px")};
 `;
 
 const Badge = styled.span`
@@ -267,10 +172,6 @@ const Eyebrow = styled.p`
   font-weight: 600;
 `;
 
-const Title = styled.h2`
-  font-size: 24px;
-`;
-
 const Facts = styled.ul`
   display: flex;
   flex-direction: column;
@@ -281,34 +182,5 @@ const Facts = styled.ul`
   strong {
     color: ${({ theme }) => theme.colors.text};
     font-weight: 600;
-  }
-`;
-
-/** Styles the elements PortableText renders: paragraphs, h3 headings and lists. */
-const Description = styled.div`
-  p + p,
-  p + ul,
-  p + ol,
-  ul + p,
-  ol + p {
-    margin-top: 0.75em;
-  }
-
-  h3 {
-    margin: 1em 0 0.25em;
-    font-size: 18px;
-  }
-
-  ul,
-  ol {
-    padding-left: 1.25em;
-  }
-
-  ul {
-    list-style: disc;
-  }
-
-  ol {
-    list-style: decimal;
   }
 `;

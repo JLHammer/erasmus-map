@@ -1,23 +1,26 @@
 /*
  * ViewToggle: switches the map between the 3D globe and the flat 2D map.
  *
- * It only changes `view` in the store. CameraRig then flies out to the whole
- * earth, unfolds it and flies back in (see viewSwitch.ts), so tapping again
- * mid-transition simply turns it around.
+ * It only changes `view` in the store. CameraRig then unfolds the globe around the
+ * user's spot, with the cut behind them, while the camera stays over that spot and
+ * zooms out and back in (see viewSwitch.ts). Tapping again mid-switch runs the
+ * morph back.
  */
 
 import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
+import { useLanguage } from "../hooks/useLanguage";
 import { SCREEN_MARGIN_PX } from "../lib/placement";
 
 export function ViewToggle() {
   const view = useMapStore((s) => s.view);
   const toggleView = useMapStore((s) => s.toggleView);
+  const { t } = useLanguage();
 
   return (
     <Button type="button" onClick={toggleView}>
-      Switch to {view === "globe" ? "2D view" : "3D view"}
+      {view === "globe" ? t.switchToFlat : t.switchToGlobe}
     </Button>
   );
 }

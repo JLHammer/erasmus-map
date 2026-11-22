@@ -1,0 +1,76 @@
+/*
+ * strings.ts: the interface's own text, in Danish and English.
+ *
+ * Only text that belongs to the interface lives here: buttons, labels, the credit.
+ * Content (activities, places, the information text) is translated in Sanity, and
+ * dates and country names come from the browser's Intl in the language's locale.
+ *
+ * Add a string to `Strings` first: TypeScript then requires it in both languages.
+ */
+
+import { LOCALES, type Language } from "../sanity/languages";
+
+export interface Strings {
+  /** The page's <title>. */
+  pageTitle: string;
+  /** The view toggle's label, which names the view it switches to. */
+  switchToFlat: string;
+  switchToGlobe: string;
+  /**
+   * The language button, which names the language it switches to, in that language
+   * (so a visitor who doesn't read the current one still finds it).
+   */
+  otherLanguage: { language: Language; short: string; label: string };
+  info: string;
+  infoTitle: string;
+  credit: string;
+  close: string;
+  photoCredit: (author: string) => string;
+  upcoming: string;
+  /** "3 uger", "1 week". */
+  weeks: (count: number) => string;
+  activities: (count: number) => string;
+  places: (count: number) => string;
+}
+
+/** "1 uge" / "3 uger": the number and the noun in the right form for the language. */
+function counted(language: Language, one: string, other: string) {
+  const rules = new Intl.PluralRules(LOCALES[language]);
+  return (count: number) => `${count} ${rules.select(count) === "one" ? one : other}`;
+}
+
+const da: Strings = {
+  pageTitle: "Kort over Erasmus+-aktiviteter",
+  switchToFlat: "Skift til 2D-visning",
+  switchToGlobe: "Skift til 3D-visning",
+  otherLanguage: { language: "en", short: "EN", label: "Switch to English" },
+  info: "Information",
+  infoTitle: "Globaliseringskontoret og Erasmus+",
+  credit:
+    "Udviklet af Jens Tordenskjold Hammer, elev på webudvikleruddannelsen på Techcollege i Aalborg",
+  close: "Luk",
+  photoCredit: (author) => `Foto: ${author}`,
+  upcoming: "Kommende",
+  weeks: counted("da", "uge", "uger"),
+  activities: counted("da", "aktivitet", "aktiviteter"),
+  places: counted("da", "sted", "steder"),
+};
+
+const en: Strings = {
+  pageTitle: "Map of Erasmus+ activities",
+  switchToFlat: "Switch to 2D view",
+  switchToGlobe: "Switch to 3D view",
+  otherLanguage: { language: "da", short: "DA", label: "Skift til dansk" },
+  info: "Information",
+  infoTitle: "The Globalisation Office and Erasmus+",
+  credit:
+    "Developed by Jens Tordenskjold Hammer, a student on the web developer programme at Techcollege in Aalborg",
+  close: "Close",
+  photoCredit: (author) => `Photo: ${author}`,
+  upcoming: "Upcoming",
+  weeks: counted("en", "week", "weeks"),
+  activities: counted("en", "activity", "activities"),
+  places: counted("en", "place", "places"),
+};
+
+export const STRINGS: Record<Language, Strings> = { da, en };
