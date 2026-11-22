@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 
 import { useMapLocations } from "../hooks/queries/useActivities";
+import { useDebugStore } from "../hooks/store/debugStore";
 import { CAMERA_FOV } from "../lib/zoom";
 import { theme } from "../styles/theme";
 import { ActivityChips } from "../ui/ActivityChips";
@@ -32,6 +33,7 @@ GeoLines.preload(BORDERS_URL);
 export function MapScene() {
   // Fetched out here and passed in, so the data doesn't depend on the Canvas's own React tree.
   const { data: locations = NO_LOCATIONS } = useMapLocations();
+  const debug = useDebugStore((s) => s.debug);
 
   return (
     <SceneErrorBoundary>
@@ -70,8 +72,8 @@ export function MapScene() {
         <InfoBox locations={locations} />
         <TouchControls />
         <ReloadOnContextLoss />
-        {/* Debug overlay: where the globe is cut open (see scene/debug/). */}
-        <IncisionDebug />
+        {/* Debug overlay: where the globe is cut open (see scene/debug/). Debug mode only. */}
+        {debug && <IncisionDebug />}
       </Canvas>
     </SceneErrorBoundary>
   );

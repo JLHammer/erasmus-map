@@ -21,8 +21,8 @@
  * The image's edge is fixed to the texture, so it only ever turns with the globe.
  * Everything is drawn through the globe; the parts on its far side are faded.
  *
- * To switch it off, leave out the <IncisionDebug /> line in MapScene.tsx. Its
- * colours are theme.colors.debug in styles/theme.ts.
+ * It's only mounted while debug mode is on (the "Debug mode" button, debugStore.ts),
+ * so it costs nothing otherwise. Its colours are theme.colors.debug in styles/theme.ts.
  */
 
 import { useRef, type ComponentRef } from "react";
