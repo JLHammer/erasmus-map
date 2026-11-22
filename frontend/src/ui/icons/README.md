@@ -1,0 +1,11 @@
+# Animated icons
+
+Animated icons copied from [lucide-animated](https://lucide-animated.com/) ([source](https://github.com/pqoqubbw/icons), MIT). Plain icons come straight from `lucide-react` and don't belong here.
+
+Copy each icon's file by hand; don't use the shadcn CLI. Then adapt it:
+
+- **Styling:** replace Tailwind classes with styled-components, with colours from `styles/theme.ts`.
+- **Trigger:** start the animation on tap, not hover (the screen is touch-only).
+- **Reduced motion:** skip the animation when reduced motion is on (Motion's `useReducedMotion`).
+
+One icon per file, in PascalCase like the rest of `ui/` (e.g. `InfoIcon.tsx`).
