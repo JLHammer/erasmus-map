@@ -2,7 +2,7 @@
  * InfoBox: the details of one activity, in a panel on the right of the screen.
  *
  * It is an R3F component: an HtmlOverlay (drei's <Html>) inside the Canvas, which
- * docks it on the right, lined up with the view toggle (see placement.ts), and
+ * docks it on the right, lined up with the info button (see placement.ts), and
  * fades it out as the activity's pin turns towards the horizon.
  *
  * Which activity it shows: the selected one (picked from the chips), or, when what's

@@ -1,6 +1,6 @@
 /*
  * BackgroundTap: a tap that hits no pin collapses the expanded location and closes
- * the info box.
+ * the info box and the information panel.
  *
  * It replaces the Canvas's onPointerMissed, which only fires when the pointer moved
  * at most 2 px (hard-coded in R3F). Pins accept taps that move up to TAP_SLOP_PX,

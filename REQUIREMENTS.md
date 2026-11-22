@@ -73,7 +73,7 @@ Everything is operated by touch. These are the gestures and actions the user mus
 
 ### Frontend
 
-- Info about Erasmus+ opens from an info icon in the top right corner
+- Info about Erasmus+ opens from an info icon in the top right corner, with the 2D/3D toggle just left of it
 - **Danish and English:** a DA/EN slider alone in the top left corner switches the whole screen, interface and content, between Danish (the default) and English. It shows both, with a knob under the current one. The choice is remembered across reloads, and the idle reset doesn't change it
 - **Regular refresh:** the screen reloads or re-fetches data on an interval so new content appears without anyone touching it
 - **Idle reset:** if nobody touches the screen for a while after an activity has been opened, the info box closes and the map returns to its default view

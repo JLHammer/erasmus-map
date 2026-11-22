@@ -3,7 +3,7 @@
  *
  * Holds two kinds of state, and they are read in different ways:
  *
- * - UI state (view, expanded location, selected activity, touching): changes on user
+ * - UI state (view, expanded location, selected activity, info panel, touching): changes on user
  *   actions. Read it with the hook, e.g. useMapStore((s) => s.view), so the UI
  *   re-renders.
  * - Camera state (centre, altitude, morph progress, flick velocity, return spot):
@@ -42,6 +42,12 @@ export interface MapState extends CameraState {
   expandedLocationIds: readonly string[];
   /** The activity whose info box is open. The info box always shows exactly one activity. */
   selectedActivityId: string | null;
+  /**
+   * The information panel (Globalisation Office / Erasmus+, and the credit) is open.
+   * Only one panel shows at a time: opening it collapses the map, and expanding a
+   * location closes it.
+   */
+  infoOpen: boolean;
   /** A finger (or mouse button) is down. Background refetches wait until it lifts. */
   isTouching: boolean;
   /** performance.now() of the last touch start or end, for the idle reset. */
@@ -56,7 +62,8 @@ export interface MapState extends CameraState {
   toggleView: () => void;
   /**
    * Expands a location and closes any open info box, since that activity belongs to
-   * the previous location. null collapses everything (a tap outside).
+   * the previous location, and the information panel. null collapses everything (a
+   * tap outside).
    *
    * With `flyTo`, the camera also flies that point to the centre of the screen,
    * keeping the zoom, so the location's chips have room around it. It reuses the
@@ -72,12 +79,15 @@ export interface MapState extends CameraState {
   flyTo: (spot: CameraSpot) => void;
   /** Opens the info box for an activity. null closes it and leaves the location expanded. */
   selectActivity: (id: string | null) => void;
+  /** Opens or closes the information panel. Opening it collapses the expanded location. */
+  setInfoOpen: (open: boolean) => void;
+  toggleInfo: () => void;
   /** Camera writes from the controls and the camera rig. Called every frame, so keep it cheap. */
   setCamera: (camera: Partial<CameraState>) => void;
   touchStart: (timeMs?: number) => void;
   touchEnd: (timeMs?: number) => void;
   /**
-   * Idle reset: closes the info box, collapses the location and flies back to the
+   * Idle reset: closes the info box and the information panel, collapses the location and flies back to the
    * default globe view, unfolding from the flat map first if needed.
    */
   resetView: () => void;
@@ -105,6 +115,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
   view: "globe",
   expandedLocationIds: NONE,
   selectedActivityId: null,
+  infoOpen: false,
   isTouching: false,
   lastTouchAt: 0,
   ...initialCamera(),
@@ -125,6 +136,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
     set((s) => ({
       expandedLocationIds: ids.length > 0 ? [...ids] : NONE,
       selectedActivityId: null,
+      infoOpen: false,
       ...(flyTo &&
         !isMorphing(s) && {
           flickVelocity: STILL,
@@ -136,12 +148,18 @@ export const useMapStore = create<MapState>()((set, get) => ({
     set((s) => ({
       expandedLocationIds: NONE,
       selectedActivityId: null,
+      infoOpen: false,
       ...(!isMorphing(s) && {
         flickVelocity: STILL,
         returnTo: { center: { ...spot.center }, altitude: spot.altitude },
       }),
     })),
   selectActivity: (selectedActivityId) => set({ selectedActivityId }),
+  setInfoOpen: (infoOpen) =>
+    set(
+      infoOpen ? { infoOpen, expandedLocationIds: NONE, selectedActivityId: null } : { infoOpen },
+    ),
+  toggleInfo: () => get().setInfoOpen(!get().infoOpen),
   setCamera: (camera) => set(camera),
   touchStart: (timeMs = performance.now()) => set({ isTouching: true, lastTouchAt: timeMs }),
   touchEnd: (timeMs = performance.now()) => set({ isTouching: false, lastTouchAt: timeMs }),
@@ -155,5 +173,6 @@ export const useMapStore = create<MapState>()((set, get) => ({
       switchPath: null,
       expandedLocationIds: NONE,
       selectedActivityId: null,
+      infoOpen: false,
     }),
 }));

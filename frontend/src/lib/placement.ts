@@ -2,7 +2,7 @@
  * placement.ts: where the overlay UI goes on screen.
  *
  * - The info box is a side panel on the right, vertically centred. Its right edge
- *   lines up with the right edge of the view toggle above it, as both keep
+ *   lines up with the right edge of the info button above it, as both keep
  *   SCREEN_MARGIN_PX from the screen edge.
  * - A location's chips sit beside its pin, on the left by default, so they stay
  *   clear of the info box on the right.

@@ -126,6 +126,50 @@ describe("selection", () => {
   });
 });
 
+describe("information panel", () => {
+  it("toggles open and closed", () => {
+    const s = useMapStore.getState();
+    s.toggleInfo();
+    expect(useMapStore.getState().infoOpen).toBe(true);
+    s.toggleInfo();
+    expect(useMapStore.getState().infoOpen).toBe(false);
+  });
+
+  it("collapses the map when it opens", () => {
+    const s = useMapStore.getState();
+    s.expandLocation("location-1");
+    s.selectActivity("activity-1");
+    s.setInfoOpen(true);
+    expect(useMapStore.getState()).toMatchObject({
+      infoOpen: true,
+      expandedLocationIds: [],
+      selectedActivityId: null,
+    });
+  });
+
+  it("closes when a location expands, a tap misses every pin, or a cluster is flown into", () => {
+    const s = useMapStore.getState();
+    s.setInfoOpen(true);
+    s.expandLocation("location-1");
+    expect(useMapStore.getState().infoOpen).toBe(false);
+
+    s.setInfoOpen(true);
+    s.expandLocation(null);
+    expect(useMapStore.getState().infoOpen).toBe(false);
+
+    s.setInfoOpen(true);
+    s.flyTo({ center: { lat: 10, lng: 20 }, altitude: 0.5 });
+    expect(useMapStore.getState().infoOpen).toBe(false);
+  });
+
+  it("closes on the idle reset", () => {
+    const s = useMapStore.getState();
+    s.setInfoOpen(true);
+    s.resetView();
+    expect(useMapStore.getState().infoOpen).toBe(false);
+  });
+});
+
 describe("resetView", () => {
   it("closes the info box and flies back to the default globe view", () => {
     const s = useMapStore.getState();
