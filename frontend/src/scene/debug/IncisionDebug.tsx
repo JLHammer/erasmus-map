@@ -28,7 +28,13 @@
 import { useRef, type ComponentRef } from "react";
 import { Line } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { CircleGeometry, Mesh, MeshBasicMaterial, Vector3 } from "three";
+import {
+  CircleGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  Vector3,
+  type InterleavedBufferAttribute,
+} from "three";
 
 import { useMapStore } from "../../hooks/store/mapStore";
 import {
@@ -95,11 +101,33 @@ function pushSegment(
   out.push(_a.x, _a.y, _a.z, _b.x, _b.y, _b.z);
 }
 
-/** One placeholder segment, so <Line> has something to build before the first frame. */
-const PLACEHOLDER: [number, number, number][] = [
-  [0, 0, 0],
-  [0, 0, 0],
-];
+/** The most segments a line holds: the incision's two edges, each pole to pole. */
+const MAX_SEGMENTS = 2 * STEPS;
+/**
+ * Zeros for MAX_SEGMENTS segments, so <Line> allocates each line's buffer at full
+ * size once. setSegments then only fills it in.
+ */
+const CAPACITY: [number, number, number][] = Array.from({ length: 2 * MAX_SEGMENTS }, () => [
+  0, 0, 0,
+]);
+
+/**
+ * Draws `positions` (6 numbers per segment) with a line made from CAPACITY.
+ *
+ * Not geometry.setPositions(): three caches an instanced geometry's segment count
+ * the first time it draws it (_maxInstanceCount) and never draws more, while
+ * setPositions makes a new buffer and leaves instanceCount alone. So a line that
+ * started short stayed short, showing only its first segments from the south pole.
+ * Writing into the full-size buffer and setting instanceCount draws them all.
+ */
+function setSegments(line: ComponentRef<typeof Line> | null, positions: number[]) {
+  if (!line) return;
+  const geometry = line.geometry;
+  const buffer = (geometry.attributes.instanceStart as InterleavedBufferAttribute).data;
+  (buffer.array as Float32Array).set(positions);
+  buffer.needsUpdate = true;
+  geometry.instanceCount = positions.length / 6;
+}
 
 export function IncisionDebug() {
   const incisionRef = useRef<ComponentRef<typeof Line>>(null);
@@ -146,9 +174,6 @@ export function IncisionDebug() {
       }
       return { front, back };
     };
-    /** <Line> needs at least one segment. */
-    const orEmpty = (positions: number[]) =>
-      positions.length > 0 ? positions : [0, 0, 0, 0, 0, 0];
     const meridian = (toScene: (lat: number) => LatLng) =>
       Array.from({ length: STEPS + 1 }, (_, i) => toScene(-90 + (180 * i) / STEPS));
 
@@ -156,13 +181,13 @@ export function IncisionDebug() {
     // edges are the same line; on the flat map they're its two sides.
     const west = segments(meridian((lat) => place(lat, -180)));
     const east = segments(meridian((lat) => place(lat, 180)));
-    incisionRef.current?.geometry.setPositions(orEmpty([...west.front, ...east.front]));
-    incisionHiddenRef.current?.geometry.setPositions(orEmpty([...west.back, ...east.back]));
+    setSegments(incisionRef.current, [...west.front, ...east.front]);
+    setSegments(incisionHiddenRef.current, [...west.back, ...east.back]);
 
     // The image's edge is a real meridian (the date line).
     const edge = segments(meridian((lat) => toFrame(lat, 180, s)));
-    imageEdgeRef.current?.geometry.setPositions(orEmpty(edge.front));
-    imageEdgeHiddenRef.current?.geometry.setPositions(orEmpty(edge.back));
+    setSegments(imageEdgeRef.current, edge.front);
+    setSegments(imageEdgeHiddenRef.current, edge.back);
 
     // Dots, facing the camera and the same size on screen at every zoom.
     const scale = unitsPerPixel(s.altitude, size.height);
@@ -184,7 +209,7 @@ export function IncisionDebug() {
     <>
       <Line
         ref={incisionHiddenRef}
-        points={PLACEHOLDER}
+        points={CAPACITY}
         segments
         color={theme.colors.debug.incision}
         lineWidth={LINE_WIDTH_PX}
@@ -197,7 +222,7 @@ export function IncisionDebug() {
       />
       <Line
         ref={incisionRef}
-        points={PLACEHOLDER}
+        points={CAPACITY}
         segments
         color={theme.colors.debug.incision}
         lineWidth={LINE_WIDTH_PX}
@@ -208,7 +233,7 @@ export function IncisionDebug() {
       />
       <Line
         ref={imageEdgeHiddenRef}
-        points={PLACEHOLDER}
+        points={CAPACITY}
         segments
         color={theme.colors.debug.imageEdge}
         lineWidth={LINE_WIDTH_PX}
@@ -221,7 +246,7 @@ export function IncisionDebug() {
       />
       <Line
         ref={imageEdgeRef}
-        points={PLACEHOLDER}
+        points={CAPACITY}
         segments
         color={theme.colors.debug.imageEdge}
         lineWidth={LINE_WIDTH_PX}
