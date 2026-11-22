@@ -25,10 +25,10 @@ An interactive world map for the Globalisation Department at Techcollege, built 
    npm install
    ```
 
-2. Copy `.env.example` to `.env` and fill in the Sanity project details:
+2. Copy `.env.example` to `.env`. It already holds the Sanity project details; change the dataset to `demo` for the demo content:
 
    ```sh
-   VITE_SANITY_PROJECT_ID=project-id
+   VITE_SANITY_PROJECT_ID=bzdy5w94
    VITE_SANITY_DATASET=production
    ```
 
