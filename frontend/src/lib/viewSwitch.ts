@@ -18,7 +18,8 @@
  *   the map slides sideways, so it closes up behind the user too.
  * - The two ends (SwitchPath): where the camera is on the globe and where it lands
  *   on the flat map, fixed when the switch starts. The camera goes straight from one
- *   to the other, zooming out a little in between. On the flat map it lands at the
+ *   to the other, zooming out a little in between (at most MAX_SWITCH_ZOOM_OUT
+ *   times its own zoom, so a close-in switch doesn't lose the user's spot). On the flat map it lands at the
  *   user's spot, but no further north or south than FLAT_MAX_LAT (beyond it the flat
  *   map is mostly stretched polar ice), and close enough for the flat map's limits.
  *   That slide towards the equator happens during the zoom-in, the one exception to
@@ -62,6 +63,14 @@ const { DEG2RAD, clamp, lerp, smoothstep } = MathUtils;
 
 /** The flat map lands no further north or south than this: beyond it, it's mostly stretched polar ice. */
 export const FLAT_MAX_LAT = 60;
+
+/**
+ * How far a switch zooms out at most, as a factor on the camera's own altitude.
+ * From the default zoom the flat map's limits stop it sooner, so this only tames a
+ * switch from close in: without it, that one would swing out to the whole earth and
+ * back, losing the spot the user was looking at on the way.
+ */
+export const MAX_SWITCH_ZOOM_OUT = 2;
 
 /** Room left around the globe in the overview, as a factor on the camera's distance. */
 const OVERVIEW_MARGIN = 1.1;
@@ -147,8 +156,9 @@ function planSwitch(s: SwitchState, anchor: CameraSpot, aspect: number): SwitchP
 /**
  * Where the camera is during a switch, at a point of the morph (`progress` is the
  * linear morph progress, 0 = globe, 1 = flat): at the path's globe end at 0 and its
- * flat end at 1, zoomed out in between as far as the flat map's limits allow
- * (`zoomOut` 0 turns that off, for reduced motion). The centre only moves in the flat
+ * flat end at 1, zoomed out in between towards the whole earth, but at most
+ * MAX_SWITCH_ZOOM_OUT times its own zoom and only as far as the flat map's limits
+ * allow (`zoomOut` 0 turns that off, for reduced motion). The centre only moves in the flat
  * half, so a slide towards the equator happens while zooming in on the flat map.
  */
 export function switchPathSpot(
@@ -169,8 +179,10 @@ export function switchPathSpot(
   const own = lerp(Math.log(globe.altitude), Math.log(flat.altitude), morph);
   const peak = Math.max(
     own,
-    Math.log(
-      Math.min(overviewAltitude(morph, aspect), maxAltitudeOver(center, morph, aspect, unfoldLng)),
+    Math.min(
+      Math.log(overviewAltitude(morph, aspect)),
+      Math.log(maxAltitudeOver(center, morph, aspect, unfoldLng)),
+      own + Math.log(MAX_SWITCH_ZOOM_OUT),
     ),
   );
   // How far out: 0 at either end, 1 halfway, starting and stopping gently.

@@ -11,6 +11,7 @@ import {
   flightTarget,
   globeOverviewAltitude,
   isSwitching,
+  MAX_SWITCH_ZOOM_OUT,
   overviewAltitude,
   stepViewSwitch,
 } from "./viewSwitch";
@@ -203,6 +204,31 @@ describe("stepViewSwitch", () => {
         const limited = clampCenter(f.center, f.altitude, easedMorph(f), LANDSCAPE, f.unfoldLng);
         expect(limited.lat).toBeCloseTo(f.center.lat, 6);
         expect(limited.lng).toBeCloseTo(f.center.lng, 6);
+      }
+    }
+  });
+
+  it("zooms out at most MAX_SWITCH_ZOOM_OUT from close in, so the user keeps their spot", () => {
+    const equator: CameraSpot = { center: { lat: 0, lng: 30 }, altitude: GLOBE_ALTITUDE.min };
+    const closeIn: CameraSpot = { ...AALBORG, altitude: GLOBE_ALTITUDE.min };
+    for (const start of [closeIn, equator]) {
+      for (const aspect of [LANDSCAPE, PORTRAIT]) {
+        const frames = simulate(globeAt(start), { aspect });
+        const furthest = Math.max(...frames.map((f) => f.altitude)) / start.altitude;
+        expect(furthest).toBeLessThanOrEqual(MAX_SWITCH_ZOOM_OUT + 1e-9);
+        expect(furthest).toBeGreaterThan(MAX_SWITCH_ZOOM_OUT * 0.95); // still a clear zoom-out
+        expect(rest(frames).altitude).toBeCloseTo(start.altitude);
+      }
+    }
+  });
+
+  it("leaves a switch from the default zoom to the flat map's limits, below the cap", () => {
+    for (const lat of [-45, 0, 30, 57, 70]) {
+      for (const aspect of [LANDSCAPE, PORTRAIT]) {
+        const start: CameraSpot = { center: { lat, lng: 10 }, altitude: GLOBE_ALTITUDE.default };
+        const frames = simulate(globeAt(start), { aspect });
+        const furthest = Math.max(...frames.map((f) => f.altitude)) / start.altitude;
+        expect(furthest).toBeLessThan(MAX_SWITCH_ZOOM_OUT * 0.98);
       }
     }
   });
