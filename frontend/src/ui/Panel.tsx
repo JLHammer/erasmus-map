@@ -1,7 +1,8 @@
 /*
- * Panel: the pieces the info box and the information panel share, so the two
- * look the same: the frame, its close button, the scrolling part, a photo with
- * its credit, the text area and the styles for rich text.
+ * Panel: the pieces the info box, the information panel and the news panel share,
+ * so they look the same: the frame, its close button, the scrolling part, a photo
+ * with its credit, a row of photos to swipe through, the text area and the styles
+ * for rich text.
  *
  * Sizes and the round button style are in panelStyles.ts.
  */
@@ -10,6 +11,7 @@ import { X } from "lucide-react";
 import styled from "styled-components";
 
 import { useLanguage } from "../hooks/useLanguage";
+import { imageUrl } from "../sanity/image";
 import { PANEL_WIDTH_PX, PHOTO_HEIGHT_PX, roundButton } from "./panelStyles";
 
 /** The frame. The caller sets its max-height, which depends on where it sits. */
@@ -67,6 +69,48 @@ export const Photo = styled.figure`
     aspect-ratio: ${PANEL_WIDTH_PX} / ${PHOTO_HEIGHT_PX};
     object-fit: cover;
   }
+`;
+
+/** A photo from Sanity, with its title (also its alt text) and photographer. */
+type PanelImage = Parameters<typeof imageUrl>[0] & {
+  _key: string;
+  title: string | null;
+  author: string | null;
+};
+
+/** The photos at the panel's full width: one, or several side by side to swipe through. */
+export function Photos({ images }: { images: readonly PanelImage[] }) {
+  const { t } = useLanguage();
+  return (
+    <PhotoRow>
+      {images.map((image) => (
+        <Photo key={image._key}>
+          <img
+            src={imageUrl(image)
+              .width(PANEL_WIDTH_PX * 2)
+              .height(PHOTO_HEIGHT_PX * 2)
+              .fit("crop")
+              .url()}
+            // The photo's title doubles as its alt text (see REQUIREMENTS.md, Decisions).
+            alt={image.title ?? ""}
+            width={PANEL_WIDTH_PX}
+            height={PHOTO_HEIGHT_PX}
+            draggable={false}
+          />
+          {image.author && <PhotoCredit>{t.photoCredit(image.author)}</PhotoCredit>}
+        </Photo>
+      ))}
+    </PhotoRow>
+  );
+}
+
+const PhotoRow = styled.div`
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
 `;
 
 /** The photographer's name, in the photo's bottom-right corner. */

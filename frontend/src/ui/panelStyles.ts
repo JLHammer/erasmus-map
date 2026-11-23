@@ -27,6 +27,8 @@ export const SETTINGS_PANEL_BOTTOM_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX 
 /** The two-sided sliders (Slider.tsx: DA/EN and 2D/3D): one side's width, and the space round the knob. */
 export const SLIDER_OPTION_WIDTH_PX = 44;
 export const SLIDER_KNOB_INSET_PX = 4;
+/** The DA/EN slider sits just right of the news button (or in the corner when there's no news). */
+export const LANGUAGE_TOGGLE_LEFT_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
 
 /** A round icon button that lights up and presses in under the finger. The caller sets its background. */
 export const roundButton = css`

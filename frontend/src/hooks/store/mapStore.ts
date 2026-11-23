@@ -3,7 +3,7 @@
  *
  * Holds two kinds of state, and they are read in different ways:
  *
- * - UI state (view, expanded location, selected activity, info and settings panels, touching): changes on user
+ * - UI state (view, expanded location, selected activity, info, news and settings panels, touching): changes on user
  *   actions. Read it with the hook, e.g. useMapStore((s) => s.view), so the UI
  *   re-renders.
  * - Camera state (centre, altitude, morph progress, flick velocity, return spot):
@@ -49,6 +49,14 @@ export interface MapState extends CameraState {
    */
   infoOpen: boolean;
   /**
+   * The news panel is open. It opens by default, so passers-by see the news without
+   * touching anything, and comes back with the idle reset. Expanding a location closes
+   * it, as the location's chips open on the left, where it sits.
+   */
+  newsOpen: boolean;
+  /** The news item open in the news panel, or null for the list. */
+  newsItemId: string | null;
+  /**
    * The settings panel is open. It leaves the map as it is, so the effect of a
    * setting can be watched, and the idle reset closes it. It and the information
    * panel share the right-hand side, so opening one closes the other.
@@ -68,8 +76,8 @@ export interface MapState extends CameraState {
   toggleView: () => void;
   /**
    * Expands a location and closes any open info box, since that activity belongs to
-   * the previous location, and the information panel. null collapses everything (a
-   * tap outside).
+   * the previous location, the information panel and the news panel. null collapses everything (a
+   * tap outside), but leaves the news panel open.
    *
    * With `flyTo`, the camera also flies that point to the centre of the screen,
    * keeping the zoom, so the location's chips have room around it. It reuses the
@@ -88,6 +96,11 @@ export interface MapState extends CameraState {
   /** Opens or closes the information panel. Opening it collapses the expanded location and closes the settings panel. */
   setInfoOpen: (open: boolean) => void;
   toggleInfo: () => void;
+  /** Opens or closes the news panel, at the list. Opening it collapses the expanded location. */
+  setNewsOpen: (open: boolean) => void;
+  toggleNews: () => void;
+  /** Opens a news item in the news panel. null goes back to the list. */
+  openNewsItem: (id: string | null) => void;
   setSettingsOpen: (open: boolean) => void;
   toggleSettings: () => void;
   /** Camera writes from the controls and the camera rig. Called every frame, so keep it cheap. */
@@ -95,8 +108,9 @@ export interface MapState extends CameraState {
   touchStart: (timeMs?: number) => void;
   touchEnd: (timeMs?: number) => void;
   /**
-   * Idle reset: closes the info box, the information panel and the settings panel, collapses the location and
-   * flies back to the default globe view, unfolding from the flat map first if needed.
+   * Idle reset: closes the info box, the information panel and the settings panel, collapses the location, opens
+   * the news list and flies back to the default globe view, unfolding from the flat map first
+   * if needed.
    */
   resetView: () => void;
 }
@@ -124,6 +138,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
   expandedLocationIds: NONE,
   selectedActivityId: null,
   infoOpen: false,
+  newsOpen: true,
+  newsItemId: null,
   settingsOpen: false,
   isTouching: false,
   lastTouchAt: 0,
@@ -146,6 +162,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
       expandedLocationIds: ids.length > 0 ? [...ids] : NONE,
       selectedActivityId: null,
       infoOpen: false,
+      // A tap on the map (no ids) leaves the news open: only chips need its space.
+      ...(ids.length > 0 && { newsOpen: false }),
       ...(flyTo &&
         !isMorphing(s) && {
           flickVelocity: STILL,
@@ -171,6 +189,14 @@ export const useMapStore = create<MapState>()((set, get) => ({
         : { infoOpen },
     ),
   toggleInfo: () => get().setInfoOpen(!get().infoOpen),
+  setNewsOpen: (newsOpen) =>
+    set(
+      newsOpen
+        ? { newsOpen, newsItemId: null, expandedLocationIds: NONE, selectedActivityId: null }
+        : { newsOpen, newsItemId: null },
+    ),
+  toggleNews: () => get().setNewsOpen(!get().newsOpen),
+  openNewsItem: (newsItemId) => set({ newsItemId }),
   setSettingsOpen: (settingsOpen) =>
     set(settingsOpen ? { settingsOpen, infoOpen: false } : { settingsOpen }),
   toggleSettings: () => get().setSettingsOpen(!get().settingsOpen),
@@ -188,6 +214,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
       expandedLocationIds: NONE,
       selectedActivityId: null,
       infoOpen: false,
+      newsOpen: true,
+      newsItemId: null,
       settingsOpen: false,
     }),
 }));

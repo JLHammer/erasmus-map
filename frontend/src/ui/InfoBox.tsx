@@ -23,20 +23,9 @@ import { formatDateRange, isUpcoming } from "../lib/dates";
 import { activityDurationInWeeks } from "../lib/duration";
 import { sidePanelPosition } from "../lib/placement";
 import type { Activity } from "../sanity/groq/activities";
-import { imageUrl } from "../sanity/image";
 import { HtmlOverlay } from "../scene/HtmlOverlay";
 import type { MapLocation } from "../types/locations";
-import {
-  CloseButton,
-  Content,
-  Panel,
-  Photo,
-  PhotoCredit,
-  RichText,
-  Scroller,
-  Title,
-} from "./Panel";
-import { PANEL_WIDTH_PX, PHOTO_HEIGHT_PX } from "./panelStyles";
+import { CloseButton, Content, Panel, Photos, RichText, Scroller, Title } from "./Panel";
 
 interface InfoBoxProps {
   locations: readonly MapLocation<Activity>[];
@@ -89,27 +78,7 @@ function ActivityDetails({ activity }: { activity: Activity }) {
       <CloseButton onClick={close} />
 
       <Scroller>
-        {images.length > 0 && (
-          <Photos>
-            {images.map((image) => (
-              <Photo key={image._key}>
-                <img
-                  src={imageUrl(image)
-                    .width(PANEL_WIDTH_PX * 2)
-                    .height(PHOTO_HEIGHT_PX * 2)
-                    .fit("crop")
-                    .url()}
-                  // The photo's title doubles as its alt text (see REQUIREMENTS.md, Decisions).
-                  alt={image.title ?? ""}
-                  width={PANEL_WIDTH_PX}
-                  height={PHOTO_HEIGHT_PX}
-                  draggable={false}
-                />
-                {image.author && <PhotoCredit>{t.photoCredit(image.author)}</PhotoCredit>}
-              </Photo>
-            ))}
-          </Photos>
-        )}
+        {images.length > 0 && <Photos images={images} />}
 
         <Content $clearCloseButton={images.length === 0}>
           {isUpcoming(startDate) && <Badge>{t.upcoming}</Badge>}
@@ -141,16 +110,6 @@ function ActivityDetails({ activity }: { activity: Activity }) {
 /** Fits between the screen's top and bottom margins, as it's centred vertically. */
 const Box = styled(Panel)`
   max-height: min(640px, calc(100dvh - 32px));
-`;
-
-/** One photo, or several side by side to swipe through. */
-const Photos = styled.div`
-  display: flex;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  overscroll-behavior-x: contain;
-  touch-action: pan-x pan-y;
-  scrollbar-width: none;
 `;
 
 const Badge = styled.span`

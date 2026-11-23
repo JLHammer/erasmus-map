@@ -206,6 +206,64 @@ describe("settings panel", () => {
   });
 });
 
+describe("news panel", () => {
+  it("is open from the start, at the list", () => {
+    expect(useMapStore.getState()).toMatchObject({ newsOpen: true, newsItemId: null });
+  });
+
+  it("opens an item and goes back to the list", () => {
+    const s = useMapStore.getState();
+    s.openNewsItem("news-1");
+    expect(useMapStore.getState().newsItemId).toBe("news-1");
+    s.openNewsItem(null);
+    expect(useMapStore.getState().newsItemId).toBeNull();
+  });
+
+  it("toggles closed and open again at the list", () => {
+    const s = useMapStore.getState();
+    s.openNewsItem("news-1");
+    s.toggleNews();
+    expect(useMapStore.getState()).toMatchObject({ newsOpen: false, newsItemId: null });
+    s.toggleNews();
+    expect(useMapStore.getState()).toMatchObject({ newsOpen: true, newsItemId: null });
+  });
+
+  it("collapses the map when it opens", () => {
+    const s = useMapStore.getState();
+    s.expandLocation("location-1");
+    s.selectActivity("activity-1");
+    s.setNewsOpen(true);
+    expect(useMapStore.getState()).toMatchObject({
+      newsOpen: true,
+      expandedLocationIds: [],
+      selectedActivityId: null,
+    });
+  });
+
+  it("closes when a location expands, but not on a tap that misses every pin", () => {
+    const s = useMapStore.getState();
+    s.expandLocation(null);
+    expect(useMapStore.getState().newsOpen).toBe(true);
+    s.expandLocation("location-1");
+    expect(useMapStore.getState().newsOpen).toBe(false);
+  });
+
+  it("stays open beside the information panel", () => {
+    useMapStore.getState().setInfoOpen(true);
+    expect(useMapStore.getState()).toMatchObject({ newsOpen: true, infoOpen: true });
+  });
+
+  it("opens at the list on the idle reset", () => {
+    const s = useMapStore.getState();
+    s.openNewsItem("news-1");
+    s.resetView();
+    expect(useMapStore.getState()).toMatchObject({ newsOpen: true, newsItemId: null });
+    s.setNewsOpen(false);
+    s.resetView();
+    expect(useMapStore.getState().newsOpen).toBe(true);
+  });
+});
+
 describe("resetView", () => {
   it("closes the info box and flies back to the default globe view", () => {
     const s = useMapStore.getState();

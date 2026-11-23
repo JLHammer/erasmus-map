@@ -9,7 +9,8 @@
  * Unlike the info box it is plain DOM next to the Canvas, not an HtmlOverlay: it
  * doesn't belong to a place on the map. So taps on it never reach the map, but
  * touches are counted here, so background refetches wait while someone reads or
- * scrolls. Only one panel shows at a time (see infoOpen in mapStore.ts).
+ * scrolls. It closes when a location expands (see infoOpen in mapStore.ts), and
+ * can be open at the same time as the news panel on the other side.
  *
  * It stays mounted while closed, so the query keeps refreshing and opens instantly.
  */

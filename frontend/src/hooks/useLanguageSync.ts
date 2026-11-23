@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { activitiesQueryOptions } from "../sanity/groq/activities";
 import { informationQueryOptions } from "../sanity/groq/information";
+import { newsQueryOptions } from "../sanity/groq/news";
 import { useLanguage } from "./useLanguage";
 
 /**
@@ -21,5 +22,6 @@ export function useLanguageSync() {
     const other = t.otherLanguage.language;
     void queryClient.prefetchQuery(activitiesQueryOptions(other));
     void queryClient.prefetchQuery(informationQueryOptions(other));
+    void queryClient.prefetchQuery(newsQueryOptions(other));
   }, [queryClient, language, t]);
 }

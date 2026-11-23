@@ -4,6 +4,8 @@ import { MapScene } from "./scene/MapScene";
 import { InfoButton } from "./ui/InfoButton";
 import { InfoPanel } from "./ui/InfoPanel";
 import { LanguageToggle } from "./ui/LanguageToggle";
+import { NewsButton } from "./ui/NewsButton";
+import { NewsPanel } from "./ui/NewsPanel";
 import { SettingsButton } from "./ui/SettingsButton";
 import { SettingsPanel } from "./ui/SettingsPanel";
 import { ViewToggle } from "./ui/ViewToggle";
@@ -16,8 +18,10 @@ function App() {
     <>
       <MapScene />
       <InfoButton />
+      <NewsButton />
       <LanguageToggle />
       <InfoPanel />
+      <NewsPanel />
       <ViewToggle />
       <SettingsButton />
       <SettingsPanel />

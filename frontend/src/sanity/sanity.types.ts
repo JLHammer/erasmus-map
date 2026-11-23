@@ -875,11 +875,31 @@ export type InformationQueryResult =
     }
   | null;
 
+// Source: ../frontend/src/sanity/groq/news.ts
+// Variable: newsQuery
+// Query: *[_type == "news" && isActive != false && startDate <= $now    && (!defined(stopDate) || stopDate > $now)]  | order(startDate desc) {    _id,    "title": coalesce(title[language == $lang][0].value, title[language == "da"][0].value),    "content": coalesce(content[language == $lang][0].value, content[language == "da"][0].value),    author,    startDate,    "images": images[defined(asset)]{      _key,      asset,      hotspot,      crop,      "title": coalesce(title[language == $lang][0].value, title[language == "da"][0].value),      author    }  }
+export type NewsQueryResult = Array<{
+  _id: string;
+  title: string | null;
+  content: RichText | null;
+  author: string | null;
+  startDate: string;
+  images: Array<{
+    _key: string;
+    asset: SanityImageAssetReference | null;
+    hotspot: SanityImageHotspot | null;
+    crop: SanityImageCrop | null;
+    title: string | null;
+    author: string | null;
+  }> | null;
+}>;
+
 // Query TypeMap
 declare global {
   interface SanityQueries {
     '\n  *[_type == "activity" && isActive != false && stopDate >= $today]\n  | order(startDate asc) {\n    _id,\n    "title": coalesce(title[language == $lang][0].value, title[language == "da"][0].value),\n    "description": coalesce(description[language == $lang][0].value, description[language == "da"][0].value),\n    startDate,\n    stopDate,\n    durationInWeeks,\n    "education": education->{\n      _id,\n      "name": coalesce(name[language == $lang][0].value, name[language == "da"][0].value)\n    },\n    "location": location->{\n      _id,\n      name,\n      "city": coalesce(city[language == $lang][0].value, city[language == "da"][0].value),\n      country,\n      position\n    },\n    "images": images[defined(asset)]{\n      _key,\n      asset,\n      hotspot,\n      crop,\n      "title": coalesce(title[language == $lang][0].value, title[language == "da"][0].value),\n      author\n    }\n  }\n': ActivitiesQueryResult;
     '\n  *[_id == "information" && isActive != false][0]{\n    "content": coalesce(content[language == $lang][0].value, content[language == "da"][0].value),\n    "image": select(defined(image.asset) => image{\n      asset,\n      hotspot,\n      crop,\n      "title": coalesce(title[language == $lang][0].value, title[language == "da"][0].value),\n      author\n    })\n  }\n': InformationQueryResult;
+    '\n  *[_type == "news" && isActive != false && startDate <= $now\n    && (!defined(stopDate) || stopDate > $now)]\n  | order(startDate desc) {\n    _id,\n    "title": coalesce(title[language == $lang][0].value, title[language == "da"][0].value),\n    "content": coalesce(content[language == $lang][0].value, content[language == "da"][0].value),\n    author,\n    startDate,\n    "images": images[defined(asset)]{\n      _key,\n      asset,\n      hotspot,\n      crop,\n      "title": coalesce(title[language == $lang][0].value, title[language == "da"][0].value),\n      author\n    }\n  }\n': NewsQueryResult;
   }
 }
 // Lets @sanity/client releases that predate the global registry read it too

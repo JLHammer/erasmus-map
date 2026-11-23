@@ -32,3 +32,15 @@ export function formatDateRange(startDate: string, stopDate: string, locale: str
 export function isUpcoming(startDate: string, today = localDate()) {
   return startDate > today;
 }
+
+/**
+ * A moment (e.g. a news item's "Vises fra") as a date in the locale's style, e.g.
+ * "2. november 2026" in Danish. In the screen's own time zone, as it's a real moment.
+ */
+export function formatDate(dateTime: string, locale: string) {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(Date.parse(dateTime));
+}

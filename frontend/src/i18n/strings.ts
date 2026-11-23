@@ -26,6 +26,11 @@ export interface Strings {
   infoTitle: string;
   credit: string;
   close: string;
+  /** The news button's label and the news panel's heading. */
+  news: string;
+  /** Back from a news item to the list. */
+  back: string;
+  byAuthor: (author: string) => string;
   photoCredit: (author: string) => string;
   upcoming: string;
   /** "3 uger", "1 week". */
@@ -56,6 +61,9 @@ const da: Strings = {
   credit:
     "Udviklet af Jens Tordenskjold Hammer, elev på webudvikleruddannelsen på Techcollege i Aalborg",
   close: "Luk",
+  news: "Nyheder",
+  back: "Tilbage",
+  byAuthor: (author) => `Af ${author}`,
   photoCredit: (author) => `Foto: ${author}`,
   upcoming: "Kommende",
   weeks: counted("da", "uge", "uger"),
@@ -86,6 +94,9 @@ const en: Strings = {
   credit:
     "Developed by Jens Tordenskjold Hammer, a student on the web developer programme at Techcollege in Aalborg",
   close: "Close",
+  news: "News",
+  back: "Back",
+  byAuthor: (author) => `By ${author}`,
   photoCredit: (author) => `Photo: ${author}`,
   upcoming: "Upcoming",
   weeks: counted("en", "week", "weeks"),
