@@ -15,7 +15,7 @@
 
 import { Color, MathUtils, Matrix3, Matrix4, Vector3 } from "three";
 
-import type { UnfoldFrame } from "../types/map";
+import type { ProjectionFrame } from "../types/map";
 import { latLngToDirection, toFrame, wrapLng } from "./geo";
 import { siderealTime } from "./sun";
 
@@ -99,7 +99,7 @@ export function skyDirectionInFrame(
   ra: number,
   dec: number,
   date: Date,
-  frame: UnfoldFrame,
+  frame: ProjectionFrame,
   target = new Vector3(),
 ) {
   // The longitude below the star: its right ascension minus how far the Earth has turned.
@@ -113,7 +113,7 @@ export function skyDirectionInFrame(
  * (see toFrame in geo.ts). Both are rotations, so three points are enough to pin it
  * down; the shader then turns every star with it.
  */
-export function skyRotation(date: Date, frame: UnfoldFrame, target = new Matrix3()) {
+export function skyRotation(date: Date, frame: ProjectionFrame, target = new Matrix3()) {
   // Where the sky's x, y and z axes end up (latLngToDirection: east is +x, north +y, lng 0 +z).
   skyDirectionInFrame(90, 0, date, frame, _axis[0]);
   skyDirectionInFrame(0, 90, date, frame, _axis[1]);

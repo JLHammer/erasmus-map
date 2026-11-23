@@ -42,7 +42,7 @@ describe("sunDirectionInFrame", () => {
   });
 
   it("turns with the frame like any other point", () => {
-    const frame = { unfoldLng: 40, unfoldLat: 30 };
+    const frame = { centralMeridian: 40, originLat: 30 };
     const sun = subsolarPoint(date);
     const at = toFrame(sun.lat, sun.lng, frame);
     const expected = latLngToDirection(at.lat, at.lng);

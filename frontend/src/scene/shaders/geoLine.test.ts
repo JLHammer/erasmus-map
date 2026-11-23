@@ -16,11 +16,11 @@ describe("makeGeoLineMaterial", () => {
     );
   });
 
-  it("hides the segment across the seam once the globe unfolds", () => {
+  it("hides the segment across the antimeridian once the globe unfolds", () => {
     const material = new LineMaterial();
     makeGeoLineMaterial(material);
     expect(material.vertexShader).toContain(
-      "if ( uMorph > 0.0 && geoCrossesSeam( instanceStart, instanceEnd ) )",
+      "if ( uMorph > 0.0 && geoCrossesAntimeridian( instanceStart, instanceEnd ) )",
     );
   });
 
@@ -30,8 +30,8 @@ describe("makeGeoLineMaterial", () => {
     const shader = material.vertexShader;
     const again = makeGeoLineMaterial(material);
     expect(again.uMorph).toBe(first.uMorph);
-    expect(again.uUnfoldLng).toBe(first.uUnfoldLng);
-    expect(again.uUnfoldLat).toBe(first.uUnfoldLat);
+    expect(again.uCentralMeridian).toBe(first.uCentralMeridian);
+    expect(again.uOriginLat).toBe(first.uOriginLat);
     expect(material.vertexShader).toBe(shader);
   });
 });

@@ -56,7 +56,7 @@ export function panCenter(
 /**
  * Globe: wraps longitude and keeps clear of the poles.
  * Flat map: keeps the map's edges outside the screen. The flat map is centred on
- * `unfoldLng` (see relativeLng), so its left and right edges lie 180° either side.
+ * `centralMeridian` (see relativeLng), so its left and right edges lie 180° either side.
  * The limits blend with the morph, so the centre eases in during the transition instead of jumping.
  */
 export function clampCenter(
@@ -64,15 +64,15 @@ export function clampCenter(
   altitude: number,
   morph: number,
   aspect: number,
-  unfoldLng = 0,
+  centralMeridian = 0,
 ): LatLng {
   const halfHeightDeg = unitsToDegrees(visibleHalfHeight(altitude));
   const latLimit = lerp(GLOBE_MAX_LAT, Math.max(0, 90 - halfHeightDeg), morph);
   const lngLimit = lerp(180, Math.max(0, 180 - halfHeightDeg * aspect), morph);
-  const lng = clamp(relativeLng(center.lng, unfoldLng), -lngLimit, lngLimit);
+  const lng = clamp(relativeLng(center.lng, centralMeridian), -lngLimit, lngLimit);
   return {
     lat: clamp(center.lat, -latLimit, latLimit),
-    lng: wrapLng(lng + unfoldLng),
+    lng: wrapLng(lng + centralMeridian),
   };
 }
 
@@ -84,10 +84,10 @@ export function clampSpot(
   spot: CameraSpot,
   morph: number,
   aspect: number,
-  unfoldLng = 0,
+  centralMeridian = 0,
 ): CameraSpot {
   const altitude = clampAltitude(spot.altitude, morph, aspect);
-  return { center: clampCenter(spot.center, altitude, morph, aspect, unfoldLng), altitude };
+  return { center: clampCenter(spot.center, altitude, morph, aspect, centralMeridian), altitude };
 }
 
 /** No movement: the flick velocity when nothing is gliding. Shared, so comparing by reference works. */

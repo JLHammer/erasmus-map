@@ -26,8 +26,8 @@ describe("cluster space", () => {
   ];
   const frames: ClusterFrame[] = [
     { view: "globe", center: { lat: 50, lng: 10 } },
-    { view: "flat", unfoldLng: 10 },
-    { view: "flat", unfoldLng: -170 },
+    { view: "flat", centralMeridian: 10 },
+    { view: "flat", centralMeridian: -170 },
   ];
 
   it.each(frames)("turns back into the same place (%o)", (frame) => {
@@ -45,7 +45,7 @@ describe("markersAt", () => {
 
   it.each([
     ["the globe", (lat: number): ClusterFrame => ({ view: "globe", center: { lat, lng: 10 } })],
-    ["the flat map", (): ClusterFrame => ({ view: "flat", unfoldLng: 10 })],
+    ["the flat map", (): ClusterFrame => ({ view: "flat", centralMeridian: 10 })],
   ])("clusters the same way far north as at the equator on %s", (_, frameAt) => {
     // The same distance on screen: on the globe the same arc, on the flat map the same longitude gap.
     const equator = pairAt(0, arc);
@@ -81,7 +81,10 @@ describe("markersAt", () => {
   });
 
   it("gives single places their exact positions", () => {
-    const markers = markersAt(buildClusterIndex(pairAt(0, arc), { view: "flat", unfoldLng: 0 }), 8);
+    const markers = markersAt(
+      buildClusterIndex(pairAt(0, arc), { view: "flat", centralMeridian: 0 }),
+      8,
+    );
     expect(markers).toContainEqual({
       kind: "location",
       locationId: "a",

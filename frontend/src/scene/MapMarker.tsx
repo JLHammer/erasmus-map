@@ -3,7 +3,7 @@
  * pin or a cluster. Pin and ClusterMarker decide what it looks like; this does what
  * they have in common.
  *
- * Every frame it goes to its lat/lng for the current morph and unfold longitude, so
+ * Every frame it goes to its lat/lng for the current morph and central meridian, so
  * it follows the globe as it unfolds, and turns to face the camera (a billboard), so
  * it stands upright on screen instead of lying flat and squashing towards the
  * horizon. It scales with the altitude, so it keeps the same size on screen at every
@@ -118,7 +118,7 @@ export function MapMarker({
     const appear = Math.min(1, (clock.elapsedTime - appearedAt.current) / APPEAR_SECONDS);
     const grow = REDUCED_MOTION ? 1 : MathUtils.lerp(APPEAR_FROM_SCALE, 1, easeOutCubic(appear));
 
-    // The scene is laid out in the unfold frame (see toFrame).
+    // The scene is laid out in the projection frame (see toFrame).
     const at = toFrame(lat, lng, s);
     placeOnSurface(group, at.lat, at.lng, morph);
     // Face the camera: the scene's camera keeps "up" on screen, so the marker stands upright.

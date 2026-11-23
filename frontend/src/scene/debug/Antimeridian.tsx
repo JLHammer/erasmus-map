@@ -1,28 +1,29 @@
 /*
- * Debug overlay: where the globe is cut open, and where the map image
- * wraps round, drawn on top of everything (through the globe), so it can be seen
- * from any angle, in both views and during the switch.
+ * Antimeridian: the debug overlay that shows where the globe is cut open, and where
+ * the map image wraps round, drawn on top of everything (through the globe), so it
+ * can be seen from any angle, in both views and during the switch.
  *
- * - Magenta line: the incision. The frame's meridian 180° from the unfold point,
- *   where the globe is cut open (see toFrame in lib/geo.ts). On the flat map it's
- *   the left and right edges.
+ * - Magenta line: the cut. The frame's antimeridian, 180° from the projection
+ *   centre, where the globe is cut open (see toFrame in lib/geo.ts). On the flat map
+ *   it's the left and right edges.
  * - Yellow dots: the frame's poles, which stretch into the flat map's top and
  *   bottom edges.
- * - Green dot: the unfold point (unfoldLat, unfoldLng), the middle of the unfold.
- * - Cyan line: the image's edge, the date line (180°), where the map texture
- *   wraps round. Before the unfold frame existed it was the same line as the
- *   incision.
+ * - Green dot: the projection centre (originLat, centralMeridian), the middle of the
+ *   unfold.
+ * - Cyan line: the image's edge, the true antimeridian (180°), where the map texture
+ *   wraps round. Before the projection frame existed it was the same line as the cut.
  *
  * What it shows depends on the state:
  * - On the globe at rest: a live preview of the cut the next press would make, with
- *   the unfold point under the camera and the incision right behind it. (The real
- *   unfold point only moves when the toggle is pressed.) Turn the globe and it follows.
+ *   the projection centre under the camera and the cut right behind it. (The real
+ *   projection centre only moves when the toggle is pressed.) Turn the globe and it
+ *   follows.
  * - During a switch and on the flat map: the real cut, as the scene uses it.
  * The image's edge is fixed to the texture, so it only ever turns with the globe.
  * Everything is drawn through the globe; the parts on its far side are faded.
  *
- * It's only mounted while debug mode is on (the "Debug mode" button, debugStore.ts),
- * so it costs nothing otherwise. Its colours are theme.colors.debug in styles/theme.ts.
+ * Mounted by DebugOverlays, only while debug mode is on. Its colours are
+ * theme.colors.debug in styles/theme.ts.
  */
 
 import { useRef, type ComponentRef } from "react";
@@ -37,19 +38,12 @@ import {
 } from "three";
 
 import { useMapStore } from "../../hooks/store/mapStore";
-import {
-  cameraFacing,
-  directionToLatLng,
-  latLngToDirection,
-  latLngToPosition,
-  toFrame,
-  wrapLng,
-} from "../../lib/geo";
+import { cameraFacing, fromFrame, latLngToPosition, toFrame } from "../../lib/geo";
 import { easedMorph } from "../../lib/morph";
 import { unitsPerPixel } from "../../lib/zoom";
 import { theme } from "../../styles/theme";
 import type { LatLng } from "../../types/geo";
-import type { UnfoldFrame } from "../../types/map";
+import type { ProjectionFrame } from "../../types/map";
 
 /** Points along each line, pole to pole. */
 const STEPS = 180;
@@ -70,21 +64,8 @@ const dotMaterial = (color: string) =>
 const materials = {
   north: dotMaterial(theme.colors.debug.framePole),
   south: dotMaterial(theme.colors.debug.framePole),
-  unfoldPoint: dotMaterial(theme.colors.debug.unfoldPoint),
+  projectionCenter: dotMaterial(theme.colors.debug.projectionCenter),
 };
-
-const _dir = new Vector3();
-
-/** Inverse of toFrame: a position in `frame` back to a plain lat/lng. */
-function fromFrame(lat: number, lng: number, frame: UnfoldFrame): LatLng {
-  latLngToDirection(lat, lng, _dir);
-  const turn = (frame.unfoldLat * Math.PI) / 180;
-  const c = Math.cos(turn);
-  const s = Math.sin(turn);
-  const { x, y, z } = _dir;
-  const plain = directionToLatLng(_dir.set(x, y * c + z * s, -y * s + z * c));
-  return { lat: plain.lat, lng: wrapLng(plain.lng + frame.unfoldLng) };
-}
 
 const _a = new Vector3();
 const _b = new Vector3();
@@ -101,7 +82,7 @@ function pushSegment(
   out.push(_a.x, _a.y, _a.z, _b.x, _b.y, _b.z);
 }
 
-/** The most segments a line holds: the incision's two edges, each pole to pole. */
+/** The most segments a line holds: the cut's two edges, each pole to pole. */
 const MAX_SEGMENTS = 2 * STEPS;
 /**
  * Zeros for MAX_SEGMENTS segments, so <Line> allocates each line's buffer at full
@@ -129,14 +110,14 @@ function setSegments(line: ComponentRef<typeof Line> | null, positions: number[]
   geometry.instanceCount = positions.length / 6;
 }
 
-export function IncisionDebug() {
-  const incisionRef = useRef<ComponentRef<typeof Line>>(null);
-  const incisionHiddenRef = useRef<ComponentRef<typeof Line>>(null);
+export function Antimeridian() {
+  const cutRef = useRef<ComponentRef<typeof Line>>(null);
+  const cutHiddenRef = useRef<ComponentRef<typeof Line>>(null);
   const imageEdgeRef = useRef<ComponentRef<typeof Line>>(null);
   const imageEdgeHiddenRef = useRef<ComponentRef<typeof Line>>(null);
   const northRef = useRef<Mesh>(null);
   const southRef = useRef<Mesh>(null);
-  const unfoldPointRef = useRef<Mesh>(null);
+  const projectionCenterRef = useRef<Mesh>(null);
 
   useFrame(({ camera, size }) => {
     const s = useMapStore.getState();
@@ -144,8 +125,8 @@ export function IncisionDebug() {
     // On the globe at rest, preview the cut a press would make now: unfolding around
     // the camera's centre. Otherwise the scene's real cut.
     const atRestOnGlobe = s.view === "globe" && s.morphProgress === 0 && s.returnTo === null;
-    const shown: UnfoldFrame = atRestOnGlobe
-      ? { unfoldLat: s.center.lat, unfoldLng: s.center.lng }
+    const shown: ProjectionFrame = atRestOnGlobe
+      ? { originLat: s.center.lat, centralMeridian: s.center.lng }
       : s;
     /** A point given in the shown frame, placed in the scene's own frame. */
     // Only the preview needs the round trip through plain lat/lng. Otherwise the shown
@@ -177,14 +158,14 @@ export function IncisionDebug() {
     const meridian = (toScene: (lat: number) => LatLng) =>
       Array.from({ length: STEPS + 1 }, (_, i) => toScene(-90 + (180 * i) / STEPS));
 
-    // The incision: the shown frame's longitude ±180, pole to pole. On the globe both
+    // The cut: the shown frame's longitude ±180, pole to pole. On the globe both
     // edges are the same line; on the flat map they're its two sides.
     const west = segments(meridian((lat) => place(lat, -180)));
     const east = segments(meridian((lat) => place(lat, 180)));
-    setSegments(incisionRef.current, [...west.front, ...east.front]);
-    setSegments(incisionHiddenRef.current, [...west.back, ...east.back]);
+    setSegments(cutRef.current, [...west.front, ...east.front]);
+    setSegments(cutHiddenRef.current, [...west.back, ...east.back]);
 
-    // The image's edge is a real meridian (the date line).
+    // The image's edge is the true antimeridian (180°).
     const edge = segments(meridian((lat) => toFrame(lat, 180, s)));
     setSegments(imageEdgeRef.current, edge.front);
     setSegments(imageEdgeHiddenRef.current, edge.back);
@@ -194,7 +175,7 @@ export function IncisionDebug() {
     const dots: [Mesh | null, LatLng][] = [
       [northRef.current, place(90, 0)],
       [southRef.current, place(-90, 0)],
-      [unfoldPointRef.current, place(0, 0)],
+      [projectionCenterRef.current, place(0, 0)],
     ];
     for (const [dot, at] of dots) {
       if (!dot) continue;
@@ -208,10 +189,10 @@ export function IncisionDebug() {
   return (
     <>
       <Line
-        ref={incisionHiddenRef}
+        ref={cutHiddenRef}
         points={CAPACITY}
         segments
-        color={theme.colors.debug.incision}
+        color={theme.colors.debug.cut}
         lineWidth={LINE_WIDTH_PX}
         transparent
         opacity={HIDDEN_OPACITY}
@@ -221,10 +202,10 @@ export function IncisionDebug() {
         frustumCulled={false}
       />
       <Line
-        ref={incisionRef}
+        ref={cutRef}
         points={CAPACITY}
         segments
-        color={theme.colors.debug.incision}
+        color={theme.colors.debug.cut}
         lineWidth={LINE_WIDTH_PX}
         depthTest={false}
         depthWrite={false}
@@ -270,9 +251,9 @@ export function IncisionDebug() {
         frustumCulled={false}
       />
       <mesh
-        ref={unfoldPointRef}
+        ref={projectionCenterRef}
         geometry={dotGeometry}
-        material={materials.unfoldPoint}
+        material={materials.projectionCenter}
         renderOrder={RENDER_ORDER + 1}
         frustumCulled={false}
       />

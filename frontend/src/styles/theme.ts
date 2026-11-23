@@ -27,12 +27,12 @@ export const theme = {
     shadow: "#00000073",
     /** Dark backing for small text on top of a photo, e.g. the photo credit. */
     scrim: "#0000008C",
-    /** Colours for the incision debug overlay (scene/debug/IncisionDebug.tsx). */
+    /** Colours for the antimeridian debug overlay (scene/debug/Antimeridian.tsx). */
     debug: {
-      incision: "#FF00FF",
+      cut: "#FF00FF",
       imageEdge: "#00FFFF",
       framePole: "#FFFF00",
-      unfoldPoint: "#00FF00",
+      projectionCenter: "#00FF00",
     },
   },
   fonts: {

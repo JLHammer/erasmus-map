@@ -35,7 +35,7 @@ const MAX_ARC = Math.PI - 1e-6;
 /** A position on the plane for this frame, in radians. y points north. */
 function toPlane(p: LatLng, frame: ClusterFrame): [number, number] {
   if (frame.view === "flat") {
-    return [relativeLng(p.lng, frame.unfoldLng) * DEG2RAD, p.lat * DEG2RAD];
+    return [relativeLng(p.lng, frame.centralMeridian) * DEG2RAD, p.lat * DEG2RAD];
   }
   const lat0 = frame.center.lat * DEG2RAD;
   const lat = p.lat * DEG2RAD;
@@ -56,7 +56,7 @@ function toPlane(p: LatLng, frame: ClusterFrame): [number, number] {
 /** Inverse of toPlane. */
 function fromPlane([x, y]: [number, number], frame: ClusterFrame): LatLng {
   if (frame.view === "flat") {
-    return { lat: y * RAD2DEG, lng: wrapLng(x * RAD2DEG + frame.unfoldLng) };
+    return { lat: y * RAD2DEG, lng: wrapLng(x * RAD2DEG + frame.centralMeridian) };
   }
   const arc = Math.hypot(x, y);
   if (arc < 1e-12) return { ...frame.center };

@@ -58,8 +58,8 @@ export function GeoLines({ url, color, opacity, lineWidth }: GeoLinesProps) {
     if (!u) return;
     const s = useMapStore.getState();
     u.uMorph.value = easedMorph(s);
-    u.uUnfoldLng.value = s.unfoldLng * MathUtils.DEG2RAD;
-    u.uUnfoldLat.value = s.unfoldLat * MathUtils.DEG2RAD;
+    u.uCentralMeridian.value = s.centralMeridian * MathUtils.DEG2RAD;
+    u.uOriginLat.value = s.originLat * MathUtils.DEG2RAD;
   });
 
   return (

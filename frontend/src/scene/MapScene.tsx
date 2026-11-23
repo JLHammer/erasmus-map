@@ -9,7 +9,7 @@ import { ActivityChips } from "../ui/ActivityChips";
 import { InfoBox } from "../ui/InfoBox";
 import { BackgroundTap } from "./BackgroundTap";
 import { CameraRig } from "./CameraRig";
-import { IncisionDebug } from "./debug/IncisionDebug";
+import { DebugOverlays } from "./debug/DebugOverlays";
 import { Atmosphere } from "./effects/Atmosphere";
 import { Stars } from "./effects/Stars";
 import { GeoLines } from "./GeoLines";
@@ -72,8 +72,8 @@ export function MapScene() {
         <InfoBox locations={locations} />
         <TouchControls />
         <ReloadOnContextLoss />
-        {/* Debug overlay: where the globe is cut open (see scene/debug/). Debug mode only. */}
-        {debug && <IncisionDebug />}
+        {/* Debug overlays, e.g. where the globe is cut open (see scene/debug/). Debug mode only. */}
+        {debug && <DebugOverlays />}
       </Canvas>
     </SceneErrorBoundary>
   );

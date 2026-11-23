@@ -103,8 +103,8 @@ const initialCamera = (): CameraState => ({
   ...homeSpot(),
   morphProgress: 0,
   // Any value works until the first view switch sets it: on the globe it can't be seen.
-  unfoldLng: 0,
-  unfoldLat: 0,
+  centralMeridian: 0,
+  originLat: 0,
   switchPath: null,
   lastSwitchPath: null,
   flickVelocity: STILL,

@@ -12,7 +12,7 @@
 import { MathUtils, Vector3 } from "three";
 
 import type { LatLng } from "../types/geo";
-import type { UnfoldFrame } from "../types/map";
+import type { ProjectionFrame } from "../types/map";
 import { latLngToDirection, toFrame, wrapLng } from "./geo";
 
 const { DEG2RAD, RAD2DEG } = MathUtils;
@@ -65,7 +65,7 @@ export function sunDirection(date: Date, target = new Vector3()) {
  * work in scene positions rather than real lat/lng, like the atmosphere's halo.
  * During a view switch the frame is turned, and the sun has to turn with it.
  */
-export function sunDirectionInFrame(date: Date, frame: UnfoldFrame, target = new Vector3()) {
+export function sunDirectionInFrame(date: Date, frame: ProjectionFrame, target = new Vector3()) {
   const sun = subsolarPoint(date);
   const { lat, lng } = toFrame(sun.lat, sun.lng, frame);
   return latLngToDirection(lat, lng, target);

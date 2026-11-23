@@ -20,13 +20,13 @@ export function useClusterFrame(): ClusterFrame {
     useShallow((s) =>
       // Halfway through the morph is where the globe stops being the better match.
       s.morphProgress >= 0.5
-        ? [true, snap(s.unfoldLng), 0]
+        ? [true, snap(s.centralMeridian), 0]
         : [false, snap(s.center.lat), snap(s.center.lng)],
     ),
   );
   return useMemo(
     (): ClusterFrame =>
-      flat ? { view: "flat", unfoldLng: a } : { view: "globe", center: { lat: a, lng: b } },
+      flat ? { view: "flat", centralMeridian: a } : { view: "globe", center: { lat: a, lng: b } },
     [flat, a, b],
   );
 }

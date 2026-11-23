@@ -28,7 +28,7 @@ describe("skyDirectionInFrame", () => {
 });
 
 describe("skyRotation", () => {
-  const frames = [PLAIN_FRAME, { unfoldLng: 40, unfoldLat: 30 }];
+  const frames = [PLAIN_FRAME, { centralMeridian: 40, originLat: 30 }];
 
   it.each(frames)("turns every star like skyDirectionInFrame (frame %o)", (frame) => {
     const rotation = skyRotation(date, frame);

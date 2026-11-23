@@ -32,7 +32,7 @@ export function angularDistance(from: LatLng, to: LatLng) {
 /**
  * Points along the great circle from `from` to `to` (segments + 1 points).
  * Longitudes are unwrapped so they never jump by 360° between neighbours. An arc
- * across the date line therefore runs off the flat map's edge instead of
+ * across the antimeridian therefore runs off the flat map's edge instead of
  * streaking across the whole map.
  */
 export function greatCircle(from: LatLng, to: LatLng, segments: number): LatLng[] {

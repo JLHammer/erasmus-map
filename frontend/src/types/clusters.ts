@@ -10,9 +10,10 @@ import type { LatLng } from "./geo";
  * How positions are laid out for clustering, matching how the map is drawn now, so
  * distances come out as they look on screen:
  * - globe: true distances along the surface, measured around the camera's centre.
- * - flat: the flat map's own layout, which is centred on the unfold longitude.
+ * - flat: the flat map's own layout, which is centred on the central meridian.
  */
-export type ClusterFrame = { view: "globe"; center: LatLng } | { view: "flat"; unfoldLng: number };
+export type ClusterFrame =
+  { view: "globe"; center: LatLng } | { view: "flat"; centralMeridian: number };
 
 /** A place to cluster. */
 export interface ClusterInput {

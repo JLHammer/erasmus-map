@@ -34,13 +34,14 @@ export function CameraRig() {
     const aspect = size.width / size.height;
     const s = useMapStore.getState();
 
-    let { center, altitude, morphProgress, unfoldLng, unfoldLat, flickVelocity, returnTo } = s;
+    let { center, altitude, morphProgress, centralMeridian, originLat, flickVelocity, returnTo } =
+      s;
     let { switchPath, lastSwitchPath } = s;
     const step = stepViewSwitch(s, flight.current, dt, aspect, REDUCED_MOTION);
     flight.current = step?.flight ?? null;
 
     if (step) {
-      ({ center, altitude, morphProgress, unfoldLng, unfoldLat, returnTo } = step);
+      ({ center, altitude, morphProgress, centralMeridian, originLat, returnTo } = step);
       ({ switchPath, lastSwitchPath } = step);
     } else if (!s.isTouching && (flickVelocity.x !== 0 || flickVelocity.y !== 0)) {
       const glide = stepFlick(flickVelocity, dt);
@@ -53,13 +54,13 @@ export function CameraRig() {
     // Not while following a view switch's path, which is already where it should be:
     // the pan limits would push the camera off the user's spot.
     if (!step?.followsPath) {
-      ({ center, altitude } = clampSpot({ center, altitude }, morph, aspect, unfoldLng));
+      ({ center, altitude } = clampSpot({ center, altitude }, morph, aspect, centralMeridian));
     }
 
     const changed =
       morphProgress !== s.morphProgress ||
-      unfoldLng !== s.unfoldLng ||
-      unfoldLat !== s.unfoldLat ||
+      centralMeridian !== s.centralMeridian ||
+      originLat !== s.originLat ||
       switchPath !== s.switchPath ||
       lastSwitchPath !== s.lastSwitchPath ||
       altitude !== s.altitude ||
@@ -72,8 +73,8 @@ export function CameraRig() {
         center,
         altitude,
         morphProgress,
-        unfoldLng,
-        unfoldLat,
+        centralMeridian,
+        originLat,
         switchPath,
         lastSwitchPath,
         flickVelocity,
@@ -81,8 +82,13 @@ export function CameraRig() {
       });
     }
 
-    // The scene is laid out in the unfold frame (see toFrame), so the camera is too.
-    placeCamera(camera, toFrame(center.lat, center.lng, { unfoldLng, unfoldLat }), altitude, morph);
+    // The scene is laid out in the projection frame (see toFrame), so the camera is too.
+    placeCamera(
+      camera,
+      toFrame(center.lat, center.lng, { centralMeridian, originLat }),
+      altitude,
+      morph,
+    );
   }, PRIORITY);
 
   return null;

@@ -56,8 +56,8 @@ export function Globe() {
       uDayTexture: { value: dayTexture },
       uNightTexture: { value: nightTexture },
       uMorph: { value: 0 },
-      uUnfoldLng: { value: 0 },
-      uUnfoldLat: { value: 0 },
+      uCentralMeridian: { value: 0 },
+      uOriginLat: { value: 0 },
       uRadius: { value: GLOBE_RADIUS },
       uSunDirection: { value: new Vector3() },
       uNightBrightness: { value: NIGHT_BRIGHTNESS },
@@ -76,8 +76,8 @@ export function Globe() {
     const morph = easedMorph(s);
     mat.uniforms.uMorph.value = morph;
     mat.uniforms.uAtmosphere.value = atmosphereFade(morph);
-    mat.uniforms.uUnfoldLng.value = s.unfoldLng * MathUtils.DEG2RAD;
-    mat.uniforms.uUnfoldLat.value = s.unfoldLat * MathUtils.DEG2RAD;
+    mat.uniforms.uCentralMeridian.value = s.centralMeridian * MathUtils.DEG2RAD;
+    mat.uniforms.uOriginLat.value = s.originLat * MathUtils.DEG2RAD;
     // The sun from the real clock, so day and night move by themselves. A few lines
     // of trigonometry, cheap enough to do every frame.
     sunDirection(new Date(), mat.uniforms.uSunDirection.value);

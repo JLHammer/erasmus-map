@@ -6,7 +6,7 @@
  * mirrors latLngToPosition in lib/geo.ts, so pins and lines stay on the surface
  * in both views.
  *
- * The plane is a grid in the scene's unfold frame (see toFrame in lib/geo.ts): its
+ * The plane is a grid in the scene's projection frame (see toFrame in lib/geo.ts): its
  * left and right edges are the cut, its top and bottom the frame's poles. So the
  * vertices never move with the frame. Instead each pixel works out which real
  * lat/lng it shows (geoFromFrame) and samples the textures there.
@@ -30,7 +30,7 @@ import { geoGlsl } from "./geo";
 export const globeVertexShader = /* glsl */ `
   uniform float uMorph;
   uniform float uRadius;
-  varying vec2 vFrame; // (lat, lng) in the unfold frame, radians
+  varying vec2 vFrame; // (lat, lng) in the projection frame, radians
   varying vec3 vPosition; // in the scene (the globe mesh isn't moved, so local = world)
   varying vec3 vNormal;
   const float PI = 3.141592653589793;
@@ -52,8 +52,8 @@ export const globeVertexShader = /* glsl */ `
 export const globeFragmentShader = /* glsl */ `
   uniform sampler2D uDayTexture;
   uniform sampler2D uNightTexture;
-  uniform float uUnfoldLng; // radians
-  uniform float uUnfoldLat; // radians
+  uniform float uCentralMeridian; // radians
+  uniform float uOriginLat; // radians
   uniform vec3 uSunDirection; // unit vector, Earth's centre to the sun
   uniform float uNightBrightness; // how much of the day texture still shows at night
   uniform float uCityLights; // strength of the city lights
@@ -68,14 +68,14 @@ export const globeFragmentShader = /* glsl */ `
   ${atmosphereGlsl}
 
   void main() {
-    vec2 real = geoFromFrame(vFrame.x, vFrame.y, uUnfoldLat);
+    vec2 real = geoFromFrame(vFrame.x, vFrame.y, uOriginLat);
 
     // The sun's height above the horizon here, as a sine: 1 straight overhead, 0 at
     // sunrise and sunset, negative at night. Smoothed into 0 (night) to 1 (day).
-    float sunHeight = dot(geoDirection(real.x, real.y + uUnfoldLng), uSunDirection);
+    float sunHeight = dot(geoDirection(real.x, real.y + uCentralMeridian), uSunDirection);
     float daylight = smoothstep(-uTwilight, uTwilight, sunHeight);
 
-    float u = (real.y + uUnfoldLng) / (2.0 * PI) + 0.5;
+    float u = (real.y + uCentralMeridian) / (2.0 * PI) + 0.5;
     float v = real.x / PI + 0.5;
 
     // u jumps by a whole turn where the real longitude wraps round, which would make

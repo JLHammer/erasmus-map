@@ -7,7 +7,7 @@
  * The morph then costs one uniform per frame, instead of recomputing tens of
  * thousands of points in JavaScript (about 16 ms per frame for the 50m data).
  *
- * The points hold plain lat/lng, placed in the scene's unfold frame (see toFrame in
+ * The points hold plain lat/lng, placed in the scene's projection frame (see toFrame in
  * lib/geo.ts). Wherever the cut falls, one short segment crosses it and would streak
  * across the whole map, and segments right by the frame's poles get stretched along
  * its top or bottom edge. So once the globe starts to unfold, a segment whose ends
@@ -32,24 +32,24 @@ const OUTPUT = "gl_Position = clip;";
 const geoLinePars = /* glsl */ `
   uniform float uMorph;
   uniform float uRadius;
-  uniform float uUnfoldLng; // radians
-  uniform float uUnfoldLat; // radians
+  uniform float uCentralMeridian; // radians
+  uniform float uOriginLat; // radians
 
   ${geoGlsl}
 
   // A (lat, lng, height) point, in degrees and world units, to its position at the
   // current morph, lifted off the surface along the normal.
   vec3 geoLinePoint(vec3 p) {
-    vec2 f = geoToFrame(radians(p.x), radians(p.y), uUnfoldLng, uUnfoldLat);
+    vec2 f = geoToFrame(radians(p.x), radians(p.y), uCentralMeridian, uOriginLat);
     return geoPosition(f.x, f.y, uMorph, uRadius) + geoNormal(f.x, f.y, uMorph) * p.z;
   }
 
   // True for a segment that would streak: its ends are far apart in frame longitude,
   // though a segment is at most a couple of degrees long. That's the one across the
-  // cut, or one right by a frame pole.
-  bool geoCrossesSeam(vec3 a, vec3 b) {
-    float lngA = geoToFrame(radians(a.x), radians(a.y), uUnfoldLng, uUnfoldLat).y;
-    float lngB = geoToFrame(radians(b.x), radians(b.y), uUnfoldLng, uUnfoldLat).y;
+  // frame's antimeridian (the cut), or one right by a frame pole.
+  bool geoCrossesAntimeridian(vec3 a, vec3 b) {
+    float lngA = geoToFrame(radians(a.x), radians(a.y), uCentralMeridian, uOriginLat).y;
+    float lngB = geoToFrame(radians(b.x), radians(b.y), uCentralMeridian, uOriginLat).y;
     return abs(lngB - lngA) > 0.5;
   }
 `;
@@ -68,9 +68,9 @@ function replaceOnce(source: string, search: string, replacement: string) {
 export interface GeoLineUniforms {
   uMorph: { value: number };
   /** In radians. */
-  uUnfoldLng: { value: number };
+  uCentralMeridian: { value: number };
   /** In radians. */
-  uUnfoldLat: { value: number };
+  uOriginLat: { value: number };
 }
 
 /**
@@ -92,16 +92,16 @@ export function makeGeoLineMaterial(material: ShaderMaterial): GeoLineUniforms {
     shader = replaceOnce(
       shader,
       OUTPUT,
-      `${OUTPUT}\n if ( uMorph > 0.0 && geoCrossesSeam( instanceStart, instanceEnd ) ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );`,
+      `${OUTPUT}\n if ( uMorph > 0.0 && geoCrossesAntimeridian( instanceStart, instanceEnd ) ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );`,
     );
 
     material.uniforms.uMorph = { value: 0 };
-    material.uniforms.uUnfoldLng = { value: 0 };
-    material.uniforms.uUnfoldLat = { value: 0 };
+    material.uniforms.uCentralMeridian = { value: 0 };
+    material.uniforms.uOriginLat = { value: 0 };
     material.uniforms.uRadius = { value: GLOBE_RADIUS };
     material.vertexShader = shader;
     material.needsUpdate = true;
   }
-  const { uMorph, uUnfoldLng, uUnfoldLat } = material.uniforms;
-  return { uMorph, uUnfoldLng, uUnfoldLat };
+  const { uMorph, uCentralMeridian, uOriginLat } = material.uniforms;
+  return { uMorph, uCentralMeridian, uOriginLat };
 }

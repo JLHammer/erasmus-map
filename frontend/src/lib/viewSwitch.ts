@@ -10,11 +10,11 @@
  * - The cut: the globe opens along a cut that runs through the frame's poles 180°
  *   from the frame's origin, and the poles stretch into the flat map's top and bottom
  *   edges (see toFrame in geo.ts). So the switch puts the user's spot at the frame's
- *   origin: the unfold point (unfoldLat, unfoldLng) jumps to it. On the globe that
+ *   origin: the projection centre (originLat, centralMeridian) jumps to it. On the globe that
  *   can't be seen. The cut and the stretched poles then lie 90° or more from the
  *   user, behind the globe, so it opens from behind wherever they are, even near a
- *   pole. As the map flattens unfoldLat eases back to 0, so the finished flat map is
- *   the usual one, north up. On the way back unfoldLat grows back as it folds, and
+ *   pole. As the map flattens originLat eases back to 0, so the finished flat map is
+ *   the usual one, north up. On the way back originLat grows back as it folds, and
  *   the map slides sideways, so it closes up behind the user too.
  * - The two ends (SwitchPath): where the camera is on the globe and where it lands
  *   on the flat map, fixed when the switch starts. The camera goes straight from one
@@ -105,14 +105,14 @@ function maxAltitudeOver(
   center: CameraSpot["center"],
   morph: number,
   aspect: number,
-  unfoldLng: number,
+  centralMeridian: number,
 ) {
   if (morph <= 0) return Infinity;
   // clampCenter's limits blend from the globe's (GLOBE_MAX_LAT, 180° lng) to the
   // flat map's (90° − half the visible height, 180° − half the visible width).
   // Solved for the visible half height in degrees:
   const latRoom = (lerp(GLOBE_MAX_LAT, 90, morph) - Math.abs(center.lat)) / morph;
-  const lngRoom = (180 - Math.abs(relativeLng(center.lng, unfoldLng))) / (morph * aspect);
+  const lngRoom = (180 - Math.abs(relativeLng(center.lng, centralMeridian))) / (morph * aspect);
   return altitudeForHalfHeight(Math.max(0, Math.min(latRoom, lngRoom)));
 }
 
@@ -165,7 +165,7 @@ export function switchPathSpot(
   path: SwitchPath,
   progress: number,
   aspect: number,
-  unfoldLng: number,
+  centralMeridian: number,
   zoomOut = 1,
 ): CameraSpot {
   const { globe, flat } = path;
@@ -181,7 +181,7 @@ export function switchPathSpot(
     own,
     Math.min(
       Math.log(overviewAltitude(morph, aspect)),
-      Math.log(maxAltitudeOver(center, morph, aspect, unfoldLng)),
+      Math.log(maxAltitudeOver(center, morph, aspect, centralMeridian)),
       own + Math.log(MAX_SWITCH_ZOOM_OUT),
     ),
   );
@@ -192,33 +192,33 @@ export function switchPathSpot(
   // flattens: on a still-round globe there are no edges to show, and capping there
   // would make a polar spot jump the moment the switch starts.
   const capWeight = smoothstep(morph, 0.5, 0.9);
-  const cap = Math.log(maxAltitudeOver(center, morph, aspect, unfoldLng));
+  const cap = Math.log(maxAltitudeOver(center, morph, aspect, centralMeridian));
   altitude -= capWeight * Math.max(0, altitude - cap);
   return { center, altitude: clampAltitude(Math.exp(altitude), morph, aspect) };
 }
 
 /**
- * The unfold latitude at a point of the morph: the globe end's latitude on the
+ * The latitude of origin at a point of the morph: the globe end's latitude on the
  * globe, so the camera is on the frame's equator, easing to 0 on the flat map, so it
  * ends up as the usual north-up map. The same curve both ways.
  */
-function unfoldLatAt(globeLat: number, progress: number) {
+function originLatAt(globeLat: number, progress: number) {
   return globeLat * (1 - easedMorph({ morphProgress: progress }));
 }
 
 /**
- * The unfold longitude for the next frame of the morph. Leaving the globe, it jumps
+ * The central meridian for the next frame of the morph. Leaving the globe, it jumps
  * to the globe end's longitude (unseen on the globe), so the cut is behind the user.
  * Folding back up, it slides towards it in step with the morph, arriving just as the
  * globe closes, so the user ends up at its front. Otherwise it stays put.
  */
-function nextUnfoldLng(s: SwitchState, globeLng: number, nextProgress: number) {
+function nextCentralMeridian(s: SwitchState, globeLng: number, nextProgress: number) {
   if (s.morphProgress === 0) return wrapLng(globeLng);
   if (nextProgress < s.morphProgress) {
-    const offset = relativeLng(s.unfoldLng, globeLng) * (nextProgress / s.morphProgress);
+    const offset = relativeLng(s.centralMeridian, globeLng) * (nextProgress / s.morphProgress);
     return wrapLng(globeLng + offset);
   }
-  return s.unfoldLng;
+  return s.centralMeridian;
 }
 
 const MIN_FLIGHT_DURATION = 0.5; // s
@@ -263,18 +263,18 @@ export function flightSpot(from: CameraSpot, to: CameraSpot, t: number): CameraS
  * `to` with its longitude unwrapped for flightSpot, so the flight goes the right way
  * round. On the globe that's the shortest way. On the flat map it's the way that
  * stays on the map: a flight never crosses the map's edges, which lie 180° either
- * side of `unfoldLng`, even when going round the other way would be shorter.
+ * side of `centralMeridian`, even when going round the other way would be shorter.
  */
 export function flightTarget(
   from: CameraSpot,
   to: CameraSpot,
   morph: number,
-  unfoldLng: number,
+  centralMeridian: number,
 ): CameraSpot {
   const delta =
     morph < 0.5
       ? wrapLng(to.center.lng - from.center.lng)
-      : relativeLng(to.center.lng, unfoldLng) - relativeLng(from.center.lng, unfoldLng);
+      : relativeLng(to.center.lng, centralMeridian) - relativeLng(from.center.lng, centralMeridian);
   return { center: { lat: to.center.lat, lng: from.center.lng + delta }, altitude: to.altitude };
 }
 
@@ -315,19 +315,19 @@ export function stepViewSwitch(
 
   if (path) {
     const zoomOut = reducedMotion ? 0 : 1;
-    const onPath = switchPathSpot(path, s.morphProgress, aspect, s.unfoldLng, zoomOut);
+    const onPath = switchPathSpot(path, s.morphProgress, aspect, s.centralMeridian, zoomOut);
     // The usual case: run the morph, with the camera following its path.
     if (isAt(s, onPath)) {
       const duration = reducedMotion ? REDUCED_MOTION_MORPH_DURATION : MORPH_DURATION;
       const morphProgress = advanceMorphProgress(s.morphProgress, s.view, dt, duration);
       const arrived = morphProgress === targetProgress(s.view);
-      const unfoldLng = nextUnfoldLng(s, path.globe.center.lng, morphProgress);
+      const centralMeridian = nextCentralMeridian(s, path.globe.center.lng, morphProgress);
       return {
-        ...switchPathSpot(path, morphProgress, aspect, unfoldLng, zoomOut),
+        ...switchPathSpot(path, morphProgress, aspect, centralMeridian, zoomOut),
         morphProgress,
-        unfoldLng,
+        centralMeridian,
         // Back to plain once it's over: with the camera right over its spot, unseen.
-        unfoldLat: arrived ? 0 : unfoldLatAt(path.globe.center.lat, morphProgress),
+        originLat: arrived ? 0 : originLatAt(path.globe.center.lat, morphProgress),
         followsPath: true,
         switchPath: arrived ? null : path,
         // Remembered, so a switch straight back can retrace it (see globeEnd).
@@ -348,9 +348,9 @@ export function stepViewSwitch(
     const from = { center: s.center, altitude: s.altitude };
     const to = flightTarget(
       from,
-      clampSpot(target, morph, aspect, s.unfoldLng),
+      clampSpot(target, morph, aspect, s.centralMeridian),
       morph,
-      s.unfoldLng,
+      s.centralMeridian,
     );
     flight = { goal, from, to, elapsed: 0, duration: flightDuration(from, to) };
   }
@@ -361,8 +361,8 @@ export function stepViewSwitch(
   return {
     ...spot,
     morphProgress: s.morphProgress,
-    unfoldLng: s.unfoldLng,
-    unfoldLat: s.unfoldLat,
+    centralMeridian: s.centralMeridian,
+    originLat: s.originLat,
     followsPath: false,
     // Kept while flying onto it, so the path stays the same once the morph runs.
     switchPath: path,

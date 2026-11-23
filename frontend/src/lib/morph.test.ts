@@ -45,7 +45,7 @@ describe("placeCamera", () => {
     expect(camera.position.z).toBeCloseTo(1.5);
   });
 
-  it("keeps the altitude mid-morph, even near the date line", () => {
+  it("keeps the altitude mid-morph, even near the antimeridian", () => {
     placeCamera(camera, { lat: 40, lng: 170 }, 2, 0.5);
     const target = latLngToPosition(40, 170, 0.5);
     expect(camera.position.distanceTo(target)).toBeCloseTo(2);

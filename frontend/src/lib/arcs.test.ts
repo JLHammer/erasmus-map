@@ -21,7 +21,7 @@ describe("greatCircle", () => {
     expect(mid.lng).toBeCloseTo(45);
   });
 
-  it("never jumps 360° across the date line", () => {
+  it("never jumps 360° across the antimeridian", () => {
     const path = greatCircle({ lat: 0, lng: 170 }, { lat: 0, lng: -170 }, 8);
     for (let i = 1; i < path.length; i++) {
       expect(Math.abs(path[i].lng - path[i - 1].lng)).toBeLessThan(10);

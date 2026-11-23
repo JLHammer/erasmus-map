@@ -5,6 +5,7 @@ import {
   cameraFacing,
   centroid,
   directionToLatLng,
+  fromFrame,
   GLOBE_RADIUS,
   isFacingCamera,
   latLngToDirection,
@@ -165,7 +166,7 @@ describe("centroid", () => {
     ).toEqual({ lat: 41.39, lng: 2.17 });
   });
 
-  it("stays on the near side across the date line", () => {
+  it("stays on the near side across the antimeridian", () => {
     const c = centroid([
       { lat: 0, lng: 179 },
       { lat: 0, lng: -179 },
@@ -175,34 +176,77 @@ describe("centroid", () => {
 });
 
 describe("relativeLng", () => {
-  it("measures from the unfold longitude, wrapped into [-180, 180)", () => {
+  it("measures from the central meridian, wrapped into [-180, 180)", () => {
     expect(relativeLng(30, 10)).toBe(20);
-    expect(relativeLng(-170, 170)).toBe(20); // across the date line
-    expect(relativeLng(10, -170)).toBe(-180); // right at the seam
+    expect(relativeLng(-170, 170)).toBe(20); // across the antimeridian
+    expect(relativeLng(10, -170)).toBe(-180); // right on the antimeridian
   });
 });
 
 describe("toFrame", () => {
-  it("is just the relative longitude at unfold latitude 0", () => {
-    expect(toFrame(57, 30, { unfoldLng: 10, unfoldLat: 0 })).toEqual({ lat: 57, lng: 20 });
+  it("is just the relative longitude at latitude of origin 0", () => {
+    expect(toFrame(57, 30, { centralMeridian: 10, originLat: 0 })).toEqual({ lat: 57, lng: 20 });
   });
 
-  it("puts the unfold point at the origin", () => {
-    const at = toFrame(57, 10, { unfoldLng: 10, unfoldLat: 57 });
+  it("puts the projection centre at the origin", () => {
+    const at = toFrame(57, 10, { centralMeridian: 10, originLat: 57 });
     expect(at.lat).toBeCloseTo(0);
     expect(at.lng).toBeCloseTo(0);
   });
 
   it("puts the point opposite the user on the cut, behind them", () => {
     // The antipode of 57°N 10°E is 57°S 170°W.
-    const at = toFrame(-57, -170, { unfoldLng: 10, unfoldLat: 57 });
+    const at = toFrame(-57, -170, { centralMeridian: 10, originLat: 57 });
     expect(Math.abs(at.lng)).toBeCloseTo(180);
     expect(at.lat).toBeCloseTo(0);
   });
 
   it("moves the pole away from the user, 90° along the frame", () => {
-    const pole = toFrame(90, 0, { unfoldLng: 10, unfoldLat: 57 });
+    const pole = toFrame(90, 0, { centralMeridian: 10, originLat: 57 });
     expect(pole.lat).toBeCloseTo(33); // 90° − 57°: no longer a frame pole
+  });
+});
+
+describe("fromFrame", () => {
+  const frames = [
+    { centralMeridian: 0, originLat: 0 },
+    { centralMeridian: 10, originLat: 0 },
+    { centralMeridian: 10, originLat: 57 },
+    { centralMeridian: -170, originLat: -33 },
+  ];
+  const points = [
+    { lat: 0, lng: 0 },
+    { lat: 57, lng: 10 },
+    { lat: -41, lng: 174 },
+    { lat: 12, lng: -179 },
+  ];
+
+  it("undoes toFrame", () => {
+    for (const frame of frames) {
+      for (const p of points) {
+        const at = toFrame(p.lat, p.lng, frame);
+        const back = fromFrame(at.lat, at.lng, frame);
+        expect(back.lat).toBeCloseTo(p.lat);
+        expect(wrapLng(back.lng - p.lng)).toBeCloseTo(0);
+      }
+    }
+  });
+
+  it("is undone by toFrame", () => {
+    for (const frame of frames) {
+      for (const p of points) {
+        const plain = fromFrame(p.lat, p.lng, frame);
+        const again = toFrame(plain.lat, plain.lng, frame);
+        expect(again.lat).toBeCloseTo(p.lat);
+        expect(wrapLng(again.lng - p.lng)).toBeCloseTo(0);
+      }
+    }
+  });
+
+  it("takes the frame's origin to the projection centre", () => {
+    const centre = fromFrame(0, 0, { centralMeridian: 10, originLat: 57 });
+    expect(centre.lat).toBeCloseTo(57);
+    expect(centre.lng).toBeCloseTo(10);
   });
 });
 

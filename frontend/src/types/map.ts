@@ -23,18 +23,19 @@ export interface CameraState {
   /** Linear transition progress, 0 = globe, 1 = flat. Use easedMorph for drawing. */
   morphProgress: number;
   /**
-   * The longitude of the point the globe unfolds around: the middle of the flat map, with the seam
-   * 180° away. Set by the view switch to where the user is (see lib/viewSwitch.ts).
-   * Positions in the scene are measured from it (see relativeLng in lib/geo.ts).
+   * The central meridian: the longitude down the middle of the flat map, with the cut
+   * along its antimeridian, 180° away. Set by the view switch to where the user is
+   * (see lib/viewSwitch.ts). Positions in the scene are measured from it (see
+   * relativeLng in lib/geo.ts).
    */
-  unfoldLng: number;
+  centralMeridian: number;
   /**
-   * The latitude of the point the globe unfolds around (with unfoldLng): the frame
-   * is turned north or south so this latitude lies on its equator (see toFrame in
+   * The latitude of origin: with centralMeridian, the projection centre the globe
+   * unfolds around. The frame is turned north or south so this latitude lies on its equator (see toFrame in
    * lib/geo.ts). The user's latitude when a view switch starts, easing to 0 (the
    * usual north-up flat map) as it unfolds. 0 whenever no switch is running.
    */
-  unfoldLat: number;
+  originLat: number;
   /** The two ends of the view switch that's running, fixed when it starts. null otherwise. */
   switchPath: SwitchPath | null;
   /** The last view switch that finished, so a switch straight back can retrace it. */
@@ -57,8 +58,8 @@ export interface SwitchPath {
   flat: CameraSpot;
 }
 
-/** The parts of the camera state that set the scene's frame (see toFrame in lib/geo.ts). */
-export type UnfoldFrame = Pick<CameraState, "unfoldLng" | "unfoldLat">;
+/** The projection centre: the parts of the camera state that set the scene's frame (see toFrame in lib/geo.ts). */
+export type ProjectionFrame = Pick<CameraState, "centralMeridian" | "originLat">;
 
 /**
  * Where a flight is heading: onto the view switch's path, when a switch starts with
@@ -83,8 +84,8 @@ export interface Flight {
 export interface SwitchState extends CameraSpot {
   view: MapView;
   morphProgress: number;
-  unfoldLng: number;
-  unfoldLat: number;
+  centralMeridian: number;
+  originLat: number;
   switchPath: SwitchPath | null;
   lastSwitchPath: SwitchPath | null;
   returnTo: CameraSpot | null;
@@ -93,8 +94,8 @@ export interface SwitchState extends CameraSpot {
 /** What stepViewSwitch returns for one frame. */
 export interface SwitchStep extends CameraSpot {
   morphProgress: number;
-  unfoldLng: number;
-  unfoldLat: number;
+  centralMeridian: number;
+  originLat: number;
   /** The camera is on the switch's path: the rig must not apply the pan limits, or it would move off it. */
   followsPath: boolean;
   switchPath: SwitchPath | null;

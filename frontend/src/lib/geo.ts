@@ -16,7 +16,7 @@
 import { MathUtils, Vector3, type Camera, type Object3D } from "three";
 
 import type { GeoBuffer, LatLng } from "../types/geo";
-import type { UnfoldFrame } from "../types/map";
+import type { ProjectionFrame } from "../types/map";
 import type { ScreenPoint, ScreenSize } from "../types/screen";
 
 /** Globe radius in world units. Altitudes and pan limits elsewhere in lib/ are measured in the same units. */
@@ -37,17 +37,17 @@ export function wrapLng(lng: number) {
 }
 
 /**
- * A longitude measured from the unfold longitude: the longitude part of the scene's
- * frame. Scene code should use toFrame, which adds the unfold latitude. On its own
- * it serves the finished flat map's layout, whose unfold latitude is 0 (pan limits,
+ * A longitude measured from the central meridian: the longitude part of the scene's
+ * frame. Scene code should use toFrame, which adds the latitude of origin. On its own
+ * it serves the finished flat map's layout, whose latitude of origin is 0 (pan limits,
  * flights, clusters).
  */
-export function relativeLng(lng: number, unfoldLng: number) {
-  return wrapLng(lng - unfoldLng);
+export function relativeLng(lng: number, centralMeridian: number) {
+  return wrapLng(lng - centralMeridian);
 }
 
-/** Unfolding around lat 0 / lng 0: the frame where positions are plain lat/lng. */
-export const PLAIN_FRAME: UnfoldFrame = Object.freeze({ unfoldLng: 0, unfoldLat: 0 });
+/** The projection centre at lat 0 / lng 0: the frame where positions are plain lat/lng. */
+export const PLAIN_FRAME: ProjectionFrame = Object.freeze({ centralMeridian: 0, originLat: 0 });
 
 const _frameDir = new Vector3();
 
@@ -56,27 +56,42 @@ const _frameDir = new Vector3();
  * position works in (latLngToPosition and the functions built on it, the camera,
  * the shaders' geoToFrame).
  *
- * The globe unfolds along the frame's meridian 180° from the frame's origin, and its
- * two poles stretch into the flat map's top and bottom edges. During a view switch
- * the frame is turned so the user's spot is at its origin (see viewSwitch.ts): the
- * longitude is measured from `unfoldLng`, then the globe is turned about its
- * east–west axis by `unfoldLat` degrees, which moves that latitude to the frame's
- * equator. (unfoldLat, unfoldLng) is the point the globe unfolds around. Then the cut and both stretched poles lie 90° or more from the user,
- * behind the globe, wherever they are. As the map flattens unfoldLat goes back to 0,
+ * The globe is cut open along the frame's antimeridian, 180° from the frame's origin,
+ * and its two poles stretch into the flat map's top and bottom edges. During a view
+ * switch the frame is turned so the user's spot is at its origin (see viewSwitch.ts):
+ * the longitude is measured from `centralMeridian`, then the globe is turned about its
+ * east–west axis by `originLat` degrees, which moves that latitude to the frame's
+ * equator. (originLat, centralMeridian) is the projection centre, the point the globe
+ * unfolds around. Then the cut and both stretched poles lie 90° or more from the
+ * user, behind the globe, wherever they are. As the map flattens originLat goes back to 0,
  * so the finished flat map is the usual one, north up.
  *
  * On the globe the frame can't be seen, because the world and the camera turn
  * together. Stored positions (camera centre, locations) stay plain.
  */
-export function toFrame(lat: number, lng: number, frame: UnfoldFrame): LatLng {
-  const rel = relativeLng(lng, frame.unfoldLng);
-  if (frame.unfoldLat === 0) return { lat, lng: rel };
+export function toFrame(lat: number, lng: number, frame: ProjectionFrame): LatLng {
+  const rel = relativeLng(lng, frame.centralMeridian);
+  if (frame.originLat === 0) return { lat, lng: rel };
   latLngToDirection(lat, rel, _frameDir);
-  const turn = frame.unfoldLat * DEG2RAD;
+  const turn = frame.originLat * DEG2RAD;
   const c = Math.cos(turn);
   const s = Math.sin(turn);
   const { x, y, z } = _frameDir;
   return directionToLatLng(_frameDir.set(x, y * c - z * s, y * s + z * c));
+}
+
+/** The inverse of toFrame: a lat/lng in `frame` back to a plain lat/lng. */
+export function fromFrame(lat: number, lng: number, frame: ProjectionFrame): LatLng {
+  let plain: LatLng = { lat, lng };
+  if (frame.originLat !== 0) {
+    latLngToDirection(lat, lng, _frameDir);
+    const turn = frame.originLat * DEG2RAD;
+    const c = Math.cos(turn);
+    const s = Math.sin(turn);
+    const { x, y, z } = _frameDir;
+    plain = directionToLatLng(_frameDir.set(x, y * c + z * s, -y * s + z * c));
+  }
+  return { lat: plain.lat, lng: wrapLng(plain.lng + frame.centralMeridian) };
 }
 
 /**
@@ -99,7 +114,7 @@ export function parseLatLng(
 /**
  * The middle of a few nearby points, e.g. the places of a cluster: the average
  * latitude and longitude. Longitudes are averaged relative to the first point, so
- * points either side of the date line don't average out to the other side of the world.
+ * points either side of the antimeridian don't average out to the other side of the world.
  */
 export function centroid(points: readonly LatLng[]): LatLng {
   const [first] = points;
@@ -176,7 +191,7 @@ const _normal = new Vector3();
 export function writePositions(
   coords: GeoBuffer,
   morph: number,
-  frame: UnfoldFrame = PLAIN_FRAME,
+  frame: ProjectionFrame = PLAIN_FRAME,
   out: Float32Array = new Float32Array(coords.length),
 ) {
   for (let i = 0; i < coords.length; i += 3) {

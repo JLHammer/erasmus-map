@@ -31,7 +31,7 @@ describe("geoLineSegments", () => {
     expect(out.length / 6).toBe(5); // 10° in 2° steps
   });
 
-  it("takes the short way across the date line", () => {
+  it("takes the short way across the antimeridian", () => {
     const out = geoLineSegments(
       line([
         [179, 0],
