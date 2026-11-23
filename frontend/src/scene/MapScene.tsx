@@ -15,6 +15,7 @@ import { Stars } from "./effects/Stars";
 import { GeoLines } from "./GeoLines";
 import { Globe } from "./Globe";
 import { Graticule } from "./Graticule";
+import { Labels } from "./Labels";
 import { Pins } from "./Pins";
 import { ReloadOnContextLoss } from "./ReloadOnContextLoss";
 import { SceneErrorBoundary } from "./SceneErrorBoundary";
@@ -65,6 +66,7 @@ export function MapScene() {
             lineWidth={1}
           />
           <GeoLines url={BORDERS_URL} color={theme.colors.border} opacity={0.6} lineWidth={1} />
+          <Labels locations={locations} />
           <Pins locations={locations} />
         </Suspense>
         {/* A tap that hits no pin collapses the expanded location (instead of onPointerMissed). */}

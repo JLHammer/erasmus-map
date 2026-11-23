@@ -4,7 +4,7 @@
  * The locations come from Sanity (useMapLocations), already grouped and with their
  * coordinates validated. MapScene fetches them outside the Canvas and passes them
  * in. Places that would overlap on screen are grouped into clusters (lib/clusters.ts)
- * for the current whole zoom level, laid out for the current view (useClusterFrame).
+ * for the current whole zoom level, laid out for the current view (useMapMarkers).
  *
  * Tapping a cluster zooms in until it splits, like Mapbox and Leaflet do. Some
  * clusters never split within our zoom limits, because their places are almost on
@@ -19,14 +19,11 @@
  * once it lands.
  */
 
-import { useMemo, useState } from "react";
 import { useThree } from "@react-three/fiber";
 
 import { useMapStore } from "../hooks/store/mapStore";
-import { useClusterFrame } from "../hooks/store/useClusterFrame";
-import { useZoomLevel } from "../hooks/store/useZoomLevel";
-import { buildClusterIndex, markersAt } from "../lib/clusters";
-import { easedMorph, isMorphing } from "../lib/morph";
+import { useMapMarkers } from "../hooks/useMapMarkers";
+import { easedMorph } from "../lib/morph";
 import { altitudeFromZoom, altitudeLimits, zoomFromAltitude } from "../lib/zoom";
 import type { Activity } from "../sanity/groq/activities";
 import type { MapMarkerItem } from "../types/clusters";
@@ -47,32 +44,7 @@ interface PinsProps {
 export function Pins({ locations }: PinsProps) {
   const viewportHeight = useThree((s) => s.size.height);
   const aspect = useThree((s) => s.size.width / s.size.height);
-  const zoom = useZoomLevel(viewportHeight);
-  const frame = useClusterFrame();
-  const expandedIds = useMapStore((s) => s.expandedLocationIds);
-  const morphing = useMapStore(isMorphing);
-
-  const index = useMemo(
-    () =>
-      buildClusterIndex(
-        locations
-          .filter((l) => !expandedIds.includes(l.id))
-          .map((l) => ({ locationId: l.id, position: l.position })),
-        frame,
-      ),
-    [locations, expandedIds, frame],
-  );
-  const live = useMemo(() => markersAt(index, zoom), [index, zoom]);
-  // The markers from before the switch, held while it runs (React's pattern for
-  // keeping a value from earlier renders: update it during render, not in an effect).
-  const [held, setHeld] = useState(live);
-  if (!morphing && held !== live) setHeld(live);
-  // A location expanded mid-switch is drawn below with the expanded pins, not twice.
-  const markers = morphing
-    ? held.filter((m) => m.kind === "cluster" || !expandedIds.includes(m.locationId))
-    : live;
-  const expanded = locations.filter((l) => expandedIds.includes(l.id));
-  const byId = new Map(locations.map((l) => [l.id, l]));
+  const { markers, expanded, byId } = useMapMarkers(locations);
 
   const openCluster = (cluster: Extract<MapMarkerItem, { kind: "cluster" }>) => {
     const s = useMapStore.getState();

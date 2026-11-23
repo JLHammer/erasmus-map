@@ -20,6 +20,10 @@ export const theme = {
     border: "#FFFFFF",
     /** The latitude and longitude lines (Graticule). Their opacity is a setting. */
     graticule: "#CFE3F5",
+    /** Country names on the map (Labels). Softer than the city names, which belong to the pins. */
+    countryLabel: "#FFFFFFBF",
+    /** The dark outline around names on the map, so they read over any part of it. */
+    labelHalo: "#0C111EB3",
     /** See-through surface for buttons and panels over the map. */
     glass: "#FFFFFF1A",
     glassBorder: "#FFFFFF40",

@@ -126,11 +126,12 @@ Both folders use identical versions of these.
 | Favicon (globe)                   | `frontend/public/favicon.*`, `apple-touch-icon.png` | Rendered from the Earth day map above                                                            | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Coastlines (1:50m)                | `frontend/public/geo/coastlines.json`               | [Natural Earth](https://www.naturalearthdata.com/) `ne_50m_coastline`                            | Public domain                                             |
 | Country borders (1:50m)           | `frontend/public/geo/borders.json`                  | [Natural Earth](https://www.naturalearthdata.com/) `ne_50m_admin_0_boundary_lines_land`          | Public domain                                             |
+| Country label points (1:50m)      | `frontend/public/geo/country-labels.json`           | [Natural Earth](https://www.naturalearthdata.com/) `ne_50m_admin_0_countries`                    | Public domain                                             |
 | Stars (to magnitude 5.5)          | `frontend/public/sky/stars.json`                    | [Yale Bright Star Catalogue](http://tdc-www.harvard.edu/catalogs/bsc5.html), 5th edition         | Public domain                                             |
 
-The stars are converted by `frontend/scripts/build-stars.mjs` (how to run it is at the top of the script).
+The stars are converted by `frontend/scripts/build-stars.mjs`, and the country label points by `frontend/scripts/build-country-labels.mjs` (how to run each is at the top of the script). The label points hold only each country's code, label position and zoom level: the names come from the browser's `Intl.DisplayNames`, in Danish or English.
 
-The Natural Earth files are the GeoJSON versions from [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson), slimmed down for the map: properties removed and coordinates rounded to 4 decimals (about 11 m).
+The Natural Earth files are the GeoJSON versions from [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson), slimmed down for the map: properties removed and coordinates rounded to 4 decimals (about 11 m). The country label points are rounded to 2 decimals.
 
 ## Author
 
