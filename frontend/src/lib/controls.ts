@@ -55,7 +55,8 @@ export function panCenter(
 
 /**
  * Globe: wraps longitude and keeps clear of the poles.
- * Flat map: keeps the map's edges outside the screen. The flat map is centred on
+ * Flat map: keeps the map's edges outside the screen, or, where the map is smaller
+ * than the screen in a direction (zoomed out), keeps it centred that way. It's centred on
  * `centralMeridian` (see relativeLng), so its left and right edges lie 180° either side.
  * The limits blend with the morph, so the centre eases in during the transition instead of jumping.
  */

@@ -39,10 +39,17 @@ describe("zoomFromAltitude", () => {
 });
 
 describe("flatMaxAltitude", () => {
-  it.each([16 / 9, 9 / 16])("keeps the map covering the screen at aspect %d", (aspect) => {
-    const h = visibleHalfHeight(flatMaxAltitude(aspect));
-    expect(h).toBeLessThanOrEqual(Math.PI / 2 + 1e-9);
-    expect(h * aspect).toBeLessThanOrEqual(Math.PI + 1e-9);
+  it.each([16 / 9, 9 / 16, 21 / 9])(
+    "fits the map's full width on screen at aspect %d",
+    (aspect) => {
+      const h = visibleHalfHeight(flatMaxAltitude(aspect));
+      expect(h * aspect).toBeCloseTo(Math.PI);
+    },
+  );
+
+  it("shows the whole map on a 16:9 screen, and trims the poles on a wider one", () => {
+    expect(visibleHalfHeight(flatMaxAltitude(16 / 9))).toBeGreaterThan(Math.PI / 2);
+    expect(visibleHalfHeight(flatMaxAltitude(21 / 9))).toBeLessThan(Math.PI / 2);
   });
 });
 

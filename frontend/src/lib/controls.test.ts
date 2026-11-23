@@ -10,7 +10,7 @@ import {
   releaseVelocity,
   stepFlick,
 } from "./controls";
-import { clampAltitude, GLOBE_ALTITUDE } from "./zoom";
+import { clampAltitude, flatMaxAltitude, GLOBE_ALTITUDE } from "./zoom";
 
 describe("panCenter", () => {
   const H = 1000;
@@ -56,6 +56,12 @@ describe("clampCenter", () => {
     expect(nearEdge.lng).toBeGreaterThan(10);
     // ...and the old edge at ±180 is now in the middle of the map, so it's left alone.
     expect(clampCenter({ lat: 0, lng: -170 }, 1, 1, 16 / 9, 170).lng).toBeCloseTo(-170);
+  });
+
+  it("keeps the whole flat map centred when fully zoomed out", () => {
+    const c = clampCenter({ lat: 40, lng: 100 }, flatMaxAltitude(16 / 9), 1, 16 / 9, 10);
+    expect(c.lat).toBeCloseTo(0);
+    expect(c.lng).toBeCloseTo(10);
   });
 });
 

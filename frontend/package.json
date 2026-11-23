@@ -12,6 +12,7 @@
     "e2e:smoke": "node e2e/smoke.mjs",
     "e2e:pins": "node e2e/pins.mjs",
     "e2e:toggle": "node e2e/toggle-touch.mjs",
+    "e2e:zoomout": "node e2e/zoomout.mjs",
     "e2e:burst": "node e2e/switch-burst.mjs",
     "e2e:language": "node e2e/language.mjs",
     "e2e:daynight": "node e2e/daynight.mjs"

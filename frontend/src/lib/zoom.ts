@@ -24,7 +24,7 @@ export const GLOBE_ALTITUDE = {
   default: 2 * GLOBE_RADIUS,
 };
 
-/** Closest zoom on the flat map. Its max comes from flatMaxAltitude, which depends on the screen's aspect. */
+/** Closest zoom on the flat map. Its furthest comes from flatMaxAltitude, which depends on the screen's aspect. */
 export const FLAT_MIN_ALTITUDE = 0.15 * GLOBE_RADIUS;
 
 /**
@@ -46,11 +46,16 @@ export function unitsPerPixel(altitude: number, viewportHeight: number) {
   return (2 * visibleHalfHeight(altitude)) / viewportHeight;
 }
 
-/** The highest altitude at which the flat map still covers the whole screen. */
+/**
+ * The flat map's furthest zoom: the map's full width just fits the screen, so a
+ * passer-by sees every country from east to west without touching it. The map is
+ * 2:1, so on a screen narrower than that (a 16:9 screen) an empty band shows above
+ * and below it; zooming in a little covers the screen again. On a wider screen the
+ * map is taller than the screen and the polar regions are trimmed instead (a drag
+ * brings them in): they're only ice, where there are no partners.
+ */
 export function flatMaxAltitude(aspect: number) {
-  const fitHeight = ((Math.PI / 2) * GLOBE_RADIUS) / TAN_HALF_FOV;
-  const fitWidth = (Math.PI * GLOBE_RADIUS) / (TAN_HALF_FOV * aspect);
-  return Math.min(fitHeight, fitWidth);
+  return (Math.PI * GLOBE_RADIUS) / (TAN_HALF_FOV * aspect);
 }
 
 /** Zoom limits blended between the two views, so they stay continuous during the morph. */
