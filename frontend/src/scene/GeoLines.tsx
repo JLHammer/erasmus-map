@@ -1,11 +1,13 @@
 /*
  * GeoLines: one layer of lines on the map, such as coastlines or country borders.
  *
- * Loads a GeoJSON file from public/geo/, cuts it into short segments that hug the
- * surface (geoLineSegments) and draws them with drei's <Line segments>, which has
- * real line widths. The points stay as (lat, lng, height): the patched line shader
- * (shaders/geoLine.ts) places them, so the lines unfold together with the globe
- * without any per-frame work in JavaScript.
+ * GeoLineLayer draws lines it's given, as (lat, lng, height) points from
+ * geoLineSegments, with drei's <Line segments>, which has real line widths. The
+ * points stay as (lat, lng, height): the patched line shader (shaders/geoLine.ts)
+ * places them, so the lines unfold together with the globe without any per-frame
+ * work in JavaScript. GeoLines loads a GeoJSON file from public/geo/ and draws it
+ * with GeoLineLayer. The latitude and longitude lines are made in code instead
+ * (Graticule.tsx), and use GeoLineLayer directly.
  *
  * The lines sit GEO_LINE_HEIGHT above the surface and use the depth buffer, so the
  * globe hides the ones on its far side.
@@ -20,31 +22,53 @@ import { FileLoader, MathUtils } from "three";
 import { useMapStore } from "../hooks/store/mapStore";
 import { geoLineSegments } from "../lib/geoLines";
 import { easedMorph } from "../lib/morph";
+import type { GeoBuffer } from "../types/geo";
 import { makeGeoLineMaterial, type GeoLineUniforms } from "./shaders/geoLine";
 
-interface GeoLinesProps {
-  /** A GeoJSON FeatureCollection in public/, e.g. "/geo/coastlines.json". */
-  url: string;
+interface LineStyle {
   color: string;
   opacity: number;
   /** In CSS pixels. */
   lineWidth: number;
+  /** False hides the layer without rebuilding it, so showing it again is instant. */
+  visible?: boolean;
 }
 
-export function GeoLines({ url, color, opacity, lineWidth }: GeoLinesProps) {
-  const lineRef = useRef<ComponentRef<typeof Line>>(null);
-  const uniforms = useRef<GeoLineUniforms | null>(null);
+interface GeoLinesProps extends LineStyle {
+  /** A GeoJSON FeatureCollection in public/, e.g. "/geo/coastlines.json". */
+  url: string;
+}
 
+export function GeoLines({ url, ...style }: GeoLinesProps) {
   // FileLoader returns text unless it's given another responseType.
   const text = useLoader(FileLoader, url) as string;
 
-  const points = useMemo(() => {
+  const segments = useMemo(() => {
     // An unchecked cast: the files are our own, prepared from Natural Earth (see README),
     // so they're trusted to be valid GeoJSON rather than validated at runtime.
     const collection = JSON.parse(text) as FeatureCollection;
-    // <Line> takes a plain number array. It copies it into its own buffer once.
-    return Array.from(geoLineSegments(collection));
+    return geoLineSegments(collection);
   }, [text]);
+
+  return <GeoLineLayer segments={segments} {...style} />;
+}
+
+interface GeoLineLayerProps extends LineStyle {
+  /** From geoLineSegments. Memoise it: a new buffer rebuilds the lines. */
+  segments: GeoBuffer;
+}
+
+export function GeoLineLayer({
+  segments,
+  color,
+  opacity,
+  lineWidth,
+  visible = true,
+}: GeoLineLayerProps) {
+  // <Line> takes a plain number array. It copies it into its own buffer once.
+  const points = useMemo(() => Array.from(segments), [segments]);
+  const lineRef = useRef<ComponentRef<typeof Line>>(null);
+  const uniforms = useRef<GeoLineUniforms | null>(null);
 
   // Runs after drei's <Line> has created its material, before the first frame draws it.
   useLayoutEffect(() => {
@@ -69,6 +93,7 @@ export function GeoLines({ url, color, opacity, lineWidth }: GeoLinesProps) {
       segments
       color={color}
       lineWidth={lineWidth}
+      visible={visible}
       transparent
       opacity={opacity}
       // Overlapping lines blend instead of hiding each other.

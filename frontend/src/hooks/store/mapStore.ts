@@ -3,7 +3,7 @@
  *
  * Holds two kinds of state, and they are read in different ways:
  *
- * - UI state (view, expanded location, selected activity, info panel, touching): changes on user
+ * - UI state (view, expanded location, selected activity, info and settings panels, touching): changes on user
  *   actions. Read it with the hook, e.g. useMapStore((s) => s.view), so the UI
  *   re-renders.
  * - Camera state (centre, altitude, morph progress, flick velocity, return spot):
@@ -48,6 +48,12 @@ export interface MapState extends CameraState {
    * location closes it.
    */
   infoOpen: boolean;
+  /**
+   * The settings panel is open. It leaves the map as it is, so the effect of a
+   * setting can be watched, and the idle reset closes it. It and the information
+   * panel share the right-hand side, so opening one closes the other.
+   */
+  settingsOpen: boolean;
   /** A finger (or mouse button) is down. Background refetches wait until it lifts. */
   isTouching: boolean;
   /** performance.now() of the last touch start or end, for the idle reset. */
@@ -79,16 +85,18 @@ export interface MapState extends CameraState {
   flyTo: (spot: CameraSpot) => void;
   /** Opens the info box for an activity. null closes it and leaves the location expanded. */
   selectActivity: (id: string | null) => void;
-  /** Opens or closes the information panel. Opening it collapses the expanded location. */
+  /** Opens or closes the information panel. Opening it collapses the expanded location and closes the settings panel. */
   setInfoOpen: (open: boolean) => void;
   toggleInfo: () => void;
+  setSettingsOpen: (open: boolean) => void;
+  toggleSettings: () => void;
   /** Camera writes from the controls and the camera rig. Called every frame, so keep it cheap. */
   setCamera: (camera: Partial<CameraState>) => void;
   touchStart: (timeMs?: number) => void;
   touchEnd: (timeMs?: number) => void;
   /**
-   * Idle reset: closes the info box and the information panel, collapses the location and flies back to the
-   * default globe view, unfolding from the flat map first if needed.
+   * Idle reset: closes the info box, the information panel and the settings panel, collapses the location and
+   * flies back to the default globe view, unfolding from the flat map first if needed.
    */
   resetView: () => void;
 }
@@ -116,6 +124,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
   expandedLocationIds: NONE,
   selectedActivityId: null,
   infoOpen: false,
+  settingsOpen: false,
   isTouching: false,
   lastTouchAt: 0,
   ...initialCamera(),
@@ -157,9 +166,14 @@ export const useMapStore = create<MapState>()((set, get) => ({
   selectActivity: (selectedActivityId) => set({ selectedActivityId }),
   setInfoOpen: (infoOpen) =>
     set(
-      infoOpen ? { infoOpen, expandedLocationIds: NONE, selectedActivityId: null } : { infoOpen },
+      infoOpen
+        ? { infoOpen, settingsOpen: false, expandedLocationIds: NONE, selectedActivityId: null }
+        : { infoOpen },
     ),
   toggleInfo: () => get().setInfoOpen(!get().infoOpen),
+  setSettingsOpen: (settingsOpen) =>
+    set(settingsOpen ? { settingsOpen, infoOpen: false } : { settingsOpen }),
+  toggleSettings: () => get().setSettingsOpen(!get().settingsOpen),
   setCamera: (camera) => set(camera),
   touchStart: (timeMs = performance.now()) => set({ isTouching: true, lastTouchAt: timeMs }),
   touchEnd: (timeMs = performance.now()) => set({ isTouching: false, lastTouchAt: timeMs }),
@@ -174,5 +188,6 @@ export const useMapStore = create<MapState>()((set, get) => ({
       expandedLocationIds: NONE,
       selectedActivityId: null,
       infoOpen: false,
+      settingsOpen: false,
     }),
 }));

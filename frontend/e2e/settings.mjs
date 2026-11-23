@@ -1,0 +1,82 @@
+// The settings panel (ui/SettingsPanel.tsx) and the latitude and longitude lines
+// (scene/Graticule.tsx): the panel opened from its gear, the lines switched on, at
+// another step, on the flat map, debug mode on, a reload that keeps the lines but
+// not debug mode, and "Reset to defaults". It starts in Danish and switches to
+// English half way, so both languages are seen. Saves a screenshot of each.
+import { collectErrors, launch, log, openMap, outDir, waitForSwitch } from "./common.mjs";
+
+const OUT = outDir("settings");
+const browser = await launch();
+const page = await (
+  await browser.newContext({ viewport: { width: 1920, height: 1080 } })
+).newPage();
+const errors = collectErrors(page);
+await openMap(page, 4000);
+// Starts from the defaults in Danish, whatever an earlier run saved.
+await page.evaluate(() => {
+  localStorage.removeItem("erasmus-map-settings");
+  localStorage.removeItem("erasmus-map-language");
+});
+await openMap(page, 4000);
+
+async function shot(name, settleMs = 800) {
+  await page.waitForTimeout(settleMs);
+  await page.screenshot({ path: `${OUT}/${name}.png` });
+  log(name, "saved");
+}
+
+const panel = page.locator("#settings-panel");
+// Danish or English, so the steps work in either language.
+const gear = page.getByRole("button", { name: /^(indstillinger|settings)$/i });
+const linesSwitch = panel.getByRole("switch", { name: /^(vis linjerne|show the lines)$/i });
+const highlightSwitch = panel.getByRole("switch", { name: /^(fremhæv|highlight)/i });
+const debugSwitch = panel.getByRole("switch", { name: /^(debugtilstand|debug mode)$/i });
+const saved = () =>
+  page.evaluate(() => JSON.parse(localStorage.getItem("erasmus-map-settings") ?? "null")?.state);
+
+log("closed at start", !(await panel.isVisible()));
+await gear.click();
+log("open", await panel.isVisible());
+await shot("1-panel");
+
+await linesSwitch.click();
+await shot("2-lines-on", 1500);
+
+await panel.getByRole("button", { name: "30°" }).click();
+await highlightSwitch.click();
+await shot("3-every-30-no-highlight", 1500);
+
+await panel.getByRole("button", { name: "10°" }).click();
+await highlightSwitch.click();
+await panel.getByRole("slider", { name: /^(synlighed|visibility)$/i }).fill("0.4");
+log("saved", await saved());
+
+await page.getByRole("button", { name: /english/i }).click();
+log("heading in English", await panel.getByRole("heading", { level: 2 }).textContent());
+
+await page.evaluate(() => window.__store.getState().setView("flat"));
+await waitForSwitch(page);
+await shot("4-flat-every-10", 1500);
+
+await debugSwitch.click();
+await shot("5-debug-on", 1500);
+
+await page.evaluate(() => window.__store.getState().resetView());
+log("closed by the idle reset", !(await panel.isVisible()));
+
+await openMap(page, 4000);
+await gear.click();
+log("lines still on after a reload", await linesSwitch.getAttribute("aria-checked"));
+log("debug mode off after a reload", await debugSwitch.getAttribute("aria-checked"));
+await shot("6-after-reload", 1500);
+
+await panel.getByRole("button", { name: /^(nulstil til standard|reset to defaults)$/i }).click();
+log("saved after reset", await saved());
+await shot("7-reset", 1500);
+
+await page.evaluate(() => window.__store.getState().setInfoOpen(true));
+log("info panel closes it", !(await panel.isVisible()));
+
+log("console errors", errors);
+console.log(`Screenshots in ${OUT}`);
+await browser.close();

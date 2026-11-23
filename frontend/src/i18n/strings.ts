@@ -8,6 +8,7 @@
  * Add a string to `Strings` first: TypeScript then requires it in both languages.
  */
 
+import type { SettingGroup, SettingKey } from "../lib/settings";
 import { LOCALES, type Language } from "../sanity/languages";
 
 export interface Strings {
@@ -31,6 +32,12 @@ export interface Strings {
   weeks: (count: number) => string;
   activities: (count: number) => string;
   places: (count: number) => string;
+  /** The settings panel (ui/SettingsPanel.tsx): its heading, also the gear button's label. */
+  settings: string;
+  resetSettings: string;
+  /** A heading for each group and a label for each setting in lib/settings.ts. */
+  settingGroups: Record<SettingGroup, string>;
+  settingLabels: Record<SettingKey, string>;
 }
 
 /** "1 uge" / "3 uger": the number and the noun in the right form for the language. */
@@ -54,6 +61,19 @@ const da: Strings = {
   weeks: counted("da", "uge", "uger"),
   activities: counted("da", "aktivitet", "aktiviteter"),
   places: counted("da", "sted", "steder"),
+  settings: "Indstillinger",
+  resetSettings: "Nulstil til standard",
+  settingGroups: {
+    graticule: "Længde- og breddegrader",
+    developer: "Udvikler",
+  },
+  settingLabels: {
+    graticule: "Vis linjerne",
+    graticuleStep: "Afstand",
+    graticuleOpacity: "Synlighed",
+    graticuleSpecial: "Fremhæv ækvator, vendekredse, polarcirkler og nulmeridian",
+    debug: "Debugtilstand",
+  },
 };
 
 const en: Strings = {
@@ -71,6 +91,19 @@ const en: Strings = {
   weeks: counted("en", "week", "weeks"),
   activities: counted("en", "activity", "activities"),
   places: counted("en", "place", "places"),
+  settings: "Settings",
+  resetSettings: "Reset to defaults",
+  settingGroups: {
+    graticule: "Latitude and longitude",
+    developer: "Developer",
+  },
+  settingLabels: {
+    graticule: "Show the lines",
+    graticuleStep: "Spacing",
+    graticuleOpacity: "Visibility",
+    graticuleSpecial: "Highlight the equator, tropics, polar circles and prime meridian",
+    debug: "Debug mode",
+  },
 };
 
 export const STRINGS: Record<Language, Strings> = { da, en };

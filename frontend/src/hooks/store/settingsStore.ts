@@ -1,0 +1,61 @@
+/*
+ * settingsStore: the current value of every setting in lib/settings.ts, changed from
+ * the settings panel (ui/SettingsPanel.tsx).
+ *
+ * Its own store, like languageStore: persist saves on every change, and the map
+ * store changes every frame. The settings marked `saved` are kept in localStorage,
+ * so a tuned screen stays tuned over a reload (the scene reloads the page if the
+ * graphics card drops it, see ReloadOnContextLoss). The others, such as debug mode,
+ * start from their defaults on every load. The idle reset doesn't touch settings:
+ * it resets the view, not the setup.
+ *
+ * Read one setting with the hook, e.g. useSettingsStore((s) => s.debug), or inside
+ * useFrame with useSettingsStore.getState().
+ */
+
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+
+import {
+  defaultSettings,
+  savedSettings,
+  settingsToSave,
+  type SettingKey,
+  type Settings,
+} from "../../lib/settings";
+
+/** The localStorage key. */
+export const SETTINGS_STORAGE_KEY = "erasmus-map-settings";
+
+/**
+ * Raise it when a saved setting changes meaning (not when one is added or removed:
+ * savedSettings already skips what doesn't fit). A save with another version is dropped.
+ */
+const SETTINGS_VERSION = 1;
+
+interface SettingsActions {
+  setSetting: <K extends SettingKey>(key: K, value: Settings[K]) => void;
+  /** Every setting back to its default, saved ones included. */
+  resetSettings: () => void;
+}
+
+export type SettingsState = Settings & SettingsActions;
+
+export const useSettingsStore = create<SettingsState>()(
+  persist(
+    (set) => ({
+      ...defaultSettings(),
+      setSetting: (key, value) => set({ [key]: value } as Partial<Settings>),
+      resetSettings: () => set(defaultSettings()),
+    }),
+    {
+      name: SETTINGS_STORAGE_KEY,
+      version: SETTINGS_VERSION,
+      storage: createJSONStorage(() => localStorage),
+      // A save from another version is dropped quietly, so every setting starts at its default.
+      migrate: () => ({}),
+      partialize: (s) => settingsToSave(s),
+      merge: (saved, current) => ({ ...current, ...savedSettings(saved) }),
+    },
+  ),
+);

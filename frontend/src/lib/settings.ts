@@ -1,0 +1,174 @@
+/*
+ * settings.ts: everything the settings panel can switch on and off or tune.
+ *
+ * Each setting is one entry in SETTINGS: what kind of control it gets (a switch, a
+ * slider or a choice of a few values), its group, its limits and its default. The
+ * panel (ui/SettingsPanel.tsx) draws itself from this list and the store
+ * (hooks/store/settingsStore.ts) takes its types and defaults from it, so a new
+ * setting is one entry here.
+ *
+ * The defaults are what every screen starts with. Once a value tuned in the panel
+ * looks right, copy it in here.
+ *
+ * The labels are in i18n/strings.ts, in Danish and English like the rest of the
+ * interface. TypeScript requires one for every setting and group in both languages.
+ */
+
+/** The headings the settings are grouped under, in the panel. */
+export type SettingGroup = "graticule" | "developer";
+
+interface SettingBase {
+  /** Settings with the same group are shown together under its heading. */
+  group: SettingGroup;
+  /**
+   * Kept in localStorage over a reload. False for settings a reload must clear, such
+   * as debug mode, so the public screen can't get stuck in it.
+   */
+  saved: boolean;
+}
+
+/** How a number is shown: "20 %" for 0.2 as a percentage, "15°" in degrees. */
+export type SettingUnit = "percent" | "degrees";
+
+export interface SwitchSetting extends SettingBase {
+  kind: "switch";
+  default: boolean;
+}
+
+export interface SliderSetting extends SettingBase {
+  kind: "slider";
+  min: number;
+  max: number;
+  step: number;
+  default: number;
+  /** A plain number without it. */
+  unit?: SettingUnit;
+}
+
+export interface ChoiceSetting extends SettingBase {
+  kind: "choice";
+  options: readonly number[];
+  default: number;
+  /** A plain number without it. */
+  unit?: SettingUnit;
+}
+
+export type SettingDef = SwitchSetting | SliderSetting | ChoiceSetting;
+
+export const SETTINGS = {
+  graticule: {
+    kind: "switch",
+    group: "graticule",
+    saved: true,
+    default: false,
+  },
+  graticuleStep: {
+    kind: "choice",
+    group: "graticule",
+    saved: true,
+    options: [10, 15, 30],
+    default: 15,
+    unit: "degrees",
+  },
+  graticuleOpacity: {
+    kind: "slider",
+    group: "graticule",
+    saved: true,
+    min: 0.05,
+    max: 0.6,
+    step: 0.05,
+    default: 0.2,
+    unit: "percent",
+  },
+  graticuleSpecial: {
+    kind: "switch",
+    group: "graticule",
+    saved: true,
+    default: true,
+  },
+  debug: {
+    kind: "switch",
+    group: "developer",
+    saved: false,
+    default: false,
+  },
+} as const satisfies Record<string, SettingDef>;
+
+export type SettingKey = keyof typeof SETTINGS;
+
+/** The keys of the settings of one kind, e.g. KeyOfKind<"switch"> for the switches. */
+export type KeyOfKind<Kind extends SettingDef["kind"]> = {
+  [K in SettingKey]: (typeof SETTINGS)[K]["kind"] extends Kind ? K : never;
+}[SettingKey];
+
+/** A setting's value: true/false for a switch, a number for a slider or a choice. */
+type ValueOf<D extends SettingDef> = D extends SwitchSetting ? boolean : number;
+
+export type Settings = { [K in SettingKey]: ValueOf<(typeof SETTINGS)[K]> };
+
+export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
+
+/** Every setting at its default. A fresh object each time. */
+export function defaultSettings(): Settings {
+  return Object.fromEntries(SETTING_KEYS.map((key) => [key, SETTINGS[key].default])) as Settings;
+}
+
+/** A slider value kept inside its limits and on its steps, so 0.30000000000000004 reads 0.3. */
+export function snapToSlider(def: SliderSetting, value: number) {
+  const clamped = Math.min(def.max, Math.max(def.min, value));
+  const steps = Math.round((clamped - def.min) / def.step);
+  // Rounded to the step's decimals, as floating point adds noise to every step.
+  const decimals = (String(def.step).split(".")[1] ?? "").length;
+  return Number(Math.min(def.max, def.min + steps * def.step).toFixed(decimals));
+}
+
+/** A slider's or a choice's value for the panel, in the language's locale: "20 %", "15°". */
+export function formatSettingValue(value: number, unit: SettingUnit | undefined, locale: string) {
+  switch (unit) {
+    case "percent":
+      return new Intl.NumberFormat(locale, { style: "percent" }).format(value);
+    case "degrees":
+      return `${new Intl.NumberFormat(locale).format(value)}°`;
+    default:
+      return new Intl.NumberFormat(locale).format(value);
+  }
+}
+
+/** A value for one setting, or undefined if it doesn't fit the setting. */
+export function validValue(def: SettingDef, value: unknown): boolean | number | undefined {
+  switch (def.kind) {
+    case "switch":
+      return typeof value === "boolean" ? value : undefined;
+    case "slider":
+      return typeof value === "number" && Number.isFinite(value)
+        ? snapToSlider(def, value)
+        : undefined;
+    case "choice":
+      return def.options.some((option) => option === value) ? (value as number) : undefined;
+  }
+}
+
+/**
+ * The saved settings that still fit, from what's in localStorage. Unknown keys,
+ * settings that aren't saved and values of the wrong kind or out of range are left
+ * out (an older build's save, or one edited by hand), so those settings keep their
+ * defaults instead of breaking the map.
+ */
+export function savedSettings(saved: unknown): Partial<Settings> {
+  if (typeof saved !== "object" || saved === null) return {};
+  const out: Partial<Record<SettingKey, boolean | number>> = {};
+  for (const key of SETTING_KEYS) {
+    const def = SETTINGS[key];
+    if (!def.saved) continue;
+    const value = validValue(def, (saved as Record<string, unknown>)[key]);
+    if (value !== undefined) out[key] = value;
+  }
+  return out as Partial<Settings>;
+}
+
+/** The settings that are kept over a reload, for localStorage. */
+export function settingsToSave(settings: Settings): Partial<Settings> {
+  return Object.fromEntries(
+    SETTING_KEYS.filter((key) => SETTINGS[key].saved).map((key) => [key, settings[key]]),
+  ) as Partial<Settings>;
+}

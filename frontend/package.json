@@ -15,7 +15,8 @@
     "e2e:zoomout": "node e2e/zoomout.mjs",
     "e2e:burst": "node e2e/switch-burst.mjs",
     "e2e:language": "node e2e/language.mjs",
-    "e2e:daynight": "node e2e/daynight.mjs"
+    "e2e:daynight": "node e2e/daynight.mjs",
+    "e2e:settings": "node e2e/settings.mjs"
   },
   "dependencies": {
     "@portabletext/react": "^8.0.1",

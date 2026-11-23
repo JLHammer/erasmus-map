@@ -40,7 +40,12 @@ export const geoGlsl = /* glsl */ `
   // turned about the east–west axis so the latitude of origin lies on the frame's
   // equator. Returns (lat, lng). Mirrors toFrame.
   vec2 geoToFrame(float lat, float lng, float centralMeridian, float originLat) {
-    vec3 d = geoDirection(lat, geoRelativeLng(lng, centralMeridian));
+    float rel = geoRelativeLng(lng, centralMeridian);
+    // Unturned (the finished flat map, and the globe at rest), skip the round trip
+    // through a direction: at a pole every longitude is the same direction, so it
+    // would lose the longitude, and the meridians would fan in to one point.
+    if (originLat == 0.0) return vec2(lat, rel);
+    vec3 d = geoDirection(lat, rel);
     float c = cos(originLat);
     float s = sin(originLat);
     vec3 r = vec3(d.x, d.y * c - d.z * s, d.y * s + d.z * c);
@@ -49,6 +54,7 @@ export const geoGlsl = /* glsl */ `
 
   // The inverse, but the longitude stays measured from the central meridian.
   vec2 geoFromFrame(float lat, float lng, float originLat) {
+    if (originLat == 0.0) return vec2(lat, lng); // as in geoToFrame
     vec3 d = geoDirection(lat, lng);
     float c = cos(originLat);
     float s = sin(originLat);

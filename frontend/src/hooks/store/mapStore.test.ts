@@ -170,6 +170,42 @@ describe("information panel", () => {
   });
 });
 
+describe("settings panel", () => {
+  it("is closed from the start and toggles", () => {
+    const s = useMapStore.getState();
+    expect(useMapStore.getState().settingsOpen).toBe(false);
+    s.toggleSettings();
+    expect(useMapStore.getState().settingsOpen).toBe(true);
+    s.toggleSettings();
+    expect(useMapStore.getState().settingsOpen).toBe(false);
+  });
+
+  it("leaves the map as it is, and stays open when a location expands", () => {
+    const s = useMapStore.getState();
+    s.expandLocation("loc-1");
+    s.setSettingsOpen(true);
+    expect(useMapStore.getState().expandedLocationIds).toEqual(["loc-1"]);
+    s.expandLocation("loc-2");
+    expect(useMapStore.getState().settingsOpen).toBe(true);
+  });
+
+  it("takes turns with the information panel, as they share the right-hand side", () => {
+    const s = useMapStore.getState();
+    s.setInfoOpen(true);
+    s.setSettingsOpen(true);
+    expect(useMapStore.getState()).toMatchObject({ settingsOpen: true, infoOpen: false });
+    s.setInfoOpen(true);
+    expect(useMapStore.getState()).toMatchObject({ settingsOpen: false, infoOpen: true });
+  });
+
+  it("closes on the idle reset", () => {
+    const s = useMapStore.getState();
+    s.setSettingsOpen(true);
+    s.resetView();
+    expect(useMapStore.getState().settingsOpen).toBe(false);
+  });
+});
+
 describe("resetView", () => {
   it("closes the info box and flies back to the default globe view", () => {
     const s = useMapStore.getState();

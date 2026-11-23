@@ -33,14 +33,10 @@ import {
   Scroller,
   Title,
 } from "./Panel";
-import { PANEL_WIDTH_PX, PHOTO_HEIGHT_PX, ROUND_BUTTON_SIZE_PX } from "./panelStyles";
+import { DOCKED_PANEL_TOP_PX, PANEL_WIDTH_PX, PHOTO_HEIGHT_PX } from "./panelStyles";
 
 /** For the info button's aria-controls. */
 export const INFO_PANEL_ID = "info-panel";
-
-/** Space between the info button and the panel below it. */
-const BUTTON_GAP_PX = 12;
-const PANEL_TOP_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
 
 const close = () => useMapStore.getState().setInfoOpen(false);
 const handlePointerDown = (event: PointerEvent) =>
@@ -101,9 +97,9 @@ export function InfoPanel() {
 
 const Box = styled(Panel)`
   position: fixed;
-  top: ${PANEL_TOP_PX}px;
+  top: ${DOCKED_PANEL_TOP_PX}px;
   right: ${SCREEN_MARGIN_PX}px;
-  max-height: calc(100dvh - ${PANEL_TOP_PX + SCREEN_MARGIN_PX}px);
+  max-height: calc(100dvh - ${DOCKED_PANEL_TOP_PX + SCREEN_MARGIN_PX}px);
 `;
 
 /** Set apart from the Office's text above it, as it isn't part of it. */

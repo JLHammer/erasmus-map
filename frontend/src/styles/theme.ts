@@ -18,6 +18,8 @@ export const theme = {
     /** Map lines (GeoLines). Their opacity is set per layer in MapScene. */
     coastline: "#CFE3F5",
     border: "#FFFFFF",
+    /** The latitude and longitude lines (Graticule). Their opacity is a setting. */
+    graticule: "#CFE3F5",
     /** See-through surface for buttons and panels over the map. */
     glass: "#FFFFFF1A",
     glassBorder: "#FFFFFF40",

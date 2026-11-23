@@ -6,6 +6,8 @@
 
 import { css } from "styled-components";
 
+import { SCREEN_MARGIN_PX } from "../lib/placement";
+
 /** A panel's width, and a photo's size inside it, in CSS pixels. Photos are fetched at twice that, for a high-DPI screen. */
 export const PANEL_WIDTH_PX = 400;
 export const PHOTO_HEIGHT_PX = 225;
@@ -15,6 +17,12 @@ export const ROUND_BUTTON_SIZE_PX = 44;
 
 /** Space between buttons that sit side by side along the screen's top edge. */
 export const BUTTON_GAP_PX = 12;
+
+/** The top of a panel docked below the buttons along the screen's top edge (the news and information panels). */
+export const DOCKED_PANEL_TOP_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
+
+/** The bottom of the settings panel, docked just above its button in the bottom-right corner. */
+export const SETTINGS_PANEL_BOTTOM_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
 
 /** The DA/EN slider (LanguageToggle.tsx): one side's width, and the space round the knob. */
 export const LANGUAGE_OPTION_WIDTH_PX = 44;
