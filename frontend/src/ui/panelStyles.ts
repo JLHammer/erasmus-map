@@ -24,12 +24,9 @@ export const DOCKED_PANEL_TOP_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUT
 /** The bottom of the settings panel, docked just above its button in the bottom-right corner. */
 export const SETTINGS_PANEL_BOTTOM_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
 
-/** The DA/EN slider (LanguageToggle.tsx): one side's width, and the space round the knob. */
-export const LANGUAGE_OPTION_WIDTH_PX = 44;
-export const LANGUAGE_KNOB_INSET_PX = 4;
-/** The whole slider's width: both sides, the space round the knob, and the 1px border. */
-export const LANGUAGE_TOGGLE_WIDTH_PX =
-  2 * LANGUAGE_OPTION_WIDTH_PX + 2 * LANGUAGE_KNOB_INSET_PX + 2;
+/** The two-sided sliders (Slider.tsx: DA/EN and 2D/3D): one side's width, and the space round the knob. */
+export const SLIDER_OPTION_WIDTH_PX = 44;
+export const SLIDER_KNOB_INSET_PX = 4;
 
 /** A round icon button that lights up and presses in under the finger. The caller sets its background. */
 export const roundButton = css`

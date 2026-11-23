@@ -14,7 +14,7 @@ import { LOCALES, type Language } from "../sanity/languages";
 export interface Strings {
   /** The page's <title>. */
   pageTitle: string;
-  /** The view toggle's label, which names the view it switches to. */
+  /** The 2D/3D slider's label (for screen readers), which names the view it switches to. */
   switchToFlat: string;
   switchToGlobe: string;
   /**

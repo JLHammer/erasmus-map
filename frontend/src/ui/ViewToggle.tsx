@@ -1,5 +1,7 @@
 /*
- * ViewToggle: switches the map between the 3D globe and the flat 2D map.
+ * ViewToggle: the 2D/3D slider (Slider.tsx), which switches the map between the
+ * flat 2D map and the 3D globe. The texts read the same in both languages; only its
+ * label, which names the view it switches to, is translated.
  *
  * It only changes `view` in the store. CameraRig then unfolds the globe around the
  * user's spot, with the cut behind them, while the camera stays over that spot and
@@ -15,6 +17,7 @@ import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { SCREEN_MARGIN_PX } from "../lib/placement";
 import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX } from "./panelStyles";
+import { Slider } from "./Slider";
 
 export function ViewToggle() {
   const view = useMapStore((s) => s.view);
@@ -22,22 +25,17 @@ export function ViewToggle() {
   const { t } = useLanguage();
 
   return (
-    <Button type="button" onClick={toggleView}>
-      {view === "globe" ? t.switchToFlat : t.switchToGlobe}
-    </Button>
+    <Placed
+      options={["2D", "3D"]}
+      onRight={view === "globe"}
+      label={view === "globe" ? t.switchToFlat : t.switchToGlobe}
+      onToggle={toggleView}
+    />
   );
 }
 
-const Button = styled.button`
+const Placed = styled(Slider)`
   position: fixed;
   top: ${SCREEN_MARGIN_PX}px;
   right: ${SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX}px;
-  padding: 12px 20px;
-  border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 999px;
-  background-color: ${({ theme }) => theme.colors.glass};
-  backdrop-filter: blur(8px);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.2;
 `;

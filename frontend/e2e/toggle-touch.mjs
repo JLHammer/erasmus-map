@@ -25,7 +25,7 @@ const state = () =>
   });
 const button = viewToggle(page);
 
-log("start: label", await button.textContent());
+log("start: label", await button.getAttribute("aria-label"));
 log("start: state", await state());
 await page.screenshot({ path: `${OUT}/t1-globe.png` });
 
@@ -39,7 +39,7 @@ await page.waitForTimeout(700);
 log("tap: mid-switch", await state());
 await waitForSwitch(page);
 log("tap: done", await state());
-log("label", await button.textContent());
+log("label", await button.getAttribute("aria-label"));
 await page.screenshot({ path: `${OUT}/t2-flat.png` });
 
 // Tap twice: the second tap, once the switch is under way, reverses it.
@@ -54,7 +54,7 @@ log("reverse: settled", await state());
 await button.tap();
 await waitForSwitch(page);
 log("back to globe", await state());
-log("label", await button.textContent());
+log("label", await button.getAttribute("aria-label"));
 await page.screenshot({ path: `${OUT}/t3-globe-again.png` });
 
 log("console errors", errors);

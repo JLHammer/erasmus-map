@@ -19,7 +19,7 @@ async function snapshot() {
     htmlLang: await page.evaluate(() => document.documentElement.lang),
     title: await page.title(),
     languageButton: await languageButton().textContent(),
-    viewToggle: await viewToggle(page).textContent(),
+    viewToggle: await viewToggle(page).getAttribute("aria-label"),
     infoTitle: await page.locator("#info-panel h2").textContent(),
     infoText: (await page.locator("#info-panel").textContent()).slice(0, 120),
     closeLabel: await page.locator("#info-panel button").first().getAttribute("aria-label"),
