@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 
 import { useBackgroundRefresh } from "./hooks/queries/useBackgroundRefresh";
 import { useLanguageSync } from "./hooks/useLanguageSync";
+import { useTouchTracking } from "./hooks/useTouchTracking";
 import { MapScene } from "./scene/MapScene";
 import { CreditsButton } from "./ui/CreditsButton";
 import { CreditsPanel } from "./ui/CreditsPanel";
@@ -28,6 +29,7 @@ const DebugPanel = __DEBUG_TOOLS__
 function App() {
   useBackgroundRefresh();
   useLanguageSync();
+  useTouchTracking();
 
   return (
     <>

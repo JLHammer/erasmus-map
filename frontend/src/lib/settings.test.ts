@@ -39,6 +39,7 @@ describe("the settings list", () => {
 
   it("keeps the dock's switches out of the panel, and the lines' tuning in it", () => {
     expect(DOCK_KEYS).toEqual([
+      "idleSpin",
       "graticule",
       "pins",
       "borders",
@@ -52,7 +53,7 @@ describe("the settings list", () => {
     ]);
   });
 
-  it("leaves the stars out of the dock on the flat map", () => {
+  it("leaves the stars and the spin out of the dock on the flat map", () => {
     expect(dockKeys("globe")).toEqual(DOCK_KEYS);
     expect(dockKeys("flat")).toEqual(["graticule", "pins", "borders", "coastlines", "labels"]);
   });

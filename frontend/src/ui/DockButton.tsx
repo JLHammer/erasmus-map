@@ -5,7 +5,9 @@
  * When the dock closes, the icon comes back. Lucide's `layers` is what map apps use
  * for their display options.
  *
- * It sits a little lower than the corner buttons, as it has no circle round it.
+ * It sits a little lower than the corner buttons, as it has no circle round it. Like
+ * the dock, a tap on it doesn't count as using the screen (see useTouchTracking), so
+ * opening the dock doesn't stop the idle spin.
  */
 
 import type { MouseEvent } from "react";

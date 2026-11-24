@@ -13,8 +13,8 @@
  */
 
 /**
- * Marks the dock and its layers button in the page, so a touch on them doesn't count
- * as a touch outside the dock, which closes it.
+ * Marks the dock and its layers button in the page. Touches on them don't count as using the screen
+ * (useTouchTracking), so its switches don't stop the idle spin or each other.
  */
 export const DOCK_ATTRIBUTE = "data-dock";
 
@@ -24,7 +24,8 @@ export const DOCK_BUTTON_ID = "dock-button";
 
 /**
  * How long the dock stays open with nobody touching the screen or the dock, before
- * it folds back into its icon and the screen is back to its calm look.
+ * it folds back into its icon and the screen is back to its calm look. The same as
+ * the idle spin's wait.
  */
 export const DOCK_IDLE_CLOSE_MS = 30_000;
 

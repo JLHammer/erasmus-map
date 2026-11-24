@@ -137,6 +137,7 @@ const da: Strings = {
     graticule: "Længde- og breddegrader",
   },
   settingLabels: {
+    idleSpin: "Drej langsomt, når ingen bruger skærmen",
     graticule: "Vis længde- og breddegrader",
     pins: "Vis nåle",
     borders: "Vis grænser",
@@ -149,6 +150,7 @@ const da: Strings = {
   },
   dock: "Kortets visning",
   dockActions: {
+    idleSpin: { on: "Lås jorden", off: "Drej jorden" },
     graticule: { on: "Skjul længde- og breddegrader", off: "Vis længde- og breddegrader" },
     pins: { on: "Skjul nåle", off: "Vis nåle" },
     borders: { on: "Skjul grænser", off: "Vis grænser" },
@@ -230,6 +232,7 @@ const en: Strings = {
     graticule: "Latitude and longitude",
   },
   settingLabels: {
+    idleSpin: "Turn slowly when nobody is using the screen",
     graticule: "Show latitude and longitude lines",
     pins: "Show pins",
     borders: "Show borders",
@@ -242,6 +245,7 @@ const en: Strings = {
   },
   dock: "Map display",
   dockActions: {
+    idleSpin: { on: "Lock the Earth", off: "Turn the Earth" },
     graticule: { on: "Hide latitude and longitude", off: "Show latitude and longitude" },
     pins: { on: "Hide pins", off: "Show pins" },
     borders: { on: "Hide borders", off: "Show borders" },

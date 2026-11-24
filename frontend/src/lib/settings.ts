@@ -44,7 +44,7 @@ interface SettingBase {
   place: SettingPlace;
   /**
    * Only shown on the globe: on the flat map it has nothing to act on (the stars fade
-   * out there).
+   * out there, and the idle spin only turns the globe).
    */
   globeOnly?: boolean;
 }
@@ -78,6 +78,15 @@ export interface ChoiceSetting extends SettingBase {
 export type SettingDef = SwitchSetting | SliderSetting | ChoiceSetting;
 
 export const SETTINGS = {
+  /** The globe turns slowly on its own when nobody has touched the screen for a while (lib/idleSpin.ts). */
+  idleSpin: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "dock",
+    globeOnly: true,
+    default: true,
+  },
   graticule: {
     kind: "switch",
     group: "graticule",

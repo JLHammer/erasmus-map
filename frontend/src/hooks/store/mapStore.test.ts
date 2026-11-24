@@ -414,4 +414,14 @@ describe("touch", () => {
     s.touchEnd(1500);
     expect(useMapStore.getState()).toMatchObject({ isTouching: false, lastTouchAt: 1500 });
   });
+
+  it("notes a touch elsewhere on the screen without marking a finger as down", () => {
+    const s = useMapStore.getState();
+    s.touchEnd(1000);
+    s.noteTouch(2000);
+    expect(useMapStore.getState()).toMatchObject({ isTouching: false, lastTouchAt: 2000 });
+    // An older event (the panel's own handler ran first) doesn't move it back.
+    s.noteTouch(1800);
+    expect(useMapStore.getState().lastTouchAt).toBe(2000);
+  });
 });

@@ -4,14 +4,16 @@
 // finger sliding along it moving the bulge and switching only the icon it's lifted
 // from, a plain tap, the pins switched off collapsing an expanded location, the
 // borders, coastlines, names and stars hidden, the switches kept over a reload and out of
-// the settings panel, and no stars switch on the flat map. Last, the
+// the settings panel, no stars or spin switch on the flat map, and the idle spin (lib/idleSpin.ts): turning west after the
+// idle time, stopping at a touch, not at all when locked, at once when switched
+// back on, and on through taps on the dock's other switches and its icon. Last, the
 // dock staying open while a finger is held on it or a mouse rests on it, and closing
 // on its own when left alone. Saves a screenshot of each.
 import { collectErrors, launch, log, openMap, outDir, waitForSwitch } from "./common.mjs";
 
 const OUT = outDir("dock");
 // The real GPU: under software GL the map draws about one frame a second, and the
-// dock's springs step with the frames.
+// dock's springs and the spin step with the frames.
 const browser = await launch({ gpu: true });
 const page = await (
   await browser.newContext({ viewport: { width: 1920, height: 1080 }, hasTouch: true })
@@ -49,6 +51,7 @@ const openDock = async () => {
 };
 const switches = dock.getByRole("switch");
 const sw = (name) => dock.getByRole("switch", { name });
+const spin = sw(/^drej langsomt/i);
 const lines = sw(/^vis længde- og breddegrader$/i);
 const pins = sw(/^vis nåle$/i);
 const borders = sw(/^vis grænser$/i);
@@ -104,18 +107,18 @@ await page.mouse.move(pinsAt.x, 500);
 await page.waitForTimeout(600);
 log("widths after the mouse leaves", await widths());
 
-// Touch: press on the lines icon, slide to the names, lift. Only the names switch.
+// Touch: press on the spin icon, slide to the names, lift. Only the names switch.
 const cdp = await page.context().newCDPSession(page);
 const touch = (type, points) =>
   cdp.send("Input.dispatchTouchEvent", {
     type,
     touchPoints: points.map(({ x, y }) => ({ x, y })),
   });
-const from = await centreOf(lines);
+const from = await centreOf(spin);
 const to = await centreOf(labels);
 await touch("touchStart", [from]);
 await page.waitForTimeout(400);
-log("widths, finger on lines", await widths());
+log("widths, finger on spin", await widths());
 for (let i = 1; i <= 10; i++) {
   await touch("touchMove", [{ x: from.x + ((to.x - from.x) * i) / 10, y: from.y }]);
   await page.waitForTimeout(40);
@@ -160,7 +163,23 @@ log("pins off collapses", await page.evaluate(() => window.__store.getState().ex
 await shot("6-no-pins", 1500);
 await pins.tap();
 
+// Idle spin: pretend the screen was left alone 40 s ago.
+const lng = () => page.evaluate(() => window.__store.getState().center.lng);
+const leaveAlone = () =>
+  page.evaluate(() => {
+    window.__store.setState({ lastTouchAt: performance.now() - 40_000 });
+  });
+await page.mouse.move(960, 300);
+await leaveAlone();
+const before = await lng();
+await page.waitForTimeout(3000);
+const after = await lng();
+log("spins west", { before, after, west: after < before });
+await shot("7-spinning", 0);
 await page.touchscreen.tap(960, 300);
+const stopped = await lng();
+await page.waitForTimeout(1000);
+log("stops at a touch", (await lng()) === stopped);
 log("a tap on the map closes the dock", !(await isOpen()));
 await layersButton.waitFor();
 log("and the icon is back", await layersButton.isVisible());
@@ -174,6 +193,38 @@ log("another button closes it", {
   creditsOpen: await page.evaluate(() => window.__store.getState().creditsOpen),
 });
 await creditsButton.tap();
+
+await openDock();
+await spin.tap();
+log("locked", await spin.getAttribute("aria-checked"));
+await leaveAlone();
+const locked = await lng();
+await page.waitForTimeout(2000);
+log("doesn't spin when locked", (await lng()) === locked);
+
+// Switching it back on starts it at once, without the wait.
+await spin.tap();
+const unlocked = await lng();
+await page.waitForTimeout(2000);
+log("spins at once when switched on", { unlocked, after: await lng() });
+// The other switches don't stop it.
+await lines.tap();
+await lines.tap();
+const otherSwitch = await lng();
+await page.waitForTimeout(1000);
+log("other switches don't stop it", { otherSwitch, after: await lng() });
+await closeQuietly();
+await layersButton.tap();
+await dock.waitFor();
+const reopened = await lng();
+await page.waitForTimeout(1000);
+log("nor does the layers icon", { reopened, after: await lng() });
+await page.touchscreen.tap(960, 300);
+const touchedAgain = await lng();
+await page.waitForTimeout(2000);
+log("a touch brings the wait back", (await lng()) === touchedAgain);
+await openDock();
+await spin.tap();
 
 await openMap(page, 4000);
 log("closed after a reload", !(await dock.isVisible()));
@@ -198,7 +249,7 @@ await page.waitForTimeout(600);
 log("name in English", await shownName());
 await shot("8-english", 0);
 
-// On the flat map, no stars: it has nothing to act on there.
+// On the flat map, no stars or spin: they have nothing to act on there.
 await page.evaluate(() => window.__store.getState().setView("flat"));
 await waitForSwitch(page);
 await openDock();
@@ -225,8 +276,8 @@ await page.waitForTimeout(32_000);
 log("held finger keeps it open past 30 s", await isOpen());
 await touch("touchEnd", []);
 // By key: the page is in English by now.
-const linesBox = await dock.locator('[data-dock-key="graticule"]').boundingBox();
-await page.mouse.move(linesBox.x + linesBox.width / 2, linesBox.y + linesBox.height / 2);
+const spinBox = await dock.locator('[data-dock-key="idleSpin"]').boundingBox();
+await page.mouse.move(spinBox.x + spinBox.width / 2, spinBox.y + spinBox.height / 2);
 await pretendQuiet();
 await page.waitForTimeout(32_000);
 log("resting mouse keeps it open past 30 s", await isOpen());

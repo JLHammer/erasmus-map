@@ -24,6 +24,10 @@
  * switch, named after the setting.
  *
  * The icons grow with a spring, or straight away with reduced motion.
+ *
+ * Its switches work on their own: a touch on the dock doesn't count as using the
+ * screen (see useTouchTracking), so it doesn't stop the idle spin, and switching the
+ * spin on starts it at once.
  */
 
 import {
@@ -35,12 +39,14 @@ import {
   type PointerEvent,
 } from "react";
 import {
+  EarthLock,
   Flag,
   FlagOff,
   Globe,
   GlobeOff,
   MapPin,
   MapPinXInside,
+  Rotate3d,
   Star,
   StarOff,
   Tag,
@@ -89,8 +95,9 @@ const UNFOLDED = { opacity: 1, scale: 1 };
 
 type Icon = ComponentType<{ "aria-hidden"?: "true" }>;
 
-/** Each switch's icons, for the state it's in: `on` while it's on, `off` (crossed out) while it's off. */
+/** Each switch's icons, for the state it's in: `on` while it's on, `off` (crossed out or locked) while it's off. */
 const ICONS: Record<DockKey, { on: Icon; off: Icon }> = {
+  idleSpin: { on: Rotate3d, off: EarthLock },
   graticule: { on: Globe, off: GlobeOff },
   pins: { on: MapPin, off: MapPinXInside },
   borders: { on: Flag, off: FlagOff },
@@ -207,7 +214,7 @@ export function Dock() {
 
 function DockBar() {
   const { t } = useLanguage();
-  // The switches that work in this view: on the flat map, no stars.
+  // The switches that work in this view: on the flat map, no stars or spin.
   const view = useMapStore((s) => s.view);
   const keys = dockKeys(view);
   const restWidth = dockRestWidth(keys.length);

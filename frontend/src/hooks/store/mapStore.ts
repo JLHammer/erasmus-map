@@ -78,7 +78,10 @@ export interface MapState extends CameraState {
   dockOpen: boolean;
   /** A finger (or mouse button) is down. Background refetches wait until it lifts. */
   isTouching: boolean;
-  /** performance.now() of the last touch start or end, for the idle reset. */
+  /**
+   * performance.now() of the last touch start or end on the screen (the map, a panel
+   * or a button, not the dock: see useTouchTracking), for the idle reset and the idle spin.
+   */
   lastTouchAt: number;
 
   /**
@@ -127,6 +130,11 @@ export interface MapState extends CameraState {
   setCamera: (camera: Partial<CameraState>) => void;
   touchStart: (timeMs?: number) => void;
   touchEnd: (timeMs?: number) => void;
+  /**
+   * Notes a touch somewhere on the screen without marking a finger as down, from the
+   * page-wide listener (useTouchTracking), so a tap on any button counts as use.
+   */
+  noteTouch: (timeMs?: number) => void;
   /**
    * Idle reset: closes the info box, the information, settings and credits panels and the dock, collapses the location, opens
    * the news list and flies back to the default globe view, unfolding from the flat map first
@@ -251,6 +259,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
   setCamera: (camera) => set(camera),
   touchStart: (timeMs = performance.now()) => set({ isTouching: true, lastTouchAt: timeMs }),
   touchEnd: (timeMs = performance.now()) => set({ isTouching: false, lastTouchAt: timeMs }),
+  noteTouch: (timeMs = performance.now()) =>
+    set((s) => (timeMs > s.lastTouchAt ? { lastTouchAt: timeMs } : s)),
   // Centre and altitude stay put: the camera rig flies to returnTo, so nothing snaps.
   resetView: () =>
     set({
