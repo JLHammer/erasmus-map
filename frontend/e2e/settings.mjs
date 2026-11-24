@@ -31,11 +31,9 @@ const panel = page.locator("#settings-panel");
 // Danish or English, so the steps work in either language.
 const gear = page.getByRole("button", { name: /^(indstillinger|settings)$/i });
 // In the dock, not the panel.
-const linesSwitch = page
-  .getByRole("toolbar")
-  .getByRole("switch", {
-    name: /^(vis længde- og breddegrader|show latitude and longitude lines)$/i,
-  });
+const linesSwitch = page.getByRole("toolbar").getByRole("switch", {
+  name: /^(vis længde- og breddegrader|show latitude and longitude lines)$/i,
+});
 const highlightSwitch = panel.getByRole("switch", { name: /^(fremhæv|highlight)/i });
 const advancedRow = panel.getByRole("button", {
   name: /^(avancerede indstillinger|advanced settings)$/i,
