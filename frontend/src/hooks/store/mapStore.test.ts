@@ -230,6 +230,34 @@ describe("settings panel", () => {
   });
 });
 
+describe("dock", () => {
+  it("is closed from the start and toggles", () => {
+    const s = useMapStore.getState();
+    expect(useMapStore.getState().dockOpen).toBe(false);
+    s.toggleDock();
+    expect(useMapStore.getState().dockOpen).toBe(true);
+    s.toggleDock();
+    expect(useMapStore.getState().dockOpen).toBe(false);
+  });
+
+  it("stays open beside the panels and an expanded location", () => {
+    const s = useMapStore.getState();
+    s.setDockOpen(true);
+    s.setSettingsOpen(true);
+    s.setInfoOpen(true);
+    s.setCreditsOpen(true);
+    s.expandLocation("loc-1");
+    expect(useMapStore.getState().dockOpen).toBe(true);
+  });
+
+  it("closes on the idle reset", () => {
+    const s = useMapStore.getState();
+    s.setDockOpen(true);
+    s.resetView();
+    expect(useMapStore.getState().dockOpen).toBe(false);
+  });
+});
+
 describe("credits panel", () => {
   it("is closed from the start and toggles", () => {
     const s = useMapStore.getState();

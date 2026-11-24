@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   defaultSettings,
+  DOCK_KEYS,
+  dockKeys,
   formatSettingValue,
   savedSettings,
   SETTING_KEYS,
@@ -25,23 +27,40 @@ const slider: SliderSetting = {
 };
 
 describe("the settings list", () => {
-  it("puts every setting on one of the panel's pages, in the list's order", () => {
+  it("puts every setting in exactly one place, in the list's order", () => {
     const panelKeys = [...settingGroups("main"), ...settingGroups("advanced")].flatMap(
       (g) => g.keys,
     );
-    expect([...panelKeys].sort()).toEqual([...SETTING_KEYS].sort());
+    expect([...panelKeys, ...DOCK_KEYS].sort()).toEqual([...SETTING_KEYS].sort());
     expect(settingGroups("main").flatMap((g) => g.keys)).toEqual(
       SETTING_KEYS.filter((key) => SETTINGS[key].place === "main"),
     );
   });
 
-  it("keeps the lines' tuning on the Advanced page", () => {
-    expect(settingGroups("main")).toEqual([
-      { group: "graticule", keys: ["graticule", "graticuleSpecial"] },
+  it("keeps the dock's switches out of the panel, and the lines' tuning in it", () => {
+    expect(DOCK_KEYS).toEqual([
+      "graticule",
+      "pins",
+      "borders",
+      "coastlines",
+      "labels",
+      "stars",
     ]);
+    expect(settingGroups("main")).toEqual([{ group: "graticule", keys: ["graticuleSpecial"] }]);
     expect(settingGroups("advanced")).toEqual([
       { group: "graticule", keys: ["graticuleStep", "graticuleOpacity"] },
     ]);
+  });
+
+  it("leaves the stars out of the dock on the flat map", () => {
+    expect(dockKeys("globe")).toEqual(DOCK_KEYS);
+    expect(dockKeys("flat")).toEqual(["graticule", "pins", "borders", "coastlines", "labels"]);
+  });
+
+  it("only puts switches in the dock", () => {
+    for (const key of SETTING_KEYS.filter((k) => SETTINGS[k].place === "dock")) {
+      expect(SETTINGS[key].kind).toBe("switch");
+    }
   });
 
   it("has defaults that fit their own settings", () => {

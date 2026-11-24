@@ -11,3 +11,9 @@ Copy each icon's file by hand; don't use the shadcn CLI. Then adapt it:
 - **Reduced motion:** skip the animation when reduced motion is on (Motion's `useReducedMotion`).
 
 One icon per file, in PascalCase like the rest of `ui/` (e.g. `InfoIcon.tsx`).
+
+## Made here
+
+A few plain icons Lucide doesn't have are made here from Lucide's own paths, in its style:
+
+- [`WavesOffIcon.tsx`](WavesOffIcon.tsx): `waves` with the slash of Lucide's "-off" icons, for the dock's coastlines switch.

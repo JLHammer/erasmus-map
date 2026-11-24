@@ -5,6 +5,8 @@ import { useLanguageSync } from "./hooks/useLanguageSync";
 import { MapScene } from "./scene/MapScene";
 import { CreditsButton } from "./ui/CreditsButton";
 import { CreditsPanel } from "./ui/CreditsPanel";
+import { Dock } from "./ui/Dock";
+import { DockButton } from "./ui/DockButton";
 import { InfoButton } from "./ui/InfoButton";
 import { InfoPanel } from "./ui/InfoPanel";
 import { LanguageToggle } from "./ui/LanguageToggle";
@@ -40,6 +42,8 @@ function App() {
       <SettingsPanel />
       <CreditsButton />
       <CreditsPanel />
+      <Dock />
+      <DockButton />
       {DebugButton && DebugPanel && (
         <Suspense fallback={null}>
           <DebugButton />

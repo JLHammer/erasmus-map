@@ -9,7 +9,7 @@
  */
 
 import type { DebugTool } from "../hooks/store/debugStore";
-import type { SettingGroup, SettingKey } from "../lib/settings";
+import type { DockKey, SettingGroup, SettingKey } from "../lib/settings";
 import { LOCALES, type Language } from "../sanity/languages";
 
 export interface Strings {
@@ -46,6 +46,13 @@ export interface Strings {
   /** A heading for each group and a label for each setting in lib/settings.ts. */
   settingGroups: Record<SettingGroup, string>;
   settingLabels: Record<SettingKey, string>;
+  /**
+   * The dock (ui/Dock.tsx): its label, and for each of its switches what a tap does,
+   * which is also the name shown above the icon: `on` while it's on (a tap turns it
+   * off), `off` while it's off.
+   */
+  dock: string;
+  dockActions: Record<DockKey, { on: string; off: string }>;
   /** The credits panel (ui/CreditsPanel.tsx): its heading, also its button's label. */
   credits: string;
   /** Who made the site, first in the credits panel. */
@@ -126,13 +133,28 @@ const da: Strings = {
   advancedSettings: "Avancerede indstillinger",
   advancedTitle: "Avanceret",
   settingGroups: {
+    map: "Kortet",
     graticule: "Længde- og breddegrader",
   },
   settingLabels: {
-    graticule: "Vis linjerne",
+    graticule: "Vis længde- og breddegrader",
+    pins: "Vis nåle",
+    borders: "Vis grænser",
+    coastlines: "Vis kystlinjer",
+    labels: "Vis navne",
+    stars: "Vis stjerner",
     graticuleStep: "Afstand",
     graticuleOpacity: "Synlighed",
     graticuleSpecial: "Fremhæv ækvator, vendekredse, polarcirkler og nulmeridian",
+  },
+  dock: "Kortets visning",
+  dockActions: {
+    graticule: { on: "Skjul længde- og breddegrader", off: "Vis længde- og breddegrader" },
+    pins: { on: "Skjul nåle", off: "Vis nåle" },
+    borders: { on: "Skjul grænser", off: "Vis grænser" },
+    coastlines: { on: "Skjul kystlinjer", off: "Vis kystlinjer" },
+    labels: { on: "Skjul navne", off: "Vis navne" },
+    stars: { on: "Skjul stjerner", off: "Vis stjerner" },
   },
   credits: "Kreditering",
   developerCredit:
@@ -204,13 +226,28 @@ const en: Strings = {
   advancedSettings: "Advanced settings",
   advancedTitle: "Advanced",
   settingGroups: {
+    map: "The map",
     graticule: "Latitude and longitude",
   },
   settingLabels: {
-    graticule: "Show the lines",
+    graticule: "Show latitude and longitude lines",
+    pins: "Show pins",
+    borders: "Show borders",
+    coastlines: "Show coastlines",
+    labels: "Show names",
+    stars: "Show stars",
     graticuleStep: "Spacing",
     graticuleOpacity: "Visibility",
     graticuleSpecial: "Highlight the equator, tropics, polar circles and prime meridian",
+  },
+  dock: "Map display",
+  dockActions: {
+    graticule: { on: "Hide latitude and longitude", off: "Show latitude and longitude" },
+    pins: { on: "Hide pins", off: "Show pins" },
+    borders: { on: "Hide borders", off: "Show borders" },
+    coastlines: { on: "Hide coastlines", off: "Show coastlines" },
+    labels: { on: "Hide names", off: "Show names" },
+    stars: { on: "Hide stars", off: "Show stars" },
   },
   credits: "Credits",
   developerCredit:

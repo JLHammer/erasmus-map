@@ -1,11 +1,12 @@
 /*
- * settings.ts: everything the settings panel can switch on and off or tune.
+ * settings.ts: everything the settings panel and the dock can switch on and off or tune.
  *
  * Each setting is one entry in SETTINGS: what kind of control it gets (a switch, a
  * slider or a choice of a few values), its group, where it's shown, its limits and
  * its default. The panel (ui/SettingsPanel.tsx) draws itself from this list and the
  * store (hooks/store/settingsStore.ts) takes its types and defaults from it, so a new
- * setting is one entry here.
+ * setting is one entry here. The dock (ui/Dock.tsx) shows the switches placed in it,
+ * each with its own pair of icons.
  *
  * The defaults are what every screen starts with. Once a value tuned in the panel
  * looks right, copy it in here.
@@ -13,19 +14,22 @@
  * The labels are in i18n/strings.ts, in Danish and English like the rest of the
  * interface. TypeScript requires one for every setting and group in both languages.
  */
+import type { MapView } from "../types/map";
 
 /** The headings the settings are grouped under, in the panel. */
-export type SettingGroup = "graticule";
+export type SettingGroup = "map" | "graticule";
 
 /**
  * Where a setting is shown:
  * - "main": the settings panel's main page, for the plain on/off switches.
  * - "advanced": the panel's Advanced page, for the finer tuning most visitors won't need.
+ * - "dock": the dock along the bottom edge (ui/Dock.tsx), for the switches people
+ *   reach for most. Only switches go there.
  */
-export type SettingPlace = "main" | "advanced";
+export type SettingPlace = "main" | "advanced" | "dock";
 
 /** The settings panel's two pages. */
-export type PanelPage = SettingPlace;
+export type PanelPage = Exclude<SettingPlace, "dock">;
 
 interface SettingBase {
   /** Settings with the same group are shown together under its heading. */
@@ -38,6 +42,11 @@ interface SettingBase {
   saved: boolean;
   /** Where it's shown, see SettingPlace. */
   place: SettingPlace;
+  /**
+   * Only shown on the globe: on the flat map it has nothing to act on (the stars fade
+   * out there).
+   */
+  globeOnly?: boolean;
 }
 
 /** How a number is shown: "20 %" for 0.2 as a percentage, "15°" in degrees. */
@@ -73,8 +82,46 @@ export const SETTINGS = {
     kind: "switch",
     group: "graticule",
     saved: true,
-    place: "main",
+    place: "dock",
     default: false,
+  },
+  pins: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "dock",
+    default: true,
+  },
+  borders: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "dock",
+    default: true,
+  },
+  coastlines: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "dock",
+    default: true,
+  },
+  /** Country and city names. */
+  labels: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "dock",
+    default: true,
+  },
+  /** The night sky behind the globe. */
+  stars: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "dock",
+    globeOnly: true,
+    default: true,
   },
   graticuleStep: {
     kind: "choice",
@@ -131,6 +178,23 @@ type ValueOf<D extends SettingDef> = D extends SwitchSetting ? boolean : number;
 export type Settings = { [K in SettingKey]: ValueOf<(typeof SETTINGS)[K]> };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
+
+/** The switches shown in the dock. */
+export type DockKey = {
+  [K in KeyOfKind<"switch">]: (typeof SETTINGS)[K]["place"] extends "dock" ? K : never;
+}[KeyOfKind<"switch">];
+
+/** The switches in the dock, in the order of the list. */
+export const DOCK_KEYS = SETTING_KEYS.filter(
+  (key): key is DockKey => SETTINGS[key].place === "dock" && SETTINGS[key].kind === "switch",
+);
+
+/** The dock's switches that work in a view: on the flat map, not the globe-only ones. */
+export function dockKeys(view: MapView): readonly DockKey[] {
+  return view === "globe"
+    ? DOCK_KEYS
+    : DOCK_KEYS.filter((key) => !("globeOnly" in SETTINGS[key] && SETTINGS[key].globeOnly));
+}
 
 /** Every setting at its default. A fresh object each time. */
 export function defaultSettings(): Settings {

@@ -1,5 +1,6 @@
 // The settings panel (ui/SettingsPanel.tsx) and the latitude and longitude lines
-// (scene/Graticule.tsx): the panel opened from its gear, the lines switched on, the
+// (scene/Graticule.tsx): the panel opened from its gear, the lines switched on (in the
+// dock, ui/Dock.tsx, which keeps its switches out of the panel), the
 // Advanced page with another step and back, on the flat map, a reload that keeps the
 // lines and opens on the main page, "Reset to defaults", and taking turns with the
 // information panel and the info box. Debug mode is no longer in it (see debug.mjs). It starts in Danish and switches to
@@ -29,7 +30,12 @@ async function shot(name, settleMs = 800) {
 const panel = page.locator("#settings-panel");
 // Danish or English, so the steps work in either language.
 const gear = page.getByRole("button", { name: /^(indstillinger|settings)$/i });
-const linesSwitch = panel.getByRole("switch", { name: /^(vis linjerne|show the lines)$/i });
+// In the dock, not the panel.
+const linesSwitch = page
+  .getByRole("toolbar")
+  .getByRole("switch", {
+    name: /^(vis længde- og breddegrader|show latitude and longitude lines)$/i,
+  });
 const highlightSwitch = panel.getByRole("switch", { name: /^(fremhæv|highlight)/i });
 const advancedRow = panel.getByRole("button", {
   name: /^(avancerede indstillinger|advanced settings)$/i,
@@ -50,6 +56,10 @@ await shot("2-lines-on", 1500);
 log("spacing only on Advanced", !(await panel.getByRole("button", { name: "30°" }).count()));
 await advancedRow.click();
 log("advanced heading", await heading());
+log(
+  "no lines switch in the panel",
+  !(await panel.getByRole("switch", { name: /længde|latitude/i }).count()),
+);
 await panel.getByRole("button", { name: "30°" }).click();
 await shot("3-advanced-every-30", 1500);
 

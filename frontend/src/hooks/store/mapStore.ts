@@ -3,7 +3,7 @@
  *
  * Holds two kinds of state, and they are read in different ways:
  *
- * - UI state (view, expanded location, selected activity, info, news, settings and credits panels, touching): changes on user
+ * - UI state (view, expanded location, selected activity, info, news, settings and credits panels, dock, touching): changes on user
  *   actions. Read it with the hook, e.g. useMapStore((s) => s.view), so the UI
  *   re-renders.
  * - Camera state (centre, altitude, morph progress, flick velocity, return spot):
@@ -70,6 +70,12 @@ export interface MapState extends CameraState {
    * so opening one closes the other, and the idle reset closes it.
    */
   creditsOpen: boolean;
+  /**
+   * The dock (ui/Dock.tsx) is open in place of its layers icon. It shares no space
+   * with the panels, but a touch anywhere outside it closes it (see Dock), as does the
+   * idle reset, and it closes on its own when left alone.
+   */
+  dockOpen: boolean;
   /** A finger (or mouse button) is down. Background refetches wait until it lifts. */
   isTouching: boolean;
   /** performance.now() of the last touch start or end, for the idle reset. */
@@ -115,12 +121,14 @@ export interface MapState extends CameraState {
   /** Opens or closes the credits panel. Opening it collapses the expanded location and closes the news panel. */
   setCreditsOpen: (open: boolean) => void;
   toggleCredits: () => void;
+  setDockOpen: (open: boolean) => void;
+  toggleDock: () => void;
   /** Camera writes from the controls and the camera rig. Called every frame, so keep it cheap. */
   setCamera: (camera: Partial<CameraState>) => void;
   touchStart: (timeMs?: number) => void;
   touchEnd: (timeMs?: number) => void;
   /**
-   * Idle reset: closes the info box, the information, settings and credits panels, collapses the location, opens
+   * Idle reset: closes the info box, the information, settings and credits panels and the dock, collapses the location, opens
    * the news list and flies back to the default globe view, unfolding from the flat map first
    * if needed.
    */
@@ -154,6 +162,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
   newsItemId: null,
   settingsOpen: false,
   creditsOpen: false,
+  dockOpen: false,
   isTouching: false,
   lastTouchAt: 0,
   ...initialCamera(),
@@ -237,6 +246,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
         : { creditsOpen },
     ),
   toggleCredits: () => get().setCreditsOpen(!get().creditsOpen),
+  setDockOpen: (dockOpen) => set({ dockOpen }),
+  toggleDock: () => get().setDockOpen(!get().dockOpen),
   setCamera: (camera) => set(camera),
   touchStart: (timeMs = performance.now()) => set({ isTouching: true, lastTouchAt: timeMs }),
   touchEnd: (timeMs = performance.now()) => set({ isTouching: false, lastTouchAt: timeMs }),
@@ -255,5 +266,6 @@ export const useMapStore = create<MapState>()((set, get) => ({
       newsItemId: null,
       settingsOpen: false,
       creditsOpen: false,
+      dockOpen: false,
     }),
 }));

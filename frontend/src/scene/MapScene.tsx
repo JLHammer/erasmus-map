@@ -1,7 +1,9 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Canvas } from "@react-three/fiber";
 
 import { useMapLocations } from "../hooks/queries/useActivities";
+import { useMapStore } from "../hooks/store/mapStore";
+import { useSettingsStore } from "../hooks/store/settingsStore";
 import { CAMERA_FOV } from "../lib/zoom";
 import { theme } from "../styles/theme";
 import { ActivityChips } from "../ui/ActivityChips";
@@ -41,6 +43,17 @@ const DebugScene = __DEBUG_TOOLS__
 export function MapScene() {
   // Fetched out here and passed in, so the data doesn't depend on the Canvas's own React tree.
   const { data: locations = NO_LOCATIONS } = useMapLocations();
+  // The dock's switches (lib/settings.ts).
+  const showPins = useSettingsStore((s) => s.pins);
+  const showLabels = useSettingsStore((s) => s.labels);
+  const showBorders = useSettingsStore((s) => s.borders);
+  const showCoastlines = useSettingsStore((s) => s.coastlines);
+  // With the pins hidden, the city names (which belong to the pins), the chips and
+  // the info box go too, and an expanded location collapses.
+  const pinned = showPins ? locations : NO_LOCATIONS;
+  useEffect(() => {
+    if (!showPins) useMapStore.getState().expandLocation(null);
+  }, [showPins]);
 
   return (
     <SceneErrorBoundary>
@@ -69,17 +82,24 @@ export function MapScene() {
             color={theme.colors.coastline}
             opacity={0.5}
             lineWidth={1}
+            visible={showCoastlines}
           />
-          <GeoLines url={BORDERS_URL} color={theme.colors.border} opacity={0.6} lineWidth={1} />
-          <Labels locations={locations} />
-          <Pins locations={locations} />
+          <GeoLines
+            url={BORDERS_URL}
+            color={theme.colors.border}
+            opacity={0.6}
+            lineWidth={1}
+            visible={showBorders}
+          />
+          {showLabels && <Labels locations={pinned} />}
+          <Pins locations={pinned} />
         </Suspense>
         {/* A tap that hits no pin collapses the expanded location (instead of onPointerMissed). */}
         <BackgroundTap />
         <CameraRig />
         {/* HTML overlays for the expanded location (see HtmlOverlay). */}
-        <ActivityChips locations={locations} />
-        <InfoBox locations={locations} />
+        <ActivityChips locations={pinned} />
+        <InfoBox locations={pinned} />
         <TouchControls />
         <ReloadOnContextLoss />
         {/* Debug tools, e.g. the specs probe and where the globe is cut open (see scene/debug/). */}

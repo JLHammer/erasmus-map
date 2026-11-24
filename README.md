@@ -105,6 +105,8 @@ Both folders use identical versions of these.
 | `@tanstack/react-query`          | Fetching and caching Sanity data, with periodic refetching                                        |
 | `@tanstack/react-query-devtools` | Inspecting the query cache during development (left out of production builds)                     |
 | `supercluster`                   | Grouping location pins that are close together into clusters, based on zoom level                 |
+| `lucide-react`                   | Icons for the round buttons, panels and dock (info, news, settings, close, back, map switches)    |
+| `motion`                         | Springs for the dock's magnifying icons, and animation for the animated icons in `src/ui/icons/`  |
 | `vitest`                         | Unit tests (e.g. `lib/*.test.ts`, `hooks/store/*.test.ts`)                                        |
 
 ### Studio (`studio/`)

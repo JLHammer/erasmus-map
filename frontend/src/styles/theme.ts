@@ -27,6 +27,11 @@ export const theme = {
     /** See-through surface for buttons and panels over the map. */
     glass: "#FFFFFF1A",
     glassBorder: "#FFFFFF40",
+    /**
+     * Glass over the background, as one solid colour: for something that must look like
+     * glass but hide what's behind it (a dock tile standing up past the dock's edge).
+     */
+    glassSolid: "#242935",
     /** Background for panels with a lot of text (the info box): darker than glass, so it reads over a bright map. */
     panel: "#0C111EE6",
     /** Drop shadow under panels, lifting them off the map. */

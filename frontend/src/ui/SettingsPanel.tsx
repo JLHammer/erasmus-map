@@ -3,9 +3,11 @@
  * the gear in the bottom-right corner. It fills the right-hand side, from below the
  * 2D/3D slider and the info button down to the gear, as the news fills the left.
  *
- * It has two pages, drawn from the SETTINGS list:
+ * It has two pages, drawn from the SETTINGS list (the switches placed in the dock,
+ * ui/Dock.tsx, aren't in it):
  * - The main page: the plain on/off settings, a row to the Advanced page, and
- *   "Reset to defaults", which puts every setting back, the advanced ones too.
+ *   "Reset to defaults", which puts every setting back, the advanced ones and the
+ *   dock's too.
  * - Advanced: the finer tuning (settings with `advanced: true`), with a back button
  *   in the top-left corner like a news item's.
  * Each setting gets the control for its kind (a switch, a slider, or a row of

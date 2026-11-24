@@ -97,6 +97,8 @@ Visual layers on top of the globe / map:
 - **Stars:** a starry background behind the globe
 - **Map style:** the look of the map, e.g. satellite, night lights or simple
 
+The pins, borders, coastlines, labels, stars and latitude/longitude lines each have an on/off switch in the **dock**. It's folded into a plain layers icon in the middle of the bottom edge, so the screen stays calm: a tap opens the dock in the icon's place, and a touch anywhere outside it folds it back (as do Escape, the idle reset and 30 seconds left alone, though never while a finger is held on it or a mouse rests over it). The dock is a row of icons that magnifies the icon under the finger like the macOS Dock, with its neighbours a little smaller. Each icon shows the current state, like the iPhone's Control Center: a solid dark tile with the plain icon when on, a see-through tile with the dimmed, crossed-out icon when off. The name above the magnified icon says what a tap does. On the flat map the stars switch is left out, as there is nothing for it to act on. Which switches belong in the dock and which in the settings panel is still to be decided.
+
 ### CMS & backend
 
 - The content model is based on the suggested drawSQL data structure
