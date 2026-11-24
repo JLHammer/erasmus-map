@@ -15,14 +15,15 @@
  */
 
 /** The headings the settings are grouped under, in the panel. */
-export type SettingGroup = "graticule" | "developer";
+export type SettingGroup = "graticule";
 
 interface SettingBase {
   /** Settings with the same group are shown together under its heading. */
   group: SettingGroup;
   /**
-   * Kept in localStorage over a reload. False for settings a reload must clear, such
-   * as debug mode, so the public screen can't get stuck in it.
+   * Kept in localStorage over a reload. False for a setting a reload must clear, so
+   * the public screen can't get stuck in it. (Debug mode was one; it's now the bug
+   * button's, see hooks/store/debugStore.ts.)
    */
   saved: boolean;
 }
@@ -85,12 +86,6 @@ export const SETTINGS = {
     group: "graticule",
     saved: true,
     default: true,
-  },
-  debug: {
-    kind: "switch",
-    group: "developer",
-    saved: false,
-    default: false,
   },
 } as const satisfies Record<string, SettingDef>;
 

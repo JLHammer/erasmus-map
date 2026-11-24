@@ -1,15 +1,13 @@
-import { Suspense } from "react";
+import { lazy, Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 
 import { useMapLocations } from "../hooks/queries/useActivities";
-import { useSettingsStore } from "../hooks/store/settingsStore";
 import { CAMERA_FOV } from "../lib/zoom";
 import { theme } from "../styles/theme";
 import { ActivityChips } from "../ui/ActivityChips";
 import { InfoBox } from "../ui/InfoBox";
 import { BackgroundTap } from "./BackgroundTap";
 import { CameraRig } from "./CameraRig";
-import { DebugOverlays } from "./debug/DebugOverlays";
 import { Atmosphere } from "./effects/Atmosphere";
 import { Stars } from "./effects/Stars";
 import { GeoLines } from "./GeoLines";
@@ -32,10 +30,17 @@ const BORDERS_URL = "/geo/borders.json";
 GeoLines.preload(COASTLINES_URL);
 GeoLines.preload(BORDERS_URL);
 
+/**
+ * The debug tools in the scene (scene/debug/), loaded only in builds that have them
+ * (__DEBUG_TOOLS__ in vite.config.ts).
+ */
+const DebugScene = __DEBUG_TOOLS__
+  ? lazy(() => import("./debug/DebugScene").then((m) => ({ default: m.DebugScene })))
+  : null;
+
 export function MapScene() {
   // Fetched out here and passed in, so the data doesn't depend on the Canvas's own React tree.
   const { data: locations = NO_LOCATIONS } = useMapLocations();
-  const debug = useSettingsStore((s) => s.debug);
 
   return (
     <SceneErrorBoundary>
@@ -77,8 +82,12 @@ export function MapScene() {
         <InfoBox locations={locations} />
         <TouchControls />
         <ReloadOnContextLoss />
-        {/* Debug overlays, e.g. where the globe is cut open (see scene/debug/). Debug mode only. */}
-        {debug && <DebugOverlays />}
+        {/* Debug tools, e.g. the specs probe and where the globe is cut open (see scene/debug/). */}
+        {DebugScene && (
+          <Suspense fallback={null}>
+            <DebugScene />
+          </Suspense>
+        )}
       </Canvas>
     </SceneErrorBoundary>
   );

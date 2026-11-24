@@ -6,8 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:profile": "tsc -b && vite build --mode profile --outDir dist-profile",
     "lint": "oxlint",
     "preview": "vite preview",
+    "preview:profile": "vite preview --outDir dist-profile --host",
     "test": "vitest",
     "e2e:smoke": "node e2e/smoke.mjs",
     "e2e:pins": "node e2e/pins.mjs",
@@ -18,7 +20,8 @@
     "e2e:daynight": "node e2e/daynight.mjs",
     "e2e:labels": "node e2e/labels.mjs",
     "e2e:news": "node e2e/news.mjs",
-    "e2e:settings": "node e2e/settings.mjs"
+    "e2e:settings": "node e2e/settings.mjs",
+    "e2e:debug": "node e2e/debug.mjs"
   },
   "dependencies": {
     "@portabletext/react": "^8.0.1",

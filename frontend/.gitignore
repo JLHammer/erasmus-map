@@ -9,6 +9,7 @@ lerna-debug.log*
 
 node_modules
 dist
+dist-profile
 dist-ssr
 *.local
 # Screenshots from the browser scripts in e2e/

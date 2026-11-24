@@ -22,8 +22,8 @@
  * The image's edge is fixed to the texture, so it only ever turns with the globe.
  * Everything is drawn through the globe; the parts on its far side are faded.
  *
- * Mounted by DebugOverlays, only while debug mode is on. Its colours are
- * theme.colors.debug in styles/theme.ts.
+ * Mounted by DebugScene, only while debug mode and its switch in the debug panel
+ * are on. Its colours are theme.colors.debug in styles/theme.ts.
  */
 
 import { useRef, type ComponentRef } from "react";

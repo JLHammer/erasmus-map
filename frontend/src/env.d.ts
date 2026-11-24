@@ -6,3 +6,6 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+/** Whether this build has the debug tools. Set in vite.config.ts. */
+declare const __DEBUG_TOOLS__: boolean;

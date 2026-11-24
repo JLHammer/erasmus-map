@@ -8,6 +8,7 @@
  * Add a string to `Strings` first: TypeScript then requires it in both languages.
  */
 
+import type { DebugTool } from "../hooks/store/debugStore";
 import type { SettingGroup, SettingKey } from "../lib/settings";
 import { LOCALES, type Language } from "../sanity/languages";
 
@@ -43,6 +44,42 @@ export interface Strings {
   /** A heading for each group and a label for each setting in lib/settings.ts. */
   settingGroups: Record<SettingGroup, string>;
   settingLabels: Record<SettingKey, string>;
+  /**
+   * The debug tools (ui/DebugButton.tsx, ui/DebugPanel.tsx), only in builds that
+   * have them (__DEBUG_TOOLS__ in vite.config.ts).
+   */
+  debug: DebugStrings;
+}
+
+export interface DebugStrings {
+  /** The bug button's label, and the debug panel's heading. */
+  mode: string;
+  /** A label for each switch in the debug panel. */
+  tools: Record<DebugTool, string>;
+  /** The specs readout's group headings and row labels. */
+  performance: string;
+  rendering: string;
+  device: string;
+  fps: string;
+  frameTime: string;
+  /** "16,7 ms (værst 18,2)". */
+  frameTimeValue: (average: string, worst: string) => string;
+  slowFrames: string;
+  cpuTime: string;
+  gpuTime: string;
+  drawCalls: string;
+  triangles: string;
+  linesAndPoints: string;
+  heldOnGpu: string;
+  jsMemory: string;
+  canvas: string;
+  screen: string;
+  graphicsCard: string;
+  maxTextureSize: string;
+  coresAndMemory: string;
+  uptime: string;
+  /** Something the browser doesn't measure or tell, e.g. GPU time without the timer. */
+  notAvailable: string;
 }
 
 /** "1 uge" / "3 uger": the number and the noun in the right form for the language. */
@@ -73,14 +110,37 @@ const da: Strings = {
   resetSettings: "Nulstil til standard",
   settingGroups: {
     graticule: "Længde- og breddegrader",
-    developer: "Udvikler",
   },
   settingLabels: {
     graticule: "Vis linjerne",
     graticuleStep: "Afstand",
     graticuleOpacity: "Synlighed",
     graticuleSpecial: "Fremhæv ækvator, vendekredse, polarcirkler og nulmeridian",
-    debug: "Debugtilstand",
+  },
+  debug: {
+    mode: "Debugtilstand",
+    tools: { specs: "Specs", antimeridian: "Antimeridian" },
+    performance: "Ydelse",
+    rendering: "Tegning",
+    device: "Enhed",
+    fps: "Billeder pr. sekund",
+    frameTime: "Tid pr. billede",
+    frameTimeValue: (average, worst) => `${average} ms (værst ${worst})`,
+    slowFrames: "Langsomme billeder (under 30 pr. sek.)",
+    cpuTime: "CPU pr. billede",
+    gpuTime: "GPU pr. billede",
+    drawCalls: "Draw calls",
+    triangles: "Trekanter",
+    linesAndPoints: "Linjer / punkter",
+    heldOnGpu: "Geometrier / teksturer / shadere",
+    jsMemory: "JS-hukommelse",
+    canvas: "Canvas",
+    screen: "Skærm",
+    graphicsCard: "Grafikkort",
+    maxTextureSize: "Største tekstur",
+    coresAndMemory: "CPU-kerner / RAM",
+    uptime: "Åben i",
+    notAvailable: "findes ikke",
   },
 };
 
@@ -106,14 +166,37 @@ const en: Strings = {
   resetSettings: "Reset to defaults",
   settingGroups: {
     graticule: "Latitude and longitude",
-    developer: "Developer",
   },
   settingLabels: {
     graticule: "Show the lines",
     graticuleStep: "Spacing",
     graticuleOpacity: "Visibility",
     graticuleSpecial: "Highlight the equator, tropics, polar circles and prime meridian",
-    debug: "Debug mode",
+  },
+  debug: {
+    mode: "Debug mode",
+    tools: { specs: "Specs", antimeridian: "Antimeridian" },
+    performance: "Performance",
+    rendering: "Rendering",
+    device: "Device",
+    fps: "Frames per second",
+    frameTime: "Frame time",
+    frameTimeValue: (average, worst) => `${average} ms (worst ${worst})`,
+    slowFrames: "Slow frames (under 30 per sec.)",
+    cpuTime: "CPU per frame",
+    gpuTime: "GPU per frame",
+    drawCalls: "Draw calls",
+    triangles: "Triangles",
+    linesAndPoints: "Lines / points",
+    heldOnGpu: "Geometries / textures / shaders",
+    jsMemory: "JS memory",
+    canvas: "Canvas",
+    screen: "Screen",
+    graphicsCard: "Graphics card",
+    maxTextureSize: "Largest texture",
+    coresAndMemory: "CPU cores / RAM",
+    uptime: "Open for",
+    notAvailable: "n/a",
   },
 };
 

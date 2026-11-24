@@ -22,21 +22,15 @@ beforeEach(() => saved.clear());
 
 describe("settings store", () => {
   it("starts at the defaults", async () => {
-    expect((await load()).getState()).toMatchObject({ graticule: false, debug: false });
+    expect((await load()).getState()).toMatchObject({ graticule: false });
   });
 
-  it("keeps the saved settings over a reload, but not debug mode", async () => {
+  it("keeps the saved settings over a reload", async () => {
     const store = await load();
     store.getState().setSetting("graticule", true);
     store.getState().setSetting("graticuleStep", 30);
-    store.getState().setSetting("debug", true);
-    expect(savedState()).not.toHaveProperty("debug");
 
-    expect((await load()).getState()).toMatchObject({
-      graticule: true,
-      graticuleStep: 30,
-      debug: false,
-    });
+    expect((await load()).getState()).toMatchObject({ graticule: true, graticuleStep: 30 });
   });
 
   it("ignores a broken save", async () => {
@@ -55,9 +49,8 @@ describe("settings store", () => {
   it("resets everything to the defaults", async () => {
     const store = await load();
     store.getState().setSetting("graticule", true);
-    store.getState().setSetting("debug", true);
     store.getState().resetSettings();
-    expect(store.getState()).toMatchObject({ graticule: false, debug: false });
+    expect(store.getState()).toMatchObject({ graticule: false });
     expect(savedState().graticule).toBe(false);
   });
 });

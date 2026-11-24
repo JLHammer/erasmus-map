@@ -29,11 +29,6 @@ describe("the settings list", () => {
       expect(validValue(SETTINGS[key], defaults[key]), key).toBe(SETTINGS[key].default);
     }
   });
-
-  it("starts with debug mode off, and never saves it", () => {
-    expect(SETTINGS.debug.default).toBe(false);
-    expect(SETTINGS.debug.saved).toBe(false);
-  });
 });
 
 describe("snapToSlider", () => {
@@ -79,9 +74,8 @@ describe("validValue", () => {
 });
 
 describe("saving and loading", () => {
-  it("saves only the settings marked to be saved", () => {
-    const saved = settingsToSave({ ...defaultSettings(), debug: true, graticule: true });
-    expect(saved).not.toHaveProperty("debug");
+  it("saves the settings marked to be saved", () => {
+    const saved = settingsToSave({ ...defaultSettings(), graticule: true });
     expect(saved.graticule).toBe(true);
   });
 

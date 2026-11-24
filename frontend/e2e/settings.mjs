@@ -1,7 +1,7 @@
 // The settings panel (ui/SettingsPanel.tsx) and the latitude and longitude lines
 // (scene/Graticule.tsx): the panel opened from its gear, the lines switched on, at
-// another step, on the flat map, debug mode on, a reload that keeps the lines but
-// not debug mode, and "Reset to defaults". It starts in Danish and switches to
+// another step, on the flat map, a reload that keeps the lines, and "Reset to
+// defaults". Debug mode is no longer in it (see debug.mjs). It starts in Danish and switches to
 // English half way, so both languages are seen. Saves a screenshot of each.
 import { collectErrors, launch, log, openMap, outDir, waitForSwitch } from "./common.mjs";
 
@@ -30,7 +30,6 @@ const panel = page.locator("#settings-panel");
 const gear = page.getByRole("button", { name: /^(indstillinger|settings)$/i });
 const linesSwitch = panel.getByRole("switch", { name: /^(vis linjerne|show the lines)$/i });
 const highlightSwitch = panel.getByRole("switch", { name: /^(fremhæv|highlight)/i });
-const debugSwitch = panel.getByRole("switch", { name: /^(debugtilstand|debug mode)$/i });
 const saved = () =>
   page.evaluate(() => JSON.parse(localStorage.getItem("erasmus-map-settings") ?? "null")?.state);
 
@@ -58,16 +57,13 @@ await page.evaluate(() => window.__store.getState().setView("flat"));
 await waitForSwitch(page);
 await shot("4-flat-every-10", 1500);
 
-await debugSwitch.click();
-await shot("5-debug-on", 1500);
-
 await page.evaluate(() => window.__store.getState().resetView());
 log("closed by the idle reset", !(await panel.isVisible()));
 
 await openMap(page, 4000);
 await gear.click();
 log("lines still on after a reload", await linesSwitch.getAttribute("aria-checked"));
-log("debug mode off after a reload", await debugSwitch.getAttribute("aria-checked"));
+log("no debug switch", !(await panel.getByRole("switch", { name: /debug/i }).count()));
 await shot("6-after-reload", 1500);
 
 await panel.getByRole("button", { name: /^(nulstil til standard|reset to defaults)$/i }).click();

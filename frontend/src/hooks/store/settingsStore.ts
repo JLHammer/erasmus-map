@@ -5,11 +5,11 @@
  * Its own store, like languageStore: persist saves on every change, and the map
  * store changes every frame. The settings marked `saved` are kept in localStorage,
  * so a tuned screen stays tuned over a reload (the scene reloads the page if the
- * graphics card drops it, see ReloadOnContextLoss). The others, such as debug mode,
- * start from their defaults on every load. The idle reset doesn't touch settings:
+ * graphics card drops it, see ReloadOnContextLoss). Any others start from their
+ * defaults on every load. The idle reset doesn't touch settings:
  * it resets the view, not the setup.
  *
- * Read one setting with the hook, e.g. useSettingsStore((s) => s.debug), or inside
+ * Read one setting with the hook, e.g. useSettingsStore((s) => s.graticule), or inside
  * useFrame with useSettingsStore.getState().
  */
 

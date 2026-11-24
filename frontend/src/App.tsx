@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+
 import { useBackgroundRefresh } from "./hooks/queries/useBackgroundRefresh";
 import { useLanguageSync } from "./hooks/useLanguageSync";
 import { MapScene } from "./scene/MapScene";
@@ -9,6 +11,15 @@ import { NewsPanel } from "./ui/NewsPanel";
 import { SettingsButton } from "./ui/SettingsButton";
 import { SettingsPanel } from "./ui/SettingsPanel";
 import { ViewToggle } from "./ui/ViewToggle";
+
+// The bug button and the debug panel, loaded only in builds that have them
+// (__DEBUG_TOOLS__ in vite.config.ts).
+const DebugButton = __DEBUG_TOOLS__
+  ? lazy(() => import("./ui/DebugButton").then((m) => ({ default: m.DebugButton })))
+  : null;
+const DebugPanel = __DEBUG_TOOLS__
+  ? lazy(() => import("./ui/DebugPanel").then((m) => ({ default: m.DebugPanel })))
+  : null;
 
 function App() {
   useBackgroundRefresh();
@@ -25,6 +36,12 @@ function App() {
       <ViewToggle />
       <SettingsButton />
       <SettingsPanel />
+      {DebugButton && DebugPanel && (
+        <Suspense fallback={null}>
+          <DebugButton />
+          <DebugPanel />
+        </Suspense>
+      )}
     </>
   );
 }
