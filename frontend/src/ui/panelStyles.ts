@@ -33,7 +33,7 @@ export const SLIDER_KNOB_INSET_PX = 4;
 /** The DA/EN slider sits just right of the news button (or in the corner when there's no news). */
 export const LANGUAGE_TOGGLE_LEFT_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
 
-/** A round icon button that lights up and presses in under the finger. The caller sets its background. */
+/** A round icon button that lights up and presses in under the finger, and stays lit while its panel is open. The caller sets its background. */
 export const roundButton = css`
   display: grid;
   place-items: center;
@@ -45,6 +45,17 @@ export const roundButton = css`
     background-color 0.15s ease-out,
     color 0.15s ease-out,
     transform 0.1s ease-out;
+
+  /*
+   * A button whose panel is open stays lit, so you can see which window is active.
+   * Every panel button marks this (aria-expanded, or aria-pressed for debug mode);
+   * the attribute selector also outranks the background the caller sets.
+   */
+  &[aria-expanded="true"],
+  &[aria-pressed="true"] {
+    background-color: ${({ theme }) => theme.colors.text};
+    color: ${({ theme }) => theme.colors.background};
+  }
 
   /* Only on devices that really hover (a mouse), or a touch would leave it stuck lit. */
   @media (hover: hover) {
