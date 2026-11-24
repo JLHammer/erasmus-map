@@ -2,9 +2,9 @@
  * settings.ts: everything the settings panel can switch on and off or tune.
  *
  * Each setting is one entry in SETTINGS: what kind of control it gets (a switch, a
- * slider or a choice of a few values), its group, its limits and its default. The
- * panel (ui/SettingsPanel.tsx) draws itself from this list and the store
- * (hooks/store/settingsStore.ts) takes its types and defaults from it, so a new
+ * slider or a choice of a few values), its group, where it's shown, its limits and
+ * its default. The panel (ui/SettingsPanel.tsx) draws itself from this list and the
+ * store (hooks/store/settingsStore.ts) takes its types and defaults from it, so a new
  * setting is one entry here.
  *
  * The defaults are what every screen starts with. Once a value tuned in the panel
@@ -17,6 +17,16 @@
 /** The headings the settings are grouped under, in the panel. */
 export type SettingGroup = "graticule";
 
+/**
+ * Where a setting is shown:
+ * - "main": the settings panel's main page, for the plain on/off switches.
+ * - "advanced": the panel's Advanced page, for the finer tuning most visitors won't need.
+ */
+export type SettingPlace = "main" | "advanced";
+
+/** The settings panel's two pages. */
+export type PanelPage = SettingPlace;
+
 interface SettingBase {
   /** Settings with the same group are shown together under its heading. */
   group: SettingGroup;
@@ -26,6 +36,8 @@ interface SettingBase {
    * button's, see hooks/store/debugStore.ts.)
    */
   saved: boolean;
+  /** Where it's shown, see SettingPlace. */
+  place: SettingPlace;
 }
 
 /** How a number is shown: "20 %" for 0.2 as a percentage, "15°" in degrees. */
@@ -61,12 +73,14 @@ export const SETTINGS = {
     kind: "switch",
     group: "graticule",
     saved: true,
+    place: "main",
     default: false,
   },
   graticuleStep: {
     kind: "choice",
     group: "graticule",
     saved: true,
+    place: "advanced",
     options: [10, 15, 30],
     default: 15,
     unit: "degrees",
@@ -75,6 +89,7 @@ export const SETTINGS = {
     kind: "slider",
     group: "graticule",
     saved: true,
+    place: "advanced",
     min: 0.05,
     max: 0.6,
     step: 0.05,
@@ -85,6 +100,7 @@ export const SETTINGS = {
     kind: "switch",
     group: "graticule",
     saved: true,
+    place: "main",
     default: true,
   },
 } as const satisfies Record<string, SettingDef>;
@@ -95,6 +111,19 @@ export type SettingKey = keyof typeof SETTINGS;
 export type KeyOfKind<Kind extends SettingDef["kind"]> = {
   [K in SettingKey]: (typeof SETTINGS)[K]["kind"] extends Kind ? K : never;
 }[SettingKey];
+
+/** The settings on one of the panel's pages, in the order of the list, split into their groups. */
+export function settingGroups(page: PanelPage) {
+  return SETTING_KEYS.filter((key) => SETTINGS[key].place === page).reduce<
+    { group: SettingGroup; keys: SettingKey[] }[]
+  >((groups, key) => {
+    const group = SETTINGS[key].group;
+    const last = groups.at(-1);
+    if (last?.group === group) last.keys.push(key);
+    else groups.push({ group, keys: [key] });
+    return groups;
+  }, []);
+}
 
 /** A setting's value: true/false for a switch, a number for a slider or a choice. */
 type ValueOf<D extends SettingDef> = D extends SwitchSetting ? boolean : number;

@@ -5,6 +5,7 @@ import {
   formatSettingValue,
   savedSettings,
   SETTING_KEYS,
+  settingGroups,
   SETTINGS,
   settingsToSave,
   snapToSlider,
@@ -16,6 +17,7 @@ const slider: SliderSetting = {
   kind: "slider",
   group: "graticule",
   saved: true,
+  place: "advanced",
   min: 0.05,
   max: 0.6,
   step: 0.05,
@@ -23,6 +25,25 @@ const slider: SliderSetting = {
 };
 
 describe("the settings list", () => {
+  it("puts every setting on one of the panel's pages, in the list's order", () => {
+    const panelKeys = [...settingGroups("main"), ...settingGroups("advanced")].flatMap(
+      (g) => g.keys,
+    );
+    expect([...panelKeys].sort()).toEqual([...SETTING_KEYS].sort());
+    expect(settingGroups("main").flatMap((g) => g.keys)).toEqual(
+      SETTING_KEYS.filter((key) => SETTINGS[key].place === "main"),
+    );
+  });
+
+  it("keeps the lines' tuning on the Advanced page", () => {
+    expect(settingGroups("main")).toEqual([
+      { group: "graticule", keys: ["graticule", "graticuleSpecial"] },
+    ]);
+    expect(settingGroups("advanced")).toEqual([
+      { group: "graticule", keys: ["graticuleStep", "graticuleOpacity"] },
+    ]);
+  });
+
   it("has defaults that fit their own settings", () => {
     const defaults = defaultSettings();
     for (const key of SETTING_KEYS) {

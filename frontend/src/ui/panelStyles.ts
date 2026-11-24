@@ -18,11 +18,14 @@ export const ROUND_BUTTON_SIZE_PX = 44;
 /** Space between buttons that sit side by side along the screen's top edge. */
 export const BUTTON_GAP_PX = 12;
 
-/** The top of a panel docked below the buttons along the screen's top edge (the news and information panels). */
+/** The top of a panel docked below the buttons along the screen's top edge (the news, information and settings panels). */
 export const DOCKED_PANEL_TOP_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
 
-/** The bottom of the settings panel, docked just above its button in the bottom-right corner. */
-export const SETTINGS_PANEL_BOTTOM_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
+/**
+ * The bottom of a panel docked just above the buttons in the bottom corners: the
+ * settings column that fills the right-hand side.
+ */
+export const DOCKED_PANEL_BOTTOM_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
 
 /** The two-sided sliders (Slider.tsx: DA/EN and 2D/3D): one side's width, and the space round the knob. */
 export const SLIDER_OPTION_WIDTH_PX = 44;

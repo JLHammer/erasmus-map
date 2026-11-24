@@ -58,8 +58,9 @@ export interface MapState extends CameraState {
   newsItemId: string | null;
   /**
    * The settings panel is open. It leaves the map as it is, so the effect of a
-   * setting can be watched, and the idle reset closes it. It and the information
-   * panel share the right-hand side, so opening one closes the other.
+   * setting can be watched, and the idle reset closes it. It shares the right-hand
+   * side with the information panel and the info box, so opening one closes the
+   * others. An expanded location stays expanded: its chips are on the left.
    */
   settingsOpen: boolean;
   /** A finger (or mouse button) is down. Background refetches wait until it lifts. */
@@ -91,7 +92,7 @@ export interface MapState extends CameraState {
    * splits. Reuses the view switch's returnTo flight, like expandLocation's flyTo.
    */
   flyTo: (spot: CameraSpot) => void;
-  /** Opens the info box for an activity. null closes it and leaves the location expanded. */
+  /** Opens the info box for an activity, closing the settings panel. null closes it and leaves the location expanded. */
   selectActivity: (id: string | null) => void;
   /** Opens or closes the information panel. Opening it collapses the expanded location and closes the settings panel. */
   setInfoOpen: (open: boolean) => void;
@@ -101,6 +102,7 @@ export interface MapState extends CameraState {
   toggleNews: () => void;
   /** Opens a news item in the news panel. null goes back to the list. */
   openNewsItem: (id: string | null) => void;
+  /** Opens or closes the settings panel. Opening it closes the information panel and the info box. */
   setSettingsOpen: (open: boolean) => void;
   toggleSettings: () => void;
   /** Camera writes from the controls and the camera rig. Called every frame, so keep it cheap. */
@@ -181,7 +183,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
         returnTo: { center: { ...spot.center }, altitude: spot.altitude },
       }),
     })),
-  selectActivity: (selectedActivityId) => set({ selectedActivityId }),
+  selectActivity: (selectedActivityId) =>
+    set(selectedActivityId ? { selectedActivityId, settingsOpen: false } : { selectedActivityId }),
   setInfoOpen: (infoOpen) =>
     set(
       infoOpen
@@ -198,7 +201,9 @@ export const useMapStore = create<MapState>()((set, get) => ({
   toggleNews: () => get().setNewsOpen(!get().newsOpen),
   openNewsItem: (newsItemId) => set({ newsItemId }),
   setSettingsOpen: (settingsOpen) =>
-    set(settingsOpen ? { settingsOpen, infoOpen: false } : { settingsOpen }),
+    set(
+      settingsOpen ? { settingsOpen, infoOpen: false, selectedActivityId: null } : { settingsOpen },
+    ),
   toggleSettings: () => get().setSettingsOpen(!get().settingsOpen),
   setCamera: (camera) => set(camera),
   touchStart: (timeMs = performance.now()) => set({ isTouching: true, lastTouchAt: timeMs }),

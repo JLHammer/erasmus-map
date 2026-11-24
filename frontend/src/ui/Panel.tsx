@@ -1,13 +1,13 @@
 /*
- * Panel: the pieces the info box, the information panel and the news panel share,
- * so they look the same: the frame, its close button, the scrolling part, a photo
+ * Panel: the pieces the info box and the information, news and settings panels
+ * share, so they look the same: the frame, its close and back buttons, the scrolling part, a photo
  * with its credit, a row of photos to swipe through, the text area and the styles
  * for rich text.
  *
  * Sizes and the round button style are in panelStyles.ts.
  */
 
-import { X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import styled from "styled-components";
 
 import { useLanguage } from "../hooks/useLanguage";
@@ -43,6 +43,25 @@ const CloseButtonStyled = styled.button`
   top: 12px;
   /* Far enough in to stay clear of the Scroller's scrollbar along the right edge. */
   right: 24px;
+  z-index: 1;
+  background-color: ${({ theme }) => theme.colors.panel};
+`;
+
+/** Back to the panel's previous page (a news item to the list), mirroring the close button in the top-left corner. */
+export function BackButton({ onClick }: { onClick: () => void }) {
+  const { t } = useLanguage();
+  return (
+    <BackButtonStyled type="button" aria-label={t.back} onClick={onClick}>
+      <ChevronLeft size={22} strokeWidth={2.5} absoluteStrokeWidth aria-hidden="true" />
+    </BackButtonStyled>
+  );
+}
+
+const BackButtonStyled = styled.button`
+  ${roundButton}
+  position: absolute;
+  top: 12px;
+  left: 24px;
   z-index: 1;
   background-color: ${({ theme }) => theme.colors.panel};
 `;

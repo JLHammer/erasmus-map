@@ -198,6 +198,30 @@ describe("settings panel", () => {
     expect(useMapStore.getState()).toMatchObject({ settingsOpen: false, infoOpen: true });
   });
 
+  it("takes turns with the info box, which also sits on the right", () => {
+    const s = useMapStore.getState();
+    s.expandLocation("loc-1");
+    s.selectActivity("activity-1");
+    s.setSettingsOpen(true);
+    expect(useMapStore.getState()).toMatchObject({
+      settingsOpen: true,
+      selectedActivityId: null,
+      expandedLocationIds: ["loc-1"],
+    });
+    s.selectActivity("activity-2");
+    expect(useMapStore.getState()).toMatchObject({
+      settingsOpen: false,
+      selectedActivityId: "activity-2",
+    });
+  });
+
+  it("stays open when the info box closes", () => {
+    const s = useMapStore.getState();
+    s.setSettingsOpen(true);
+    s.selectActivity(null);
+    expect(useMapStore.getState().settingsOpen).toBe(true);
+  });
+
   it("closes on the idle reset", () => {
     const s = useMapStore.getState();
     s.setSettingsOpen(true);

@@ -15,7 +15,6 @@
 
 import { useId, type PointerEvent } from "react";
 import { PortableText } from "@portabletext/react";
-import { ArrowLeft } from "lucide-react";
 import styled from "styled-components";
 
 import { useNews } from "../hooks/queries/useNews";
@@ -26,8 +25,17 @@ import { SCREEN_MARGIN_PX } from "../lib/placement";
 import { plainText } from "../lib/richText";
 import type { NewsItem } from "../sanity/groq/news";
 import { imageUrl } from "../sanity/image";
-import { CloseButton, Content, Panel, Photos, RichText, Scroller, Title } from "./Panel";
-import { DOCKED_PANEL_TOP_PX, roundButton } from "./panelStyles";
+import {
+  BackButton,
+  CloseButton,
+  Content,
+  Panel,
+  Photos,
+  RichText,
+  Scroller,
+  Title,
+} from "./Panel";
+import { DOCKED_PANEL_TOP_PX } from "./panelStyles";
 
 /** For the news button's aria-controls. */
 export const NEWS_PANEL_ID = "news-panel";
@@ -123,9 +131,7 @@ function NewsArticle({ item }: { item: NewsItem }) {
 
   return (
     <>
-      <BackButton type="button" aria-label={t.back} onClick={backToList}>
-        <ArrowLeft size={20} strokeWidth={2.5} absoluteStrokeWidth aria-hidden="true" />
-      </BackButton>
+      <BackButton onClick={backToList} />
       <Scroller>
         <article aria-labelledby={titleId}>
           {images.length > 0 && <Photos images={images} />}
@@ -152,16 +158,6 @@ const Box = styled(Panel)`
   top: ${DOCKED_PANEL_TOP_PX}px;
   left: ${SCREEN_MARGIN_PX}px;
   max-height: calc(100dvh - ${DOCKED_PANEL_TOP_PX + SCREEN_MARGIN_PX}px);
-`;
-
-/** Mirrors the close button, in the top-left corner. */
-const BackButton = styled.button`
-  ${roundButton}
-  position: absolute;
-  top: 12px;
-  left: 24px;
-  z-index: 1;
-  background-color: ${({ theme }) => theme.colors.panel};
 `;
 
 const ArticleContent = styled(Content)<{ $belowButtons: boolean }>`

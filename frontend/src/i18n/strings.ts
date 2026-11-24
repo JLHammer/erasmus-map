@@ -29,7 +29,7 @@ export interface Strings {
   close: string;
   /** The news button's label and the news panel's heading. */
   news: string;
-  /** Back from a news item to the list. */
+  /** Back from a news item to the list, and from the Advanced settings to the main page. */
   back: string;
   byAuthor: (author: string) => string;
   photoCredit: (author: string) => string;
@@ -41,6 +41,9 @@ export interface Strings {
   /** The settings panel (ui/SettingsPanel.tsx): its heading, also the gear button's label. */
   settings: string;
   resetSettings: string;
+  /** The row on the settings panel's main page that opens the Advanced page, and that page's heading. */
+  advancedSettings: string;
+  advancedTitle: string;
   /** A heading for each group and a label for each setting in lib/settings.ts. */
   settingGroups: Record<SettingGroup, string>;
   settingLabels: Record<SettingKey, string>;
@@ -108,6 +111,8 @@ const da: Strings = {
   places: counted("da", "sted", "steder"),
   settings: "Indstillinger",
   resetSettings: "Nulstil til standard",
+  advancedSettings: "Avancerede indstillinger",
+  advancedTitle: "Avanceret",
   settingGroups: {
     graticule: "Længde- og breddegrader",
   },
@@ -164,6 +169,8 @@ const en: Strings = {
   places: counted("en", "place", "places"),
   settings: "Settings",
   resetSettings: "Reset to defaults",
+  advancedSettings: "Advanced settings",
+  advancedTitle: "Advanced",
   settingGroups: {
     graticule: "Latitude and longitude",
   },
