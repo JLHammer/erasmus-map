@@ -119,6 +119,8 @@ Both folders use identical versions of these.
 
 ## Credits
 
+The app shows these credits too, in the credits panel behind the © button in the bottom-left corner. Its text is `developerCredit` and `creditItems` in [`frontend/src/i18n/strings.ts`](frontend/src/i18n/strings.ts): keep it in step with this table.
+
 | Asset                             | File                                                | Source                                                                                           | Licence                                                   |
 | --------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
 | Earth day map (8K, 8192 × 4096)   | `frontend/public/textures/earth_day.jpg`            | [Solar System Scope – Textures](https://www.solarsystemscope.com/textures/) (based on NASA data) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

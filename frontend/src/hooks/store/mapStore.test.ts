@@ -230,6 +230,59 @@ describe("settings panel", () => {
   });
 });
 
+describe("credits panel", () => {
+  it("is closed from the start and toggles", () => {
+    const s = useMapStore.getState();
+    expect(useMapStore.getState().creditsOpen).toBe(false);
+    s.toggleCredits();
+    expect(useMapStore.getState().creditsOpen).toBe(true);
+    s.toggleCredits();
+    expect(useMapStore.getState().creditsOpen).toBe(false);
+  });
+
+  it("collapses the map when it opens, and closes when a location expands", () => {
+    const s = useMapStore.getState();
+    s.expandLocation("location-1");
+    s.selectActivity("activity-1");
+    s.setCreditsOpen(true);
+    expect(useMapStore.getState()).toMatchObject({
+      creditsOpen: true,
+      expandedLocationIds: [],
+      selectedActivityId: null,
+    });
+    s.expandLocation("location-2");
+    expect(useMapStore.getState().creditsOpen).toBe(false);
+  });
+
+  it("takes turns with the news panel, as they share the left-hand side", () => {
+    const s = useMapStore.getState();
+    s.openNewsItem("news-1");
+    s.setCreditsOpen(true);
+    expect(useMapStore.getState()).toMatchObject({
+      creditsOpen: true,
+      newsOpen: false,
+      newsItemId: null,
+    });
+    s.setNewsOpen(true);
+    expect(useMapStore.getState()).toMatchObject({ creditsOpen: false, newsOpen: true });
+  });
+
+  it("stays open beside the information and settings panels", () => {
+    const s = useMapStore.getState();
+    s.setCreditsOpen(true);
+    s.setInfoOpen(true);
+    s.setSettingsOpen(true);
+    expect(useMapStore.getState().creditsOpen).toBe(true);
+  });
+
+  it("closes on the idle reset, and the news comes back", () => {
+    const s = useMapStore.getState();
+    s.setCreditsOpen(true);
+    s.resetView();
+    expect(useMapStore.getState()).toMatchObject({ creditsOpen: false, newsOpen: true });
+  });
+});
+
 describe("news panel", () => {
   it("is open from the start, at the list", () => {
     expect(useMapStore.getState()).toMatchObject({ newsOpen: true, newsItemId: null });

@@ -23,7 +23,7 @@ export const DOCKED_PANEL_TOP_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUT
 
 /**
  * The bottom of a panel docked just above the buttons in the bottom corners: the
- * settings column that fills the right-hand side.
+ * credits panel, and the news and settings columns that fill each side.
  */
 export const DOCKED_PANEL_BOTTOM_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
 

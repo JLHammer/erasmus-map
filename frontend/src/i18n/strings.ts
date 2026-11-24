@@ -1,7 +1,7 @@
 /*
  * strings.ts: the interface's own text, in Danish and English.
  *
- * Only text that belongs to the interface lives here: buttons, labels, the credit.
+ * Only text that belongs to the interface lives here: buttons, labels, the credits.
  * Content (activities, places, the information text) is translated in Sanity, and
  * dates and country names come from the browser's Intl in the language's locale.
  *
@@ -25,7 +25,6 @@ export interface Strings {
   otherLanguage: { language: Language; short: string; label: string };
   info: string;
   infoTitle: string;
-  credit: string;
   close: string;
   /** The news button's label and the news panel's heading. */
   news: string;
@@ -47,6 +46,15 @@ export interface Strings {
   /** A heading for each group and a label for each setting in lib/settings.ts. */
   settingGroups: Record<SettingGroup, string>;
   settingLabels: Record<SettingKey, string>;
+  /** The credits panel (ui/CreditsPanel.tsx): its heading, also its button's label. */
+  credits: string;
+  /** Who made the site, first in the credits panel. */
+  developerCredit: string;
+  /**
+   * What the map is built from, and where it comes from. Keep it in step with the
+   * Credits table in the root README. Photos are credited on each photo instead.
+   */
+  creditItems: readonly CreditItem[];
   /**
    * The debug tools (ui/DebugButton.tsx, ui/DebugPanel.tsx), only in builds that
    * have them (__DEBUG_TOOLS__ in vite.config.ts).
@@ -85,6 +93,12 @@ export interface DebugStrings {
   notAvailable: string;
 }
 
+/** One line in the credits panel: what it is, then its source and licence. */
+export interface CreditItem {
+  title: string;
+  text: string;
+}
+
 /** "1 uge" / "3 uger": the number and the noun in the right form for the language. */
 function counted(language: Language, one: string, other: string) {
   const rules = new Intl.PluralRules(LOCALES[language]);
@@ -98,8 +112,6 @@ const da: Strings = {
   otherLanguage: { language: "en", short: "EN", label: "Switch to English" },
   info: "Information",
   infoTitle: "Globaliseringskontoret og Erasmus+",
-  credit:
-    "Udviklet af Jens Tordenskjold Hammer, elev på webudvikleruddannelsen på Techcollege i Aalborg",
   close: "Luk",
   news: "Nyheder",
   back: "Tilbage",
@@ -122,6 +134,28 @@ const da: Strings = {
     graticuleOpacity: "Synlighed",
     graticuleSpecial: "Fremhæv ækvator, vendekredse, polarcirkler og nulmeridian",
   },
+  credits: "Kreditering",
+  developerCredit:
+    "Udviklet af Jens Tordenskjold Hammer, elev på webudvikleruddannelsen på Techcollege i Aalborg",
+  creditItems: [
+    {
+      title: "Jordens overflade",
+      text: "Dag- og natkort fra Solar System Scope, baseret på data fra NASA. Licens: CC BY 4.0.",
+    },
+    {
+      title: "Kystlinjer, grænser og placering af landenavne",
+      text: "Natural Earth. Fri af ophavsret (public domain).",
+    },
+    {
+      title: "Stjerner",
+      text: "Yale Bright Star Catalogue, 5. udgave. Fri af ophavsret (public domain).",
+    },
+    { title: "Ikoner", text: "Lucide. Licens: ISC." },
+    {
+      title: "Software",
+      text: "Bygget med open source-software, bl.a. React, Three.js, React Three Fiber og Sanity.",
+    },
+  ],
   debug: {
     mode: "Debugtilstand",
     tools: { specs: "Specs", antimeridian: "Antimeridian" },
@@ -156,8 +190,6 @@ const en: Strings = {
   otherLanguage: { language: "da", short: "DA", label: "Skift til dansk" },
   info: "Information",
   infoTitle: "The Globalisation Office and Erasmus+",
-  credit:
-    "Developed by Jens Tordenskjold Hammer, a student on the web developer programme at Techcollege in Aalborg",
   close: "Close",
   news: "News",
   back: "Back",
@@ -180,6 +212,28 @@ const en: Strings = {
     graticuleOpacity: "Visibility",
     graticuleSpecial: "Highlight the equator, tropics, polar circles and prime meridian",
   },
+  credits: "Credits",
+  developerCredit:
+    "Developed by Jens Tordenskjold Hammer, a student on the web developer programme at Techcollege in Aalborg",
+  creditItems: [
+    {
+      title: "The Earth's surface",
+      text: "Day and night maps from Solar System Scope, based on NASA data. Licence: CC BY 4.0.",
+    },
+    {
+      title: "Coastlines, borders and country label positions",
+      text: "Natural Earth. Public domain.",
+    },
+    {
+      title: "Stars",
+      text: "Yale Bright Star Catalogue, 5th edition. Public domain.",
+    },
+    { title: "Icons", text: "Lucide. Licence: ISC." },
+    {
+      title: "Software",
+      text: "Built with open-source software, including React, Three.js, React Three Fiber and Sanity.",
+    },
+  ],
   debug: {
     mode: "Debug mode",
     tools: { specs: "Specs", antimeridian: "Antimeridian" },

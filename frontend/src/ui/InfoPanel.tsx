@@ -2,9 +2,9 @@
  * InfoPanel: the information about the Globalisation Office and Erasmus+, opened
  * from the info button in the top-right corner and docked just below it.
  *
- * It shows the `information` document from Sanity (its photo and text) and, last,
- * the credit for who made the site. When the Office has switched the text off, or
- * it hasn't loaded, only the credit shows, so it can always be reached.
+ * It shows the `information` document from Sanity: its photo and text. When the
+ * Office has switched the text off, or it hasn't loaded, only the title shows. The
+ * credit for who made the site is in the credits panel (CreditsPanel).
  *
  * Unlike the info box it is plain DOM next to the Canvas, not an HtmlOverlay: it
  * doesn't belong to a place on the map. So taps on it never reach the map, but
@@ -89,7 +89,6 @@ export function InfoPanel() {
               <PortableText value={information.content} />
             </RichText>
           )}
-          <Credit>{t.credit}</Credit>
         </Content>
       </Scroller>
     </Box>
@@ -101,13 +100,4 @@ const Box = styled(Panel)`
   top: ${DOCKED_PANEL_TOP_PX}px;
   right: ${SCREEN_MARGIN_PX}px;
   max-height: calc(100dvh - ${DOCKED_PANEL_TOP_PX + SCREEN_MARGIN_PX}px);
-`;
-
-/** Set apart from the Office's text above it, as it isn't part of it. */
-const Credit = styled.p`
-  margin-top: 8px;
-  padding-top: 12px;
-  border-top: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  color: ${({ theme }) => theme.colors.textMuted};
-  font-size: 13px;
 `;

@@ -1,6 +1,6 @@
 /*
- * NewsPanel: the news list, docked on the left below the news button and the DA/EN
- * slider. It's open from the start, so passers-by see the news without touching
+ * NewsPanel: the news list, filling the left-hand side from below the news button
+ * and the DA/EN slider down to the credits button. It's open from the start, so passers-by see the news without touching
  * anything, and the idle reset opens it again (see newsOpen in mapStore.ts).
  *
  * The list shows the news that's on right now, newest first: a thumbnail of the
@@ -35,7 +35,7 @@ import {
   Scroller,
   Title,
 } from "./Panel";
-import { DOCKED_PANEL_TOP_PX } from "./panelStyles";
+import { DOCKED_PANEL_BOTTOM_PX, DOCKED_PANEL_TOP_PX } from "./panelStyles";
 
 /** For the news button's aria-controls. */
 export const NEWS_PANEL_ID = "news-panel";
@@ -155,9 +155,10 @@ function NewsArticle({ item }: { item: NewsItem }) {
 
 const Box = styled(Panel)`
   position: fixed;
+  /* The whole left-hand side, between the buttons along the top and the credits button. */
   top: ${DOCKED_PANEL_TOP_PX}px;
+  bottom: ${DOCKED_PANEL_BOTTOM_PX}px;
   left: ${SCREEN_MARGIN_PX}px;
-  max-height: calc(100dvh - ${DOCKED_PANEL_TOP_PX + SCREEN_MARGIN_PX}px);
 `;
 
 const ArticleContent = styled(Content)<{ $belowButtons: boolean }>`
