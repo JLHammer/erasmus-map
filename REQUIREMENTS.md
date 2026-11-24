@@ -105,6 +105,23 @@ The pins, borders, coastlines, labels, stars and latitude/longitude lines each h
 
 ---
 
+## Extra ideas
+
+Techniques from the [Three.js Journey lessons](https://threejs-journey.com/lessons) and the [geospatial Three.js article](https://www.intelligentgraphicandcode.com/development/threejs-interfaces/geospatial) that fit this project. They're not required, and each one gets a short plan before it's built.
+
+- **Loading screen** (lesson 47, Intro and loading progress): a short themed loading screen that fades into the map once the textures and lines have loaded (about 10 MB), so the stars and globe don't pop in one by one. It shows after every reload, including the nightly one
+- **Performance check** (lesson 46, Performance tips, and the geospatial article): measure draw calls, GPU time and memory on the real touchscreen (the specs readout in debug mode, with the profile build: see [`frontend/README.md`](frontend/README.md)) and fix what's slow. Each pin is its own mesh today, so one fix is drawing all pins in one call with an `InstancedMesh`, hiding a pin by scaling it to zero instead of rebuilding the mesh. That's only worth it if the number of locations grows a lot
+- **Arc direction** (geospatial article): the exchange arcs under Map layers show which way the exchange goes, with a dash pattern or small dots moving from Techcollege out to the partner. They stand still when the screen asks for reduced motion
+- **Slow spin when idle** (geospatial article, built): 30 seconds after the last touch on the screen, the globe turns slowly west to east at a steady speed (one turn every two minutes) to draw people in, and stops dead at the next touch. Switching it on in the dock starts it at once. The dock's switches work on their own: touching them doesn't count as a touch, so they don't stop the spin. It starts from wherever the visitor left the globe, keeps that latitude, and stays where it got to when it stops. It waits on the flat map, while a location is expanded and while anything flies or glides, and it stands still with reduced motion. The dock's earth-lock switch turns it off. Once the idle reset is wired up, the spin should start after it, so the globe turns from Aalborg
+- **Ocean glint and clouds** (lesson 38, Earth, and the three.js [TSL Earth example](https://threejs.org/examples/webgpu_tsl_earth.html) built on it): one extra texture holds both a water mask and the cloud cover, in separate colour channels. The example's version is Solar System Scope data like our day and night maps, so it goes in the README credits the same way. Being a third map texture, it's also the point to switch all map textures to compressed KTX2, to keep GPU memory down on the always-on screen
+  - **Ocean glint:** the sun reflects off the oceans on the day side of the globe, at the real sun's position. It fades out as the globe unfolds, like the atmosphere
+  - **Clouds:** a guide for the cloud layer under Map layers. The example paints the clouds onto the map instead of a separate shell above it, which is cheaper and keeps working on the flat map. The clouds are one fixed picture, not live weather, and they cover countries, so they get an on/off switch in the dock or the settings panel
+- **Tuning sliders** (lesson 57, Debug): live sliders for the atmosphere, night and twilight values (e.g. with Leva), in debug mode only, to tune the look without editing code
+- **Read more** (needs a talk with the Globalisation Office first): a "Read more" link at the bottom of the info box, with lucide's `ExternalLink` icon, to the activity's own page on techcollege.dk. Activities without their own page, like the invented demo ones, would point to the International page ([DA](https://techcollege.dk/international/) / [EN](https://en.techcollege.dk/international/)), which has the Erasmus+ section. It needs a link field on activities, which isn't in the drawSQL diagram. On the touchscreen a plain link leads away from the map with no way back, so we lean towards a QR code that people scan with their phone. Which one is right depends on the Office: should the screen hold the full information about each activity, or only a short version that points to techcollege.dk for the rest?
+- **Glow on lights** (lessons 45 and 63, Post-processing): a slight bloom on the city lights and pins, only if the performance check shows the screen has power to spare, and without changing the theme colours
+
+---
+
 ## Decisions
 
 Settled questions about content and behaviour.
