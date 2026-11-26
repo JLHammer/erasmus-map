@@ -87,6 +87,16 @@ export function wheelAltitude(altitude: number, deltaY: number) {
   return altitude * Math.exp(deltaY * WHEEL_SPEED);
 }
 
+const TRACKPAD_PINCH_SPEED = 0.01;
+/** Far above a pinch's usual steps, but caps the big one from ctrl + a mouse-wheel notch. */
+const MAX_TRACKPAD_PINCH_STEP = 25;
+
+/** Trackpad-pinch zoom, for development on a laptop. The steps are far smaller than a wheel's. */
+export function trackpadPinchAltitude(altitude: number, deltaY: number) {
+  const step = MathUtils.clamp(deltaY, -MAX_TRACKPAD_PINCH_STEP, MAX_TRACKPAD_PINCH_STEP);
+  return altitude * Math.exp(step * TRACKPAD_PINCH_SPEED);
+}
+
 /**
  * Converts altitude to a web-map zoom level (0 = whole world, ~16 = street level) for supercluster.
  * Uses the viewport height in CSS pixels. Returns a fraction, which supercluster floors.

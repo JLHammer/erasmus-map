@@ -19,7 +19,7 @@ import { useMapStore } from "../hooks/store/mapStore";
 import { panCenter, releaseVelocity, STILL, TAP_SLOP_PX } from "../lib/controls";
 import { easedMorph } from "../lib/morph";
 import { isSwitching } from "../lib/viewSwitch";
-import { pinchAltitude, wheelAltitude } from "../lib/zoom";
+import { pinchAltitude, trackpadPinchAltitude, wheelAltitude } from "../lib/zoom";
 
 export function TouchControls() {
   const target = useThree((s) => s.gl.domElement);
@@ -67,16 +67,21 @@ export function TouchControls() {
       },
 
       onWheel: ({ delta: [, dy], event }) => {
-        if (event.ctrlKey) return; // a trackpad pinch, which onPinch already handles
+        // The browser sends a trackpad pinch as wheel events with ctrlKey set.
+        const trackpadPinch = event.ctrlKey;
+        if (trackpadPinch) event.preventDefault(); // or the browser zooms the page
         const s = useMapStore.getState();
         if (isSwitching(s)) return;
-        s.setCamera({ altitude: wheelAltitude(s.altitude, dy) });
+        const zoom = trackpadPinch ? trackpadPinchAltitude : wheelAltitude;
+        s.setCamera({ altitude: zoom(s.altitude, dy) });
       },
     },
     {
       target,
       eventOptions: { passive: false },
       drag: { filterTaps: true, tapsThreshold: TAP_SLOP_PX },
+      // onWheel takes trackpad pinches: they have no finger spread for onPinch to use.
+      pinch: { pinchOnWheel: false },
     },
   );
 

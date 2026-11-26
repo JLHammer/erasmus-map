@@ -6,6 +6,7 @@ import {
   flatMaxAltitude,
   GLOBE_ALTITUDE,
   pinchAltitude,
+  trackpadPinchAltitude,
   unitsPerPixel,
   visibleHalfHeight,
   zoomFromAltitude,
@@ -66,5 +67,19 @@ describe("pinchAltitude", () => {
   });
   it("ignores a zero spread", () => {
     expect(pinchAltitude(2, 0, 200)).toBe(2);
+  });
+});
+
+describe("trackpadPinchAltitude", () => {
+  it("zooms in when the fingers spread and out when they close", () => {
+    expect(trackpadPinchAltitude(2, -5)).toBeLessThan(2);
+    expect(trackpadPinchAltitude(2, 5)).toBeGreaterThan(2);
+  });
+  it("returns to the same altitude after equal steps in and out", () => {
+    expect(trackpadPinchAltitude(trackpadPinchAltitude(2, -5), 5)).toBeCloseTo(2);
+  });
+  it("caps the jump from ctrl + a mouse-wheel notch", () => {
+    expect(trackpadPinchAltitude(2, -120)).toBe(trackpadPinchAltitude(2, -25));
+    expect(trackpadPinchAltitude(2, 120)).toBe(trackpadPinchAltitude(2, 25));
   });
 });
