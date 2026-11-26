@@ -1,8 +1,8 @@
 /*
- * Atmosphere: the blue glow around the globe's edge, lit by the real sun (blue on
- * the day side, orange at dusk, faint at night). 3D only: it fades out as soon as
- * the globe starts unfolding. The haze on the globe's own edge is in the globe's
- * shader; both take their look from lib/atmosphere.ts.
+ * Atmosphere: the glow around the globe's edge, lit by the sun (blue on
+ * the day side, orange at dusk, faint at night). 3D only.
+ * The haze on the globe's own edge is in the globe's shader;
+ * both take their look from lib/atmosphere.ts.
  */
 
 import { useMemo, useRef } from "react";
@@ -28,6 +28,10 @@ export function Atmosphere() {
     [],
   );
 
+  /*
+   * Update the sun's direction and the fade on every frame.
+   * The sun moves, and the fade changes as the globe unfolds into a flat map.
+   */
   useFrame(() => {
     const mat = materialRef.current;
     const mesh = meshRef.current;

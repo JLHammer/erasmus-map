@@ -1,20 +1,6 @@
 /*
  * ActivityChips: the activities of the expanded location, as a stack of chips
  * beside its pin.
- *
- * Only when there are several activities: with one, InfoBox opens it straight away.
- * Tapping a chip opens that activity's info box and highlights the chip. Closing
- * the info box leaves the chips open, and a tap on the map outside them collapses
- * the location (BackgroundTap).
- *
- * A cluster that can't be split (its places almost on top of each other) expands
- * all its locations at once: one stack, with the activities grouped under each
- * place's name, beside the middle of the places.
- *
- * It is an R3F component: an HtmlOverlay (drei's <Html>) inside the Canvas. Every
- * frame it projects the pin onto the screen and puts the stack beside it (see
- * besidePoint), so the chips follow the pin while the camera flies it to the
- * centre, while the user turns the globe and while the map unfolds.
  */
 
 import styled, { css } from "styled-components";

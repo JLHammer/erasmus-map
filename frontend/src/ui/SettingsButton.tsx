@@ -1,8 +1,6 @@
 /*
  * SettingsButton: the round gear in the bottom-right corner. It opens and closes the
- * settings panel (SettingsPanel), which opens just above it.
- *
- * It looks like the info and news buttons.
+ * settings panel, which opens just above it.
  */
 
 import { Settings } from "lucide-react";

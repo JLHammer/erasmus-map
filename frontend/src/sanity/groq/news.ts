@@ -7,10 +7,9 @@ import type { NewsQueryResult } from "../sanity.types";
 
 export type NewsItem = NewsQueryResult[number];
 
-// Only the news shown right now: switched on, started, and not yet stopped (no stop
-// date means it shows until it's switched off). isActive != false also lets through
-// news created before the switch existed. Images are only returned once their upload
-// has finished (defined(asset)).
+/**
+ * Query for fetching all active news items.
+ */
 export const newsQuery = defineQuery(`
   *[_type == "news" && isActive != false && startDate <= $now
     && (!defined(stopDate) || stopDate > $now)]

@@ -3,9 +3,7 @@
  */
 
 /**
- * The date as "YYYY-MM-DD" in the screen's own time zone, like Sanity's date fields.
- * Local, not UTC: in Denmark an activity's last day would otherwise end at 01:00 or
- * 02:00 that night instead of at midnight.
+ * "YYYY-MM-DD" format (matching Sanity's date fields) based on the screen's own time zone.
  */
 export function localDate(date = new Date()) {
   const y = date.getFullYear();

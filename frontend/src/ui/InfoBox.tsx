@@ -4,13 +4,6 @@
  * It is an R3F component: an HtmlOverlay (drei's <Html>) inside the Canvas, which
  * docks it on the right, lined up with the info button (see placement.ts), and
  * fades it out as the activity's pin turns towards the horizon.
- *
- * Which activity it shows: the selected one (picked from the chips), or, when what's
- * expanded holds only one activity, that one straight away, as there's nothing to
- * choose between. (Several locations are expanded at once for a cluster that can't
- * be split, so the activity is looked up across all of them.) The close button goes back to the chips, or
- * collapses a location with one activity. A tap on the map outside the box closes
- * it too (BackgroundTap).
  */
 
 import { useId, useMemo } from "react";

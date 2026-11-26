@@ -1,10 +1,7 @@
 /*
  * NewsButton: the round news icon in the top-left corner, just left of the DA/EN
- * slider. It opens and
- * closes the news panel (NewsPanel), which opens just below it. The panel is open
- * from the start, so the button is mostly for opening it again after it's closed.
- *
- * It looks like the info button. It's left out when there's no news to show.
+ * slider. It opens and closes the news panel (NewsPanel), which opens just below it.
+ * The panel is open from the start, so the button is mostly for opening it again after it's closed.
  */
 
 import { Newspaper } from "lucide-react";

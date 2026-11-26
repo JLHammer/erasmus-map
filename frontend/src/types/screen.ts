@@ -4,6 +4,7 @@ export interface ScreenPoint {
   y: number;
 }
 
+/** Dimensions of the screen. */
 export interface ScreenSize {
   width: number;
   height: number;

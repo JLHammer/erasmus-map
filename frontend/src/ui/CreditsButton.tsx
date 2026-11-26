@@ -1,8 +1,6 @@
 /*
  * CreditsButton: the round © in the bottom-left corner. It opens and closes the
  * credits panel (CreditsPanel), which opens just above it.
- *
- * It looks like the info, news and settings buttons.
  */
 
 import { Copyright } from "lucide-react";

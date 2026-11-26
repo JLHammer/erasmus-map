@@ -1,16 +1,7 @@
 /*
  * NewsPanel: the news list, filling the left-hand side from below the news button
- * and the DA/EN slider down to the credits button. It's open from the start, so passers-by see the news without touching
- * anything, and the idle reset opens it again (see newsOpen in mapStore.ts).
- *
- * The list shows the news that's on right now, newest first: a thumbnail of the
- * first photo, the date, the title and the start of the text. Tapping an item opens
- * it in the same panel, with its photos, author and full text, and a back button
- * to the list.
- *
- * Like InfoPanel it is plain DOM next to the Canvas, and counts touches so
- * background refetches wait while someone reads or scrolls. It stays mounted while
- * closed, so the query keeps refreshing. With no news to show, there's no panel.
+ * and the DA/EN slider down to the credits button. It's open from the start,
+ * so passers-by see the news without touching anything, and the idle reset opens it again.
  */
 
 import { useId, type PointerEvent } from "react";

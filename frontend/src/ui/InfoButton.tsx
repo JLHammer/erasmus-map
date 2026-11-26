@@ -1,9 +1,6 @@
 /*
  * InfoButton: the round info icon in the top-right corner of the screen. It opens
  * and closes the information panel (InfoPanel), which opens just below it.
- *
- * It looks like the view toggle (glass over the map) and is the size of the info
- * box's close button, with the same tap feedback.
  */
 
 import { Info } from "lucide-react";

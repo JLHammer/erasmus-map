@@ -8,8 +8,9 @@ import type { ActivitiesQueryResult } from "../sanity.types";
 
 export type Activity = ActivitiesQueryResult[number];
 
-// isActive != false also lets through activities created before the switch existed.
-// Images are only returned once their upload has finished (defined(asset)).
+/**
+ * Query for fetching all active activities.
+ */
 export const activitiesQuery = defineQuery(`
   *[_type == "activity" && isActive != false && stopDate >= $today]
   | order(startDate asc) {

@@ -1,18 +1,7 @@
 /*
  * InfoPanel: the information about the Globalisation Office and Erasmus+, opened
  * from the info button in the top-right corner and docked just below it.
- *
- * It shows the `information` document from Sanity: its photo and text. When the
- * Office has switched the text off, or it hasn't loaded, only the title shows. The
- * credit for who made the site is in the credits panel (CreditsPanel).
- *
- * Unlike the info box it is plain DOM next to the Canvas, not an HtmlOverlay: it
- * doesn't belong to a place on the map. So taps on it never reach the map, but
- * touches are counted here, so background refetches wait while someone reads or
- * scrolls. It closes when a location expands (see infoOpen in mapStore.ts), and
- * can be open at the same time as the news panel on the other side.
- *
- * It stays mounted while closed, so the query keeps refreshing and opens instantly.
+ * It shows the `information` document from Sanity: its photo and text.
  */
 
 import { useId, type PointerEvent } from "react";

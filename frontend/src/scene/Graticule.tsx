@@ -1,18 +1,6 @@
 /*
  * Graticule: the latitude and longitude lines, switched on and tuned in the settings
  * panel (lib/settings.ts).
- *
- * Two layers of the same lines as the coastlines (GeoLineLayer), so they unfold with
- * the map in exactly the same way: the even grid, faint, and the lines with names
- * (equator, tropics, polar circles, prime meridian) a little stronger. While those
- * are highlighted, the grid leaves out its own equator and prime meridian, so they
- * aren't drawn twice.
- *
- * Made in code (lib/graticule.ts), so there's no file to load. Switched off, the
- * layers stay built and are only hidden, so switching them on again is instant.
- * Changing the step rebuilds the grid; the opacity is only a material value.
- *
- * Drawn before the coastlines in MapScene, so it sits under them.
  */
 
 import { useMemo } from "react";

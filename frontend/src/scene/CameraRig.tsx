@@ -1,11 +1,5 @@
 /*
- * CameraRig: the one place the camera moves.
- *
- * Every frame it reads the store, runs a view switch if one is under way (fly
- * out, unfold, fly back in: see viewSwitch.ts) or otherwise keeps a flick
- * gliding (stepFlick) or turns the idle globe (idleSpin.ts), applies the zoom and pan limits for the current morph, writes the
- * result back and places the camera. It runs before the default useFrame priority, so the
- * globe and pins draw with this frame's morph.
+ * CameraRig: Camera movement.
  */
 
 import { useRef } from "react";

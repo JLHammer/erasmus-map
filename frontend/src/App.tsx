@@ -17,7 +17,7 @@ import { SettingsButton } from "./ui/SettingsButton";
 import { SettingsPanel } from "./ui/SettingsPanel";
 import { ViewToggle } from "./ui/ViewToggle";
 
-// The bug button and the debug panel, loaded only in builds that have them
+// Debug for dev
 // (__DEBUG_TOOLS__ in vite.config.ts).
 const DebugButton = __DEBUG_TOOLS__
   ? lazy(() => import("./ui/DebugButton").then((m) => ({ default: m.DebugButton })))

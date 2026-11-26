@@ -1,26 +1,7 @@
 /*
  * SettingsPanel: switches and sliders for everything in lib/settings.ts, opened from
  * the gear in the bottom-right corner. It fills the right-hand side, from below the
- * 2D/3D slider and the info button down to the gear, as the news fills the left.
- *
- * It has two pages, drawn from the SETTINGS list (the switches placed in the dock,
- * ui/Dock.tsx, aren't in it):
- * - The main page: the plain on/off settings, a row to the Advanced page, and
- *   "Reset to defaults", which puts every setting back, the advanced ones and the
- *   dock's too.
- * - Advanced: the finer tuning (settings with `advanced: true`), with a back button
- *   in the top-left corner like a news item's.
- * Each setting gets the control for its kind (a switch, a slider, or a row of
- * choices), grouped under headings in the order of the list. It always opens on the
- * main page, as closing it (or the idle reset) unmounts the pages.
- *
- * Changes apply at once, so the effect can be watched on the map, and the map stays
- * as it is while the panel is open. They're saved, so they stay over a reload and
- * the idle reset until someone resets them.
- *
- * Its headings and labels are in i18n/strings.ts, in Danish and English, and the
- * values are shown in the language's locale ("20 %" in Danish, "20%" in English).
- * Like the other panels it counts touches, so background refetches wait while it's used.
+ * 2D/3D slider and the info button down to the gear.
  */
 
 import { useId, useState, type PointerEvent } from "react";

@@ -1,18 +1,3 @@
-/*
- * stars.ts: the star background behind the globe (scene/effects/Stars.tsx).
- *
- * The stars are the real ones, from the Yale Bright Star Catalogue (public domain,
- * converted by scripts/build-stars.mjs into public/sky/stars.json): about 2,900
- * stars down to what you can see on a dark night. Each has a fixed position on the
- * sky (right ascension and declination). As the Earth turns, the sky seems to turn
- * the other way, by the same sidereal time the sun uses (lib/sun.ts), so the sky
- * behind the globe matches the real time like the day/night layer does.
- *
- * The stars are kept quiet on purpose: small, mostly faint, only a hint of colour,
- * and no twinkling (stars don't twinkle in space, and it would distract on a
- * public screen). Adjust freely.
- */
-
 import { Color, MathUtils, Matrix3, Matrix4, Vector3 } from "three";
 
 import type { ProjectionFrame } from "../types/map";

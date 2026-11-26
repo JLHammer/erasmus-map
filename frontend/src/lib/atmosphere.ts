@@ -1,17 +1,3 @@
-/*
- * atmosphere.ts: the look of the atmosphere, shared by the halo around the globe
- * (scene/effects/Atmosphere.tsx) and the haze on the globe's own edge
- * (scene/shaders/globe.ts). Adjust freely.
- *
- * The theory, in short: air scatters sunlight, blue far more than red. Looking at
- * the Earth's edge, the line of sight skims through much more air than looking
- * straight down, so the edge glows blue, and just past it the air alone glows
- * against space. Air only glows where the sun reaches it, and at sunset the light
- * has crossed so much air that mostly orange is left. Instead of simulating that,
- * the shaders use how close a line of sight passes to the surface (see
- * shaders/atmosphere.ts), which looks right and costs almost nothing.
- */
-
 import { MathUtils } from "three";
 
 import { GLOBE_RADIUS } from "./geo";

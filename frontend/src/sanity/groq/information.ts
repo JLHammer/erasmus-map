@@ -7,9 +7,9 @@ import type { InformationQueryResult } from "../sanity.types";
 
 export type Information = NonNullable<InformationQueryResult>;
 
-// The singleton's fixed ID (see studio/structure.ts). null when it doesn't exist or is
-// switched off; isActive != false also lets through a document from before the switch.
-// The image is only returned once its upload has finished (defined(asset)).
+/**
+ * Query for fetching all active information items.
+ */
 export const informationQuery = defineQuery(`
   *[_id == "information" && isActive != false][0]{
     "content": ${translated("content")},

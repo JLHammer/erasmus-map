@@ -1,14 +1,3 @@
-/*
- * sun.ts: where the sun is right now, for the day/night layer.
- *
- * The day/night layer darkens the side of the Earth where it's night and shows
- * city lights there. For that, the shader needs to know which point on Earth has
- * the sun directly overhead at the current time (the subsolar point). This file
- * computes it from a Date with the standard low-precision solar formulas, accurate
- * to well under a degree, which is plenty for shading. The terminator then moves
- * by itself as the clock runs.
- */
-
 import { MathUtils, Vector3 } from "three";
 
 import type { LatLng } from "../types/geo";

@@ -1,9 +1,6 @@
 /*
  * LanguageToggle: the DA/EN slider (Slider.tsx) in the top-left corner, just right
- * of the news button. When there's no news, and so no news button, it moves into
- * the corner. Its label names the language it switches to, in that language
- * ("Switch to English"), so a visitor who doesn't read the current language still
- * finds it.
+ * of the news button.
  *
  * The choice is remembered across reloads (languageStore.ts).
  */

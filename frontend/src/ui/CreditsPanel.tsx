@@ -2,14 +2,6 @@
  * CreditsPanel: who made the site, and where the map's textures, map data, stars,
  * icons and software come from, with their licences. Opened from the © in the
  * bottom-left corner and docked just above it.
- *
- * The text is in i18n/strings.ts (developerCredit and creditItems), in Danish and
- * English, and follows the Credits table in the root README. It's plain text, with
- * no links: on the touchscreen a link would lead away from the map.
- *
- * Like the other panels it is plain DOM next to the Canvas and counts touches, so
- * background refetches wait while it's read. It shares the left-hand side with the
- * news panel, so opening one closes the other (see creditsOpen in mapStore.ts).
  */
 
 import { useId, type PointerEvent } from "react";

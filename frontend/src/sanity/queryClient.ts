@@ -1,7 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 
-/** How often the screen fetches new content from Sanity. A starting point; adjust freely. */
-export const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
+/** How often the screen fetches new content from Sanity. */
+export const REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
 
 export const queryClient = new QueryClient({
   defaultOptions: {

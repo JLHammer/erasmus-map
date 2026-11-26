@@ -1,10 +1,5 @@
 /*
  * ReloadOnContextLoss: reloads the page when the browser takes the WebGL context away.
- *
- * A lost context (GPU driver reset, too many contexts, the GPU process crashing)
- * leaves the canvas blank without throwing, so SceneErrorBoundary never sees it.
- * Rebuilding every texture and shader in place isn't worth it for a kiosk:
- * a reload after a few seconds starts everything fresh.
  */
 
 import { useEffect } from "react";

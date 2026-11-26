@@ -3,8 +3,6 @@
  * share, so they look the same: the frame, its close and back buttons, the scrolling part, a photo
  * with its credit, a row of photos to swipe through, the text area and the styles
  * for rich text.
- *
- * Sizes and the round button style are in panelStyles.ts.
  */
 
 import { ChevronLeft, X } from "lucide-react";
