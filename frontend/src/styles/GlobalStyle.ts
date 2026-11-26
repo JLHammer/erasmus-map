@@ -84,13 +84,21 @@ export const GlobalStyle = createGlobalStyle`
     display: block;
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  /* The reduceMotion setting, see useReduceMotionSync. */
+  html[data-reduce-motion] {
     *,
-    ::before,
-    ::after {
+    *::before,
+    *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
+    }
+
+    /* Buttons dim under the finger instead of pressing in. */
+    button:active,
+    button[data-dragging] {
+      opacity: 0.75;
+      transform: none !important;
     }
   }
 `;

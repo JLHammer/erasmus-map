@@ -8,10 +8,10 @@ import { useFrame } from "@react-three/fiber";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { clampSpot, panCenter, stepFlick, STILL } from "../lib/controls";
+import { FADE_IN_SECONDS, FADE_OUT_SECONDS, fadeToward } from "../lib/fade";
 import { toFrame } from "../lib/geo";
 import { idleSpinSpeed, maySpin, spinCenter, spinStartsAt } from "../lib/idleSpin";
-import { easedMorph, placeCamera } from "../lib/morph";
-import { REDUCED_MOTION } from "../lib/motion";
+import { easedMorph, isMorphing, placeCamera } from "../lib/morph";
 import { stepViewSwitch } from "../lib/viewSwitch";
 import type { Flight } from "../types/map";
 
@@ -29,30 +29,45 @@ export function CameraRig() {
   // with it already on waits as usual.
   const spinWasOn = useRef(useSettingsStore.getState().idleSpin);
   const spinSwitchedOnAt = useRef<number | null>(null);
+  // How visible the map is (0–1), for the fade round a reduced-motion cut.
+  const cutFade = useRef(1);
 
-  useFrame(({ camera, size }, delta) => {
+  useFrame(({ camera, gl, size }, delta) => {
     const dt = Math.min(delta, MAX_DT);
     const aspect = size.width / size.height;
     const s = useMapStore.getState();
     const now = performance.now();
-    const spinOn = useSettingsStore.getState().idleSpin;
+    const { idleSpin: spinOn, reduceMotion } = useSettingsStore.getState();
     if (spinOn && !spinWasOn.current) spinSwitchedOnAt.current = now;
     spinWasOn.current = spinOn;
 
     let { center, altitude, morphProgress, centralMeridian, originLat, flickVelocity, returnTo } =
       s;
     let { switchPath, lastSwitchPath } = s;
-    const step = stepViewSwitch(s, flight.current, dt, aspect, REDUCED_MOTION);
+    const cutting = reduceMotion && isMorphing(s);
+    const seconds = cutting ? FADE_OUT_SECONDS : FADE_IN_SECONDS;
+    const visible = fadeToward(cutFade.current, cutting ? 0 : 1, dt, seconds);
+    if (visible !== cutFade.current) {
+      cutFade.current = visible;
+      // The canvas's parent, so the chips and the info box (HtmlOverlay) fade along.
+      const map = gl.domElement.parentElement;
+      if (map) map.style.opacity = String(visible);
+    }
+    // The cut waits until the map has faded out.
+    const waiting = cutting && visible > 0;
+    const step = waiting ? null : stepViewSwitch(s, flight.current, dt, aspect, reduceMotion);
     flight.current = step?.flight ?? null;
 
     if (step) {
       ({ center, altitude, morphProgress, centralMeridian, originLat, returnTo } = step);
       ({ switchPath, lastSwitchPath } = step);
+    } else if (reduceMotion) {
+      flickVelocity = STILL;
     } else if (!s.isTouching && (flickVelocity.x !== 0 || flickVelocity.y !== 0)) {
       const glide = stepFlick(flickVelocity, dt);
       center = panCenter(center, glide.dx, glide.dy, altitude, easedMorph(s), size.height);
       flickVelocity = glide.stopped ? STILL : glide.velocity;
-    } else if (!REDUCED_MOTION && spinOn && maySpin(s)) {
+    } else if (spinOn && maySpin(s)) {
       const speed = idleSpinSpeed(now - spinStartsAt(s.lastTouchAt, spinSwitchedOnAt.current));
       if (speed > 0) center = spinCenter(center, speed, dt);
     }

@@ -5,8 +5,8 @@
  * slider or a choice of a few values), its group, where it's shown, its limits and
  * its default. The panel (ui/SettingsPanel.tsx) draws itself from this list and the
  * store (hooks/store/settingsStore.ts) takes its types and defaults from it, so a new
- * setting is one entry here. The dock (ui/Dock.tsx) shows the switches placed in it,
- * each with its own pair of icons.
+ * setting is one entry here. The docks (ui/Dock.tsx) show the switches placed in them,
+ * each with its own icon.
  *
  * The defaults are what every screen starts with. Once a value tuned in the panel
  * looks right, copy it in here.
@@ -17,19 +17,30 @@
 import type { MapView } from "../types/map";
 
 /** The headings the settings are grouped under, in the panel. */
-export type SettingGroup = "map" | "graticule";
+export type SettingGroup = "accessibility" | "map" | "graticule";
 
 /**
  * Where a setting is shown:
  * - "main": the settings panel's main page, for the plain on/off switches.
  * - "advanced": the panel's Advanced page, for the finer tuning most visitors won't need.
- * - "dock": the dock along the bottom edge (ui/Dock.tsx), for the switches people
- *   reach for most. Only switches go there.
+ * - "leftDock", "rightDock": the docks on the left and right edges (ui/Dock.tsx), for the
+ *   switches people reach for most: the map's layers on the right, the rest on the left.
+ *   Only switches go there.
+ * - "accessibility": the accessibility panel (ui/AccessibilityPanel.tsx), which has its
+ *   own button, so it's quick to find. Only switches go there.
  */
-export type SettingPlace = "main" | "advanced" | "dock";
+export type SettingPlace = "main" | "advanced" | "leftDock" | "rightDock" | "accessibility";
+
+/** The two docks, one on each side of the screen. */
+export type DockSide = "left" | "right";
+
+const DOCK_PLACES = { left: "leftDock", right: "rightDock" } as const satisfies Record<
+  DockSide,
+  SettingPlace
+>;
 
 /** The settings panel's two pages. */
-export type PanelPage = Exclude<SettingPlace, "dock">;
+export type PanelPage = Extract<SettingPlace, "main" | "advanced">;
 
 interface SettingBase {
   /** Settings with the same group are shown together under its heading. */
@@ -47,6 +58,8 @@ interface SettingBase {
    * out there, and the idle spin only turns the globe).
    */
   globeOnly?: boolean;
+  /** Disabled in the dock while `reduceMotion` is on: all it does is move things. */
+  motionOnly?: boolean;
 }
 
 /** How a number is shown: "20 %" for 0.2 as a percentage, "15°" in degrees. */
@@ -78,41 +91,55 @@ export interface ChoiceSetting extends SettingBase {
 export type SettingDef = SwitchSetting | SliderSetting | ChoiceSetting;
 
 export const SETTINGS = {
+  /**
+   * Nothing moves by itself: no idle spin, glide or camera flights, the view switch
+   * cuts, and nothing magnifies or presses in. It starts at the system's own reduced
+   * motion setting (lib/motion.ts), so off where the system doesn't ask for it, and
+   * the switch can override that either way.
+   */
+  reduceMotion: {
+    kind: "switch",
+    group: "accessibility",
+    saved: true,
+    place: "accessibility",
+    default: false,
+  },
   /** The globe turns slowly on its own when nobody has touched the screen for a while (lib/idleSpin.ts). */
   idleSpin: {
     kind: "switch",
     group: "map",
     saved: true,
-    place: "dock",
+    place: "leftDock",
     globeOnly: true,
+    motionOnly: true,
     default: true,
   },
   graticule: {
     kind: "switch",
     group: "graticule",
     saved: true,
-    place: "dock",
+    place: "rightDock",
     default: false,
   },
   pins: {
     kind: "switch",
     group: "map",
     saved: true,
-    place: "dock",
+    place: "rightDock",
     default: true,
   },
   borders: {
     kind: "switch",
     group: "map",
     saved: true,
-    place: "dock",
+    place: "rightDock",
     default: true,
   },
   coastlines: {
     kind: "switch",
     group: "map",
     saved: true,
-    place: "dock",
+    place: "rightDock",
     default: true,
   },
   /** Country and city names. */
@@ -120,7 +147,7 @@ export const SETTINGS = {
     kind: "switch",
     group: "map",
     saved: true,
-    place: "dock",
+    place: "rightDock",
     default: true,
   },
   /** The night sky behind the globe. */
@@ -128,7 +155,7 @@ export const SETTINGS = {
     kind: "switch",
     group: "map",
     saved: true,
-    place: "dock",
+    place: "rightDock",
     globeOnly: true,
     default: true,
   },
@@ -188,26 +215,60 @@ export type Settings = { [K in SettingKey]: ValueOf<(typeof SETTINGS)[K]> };
 
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[];
 
-/** The switches shown in the dock. */
+/** The switches shown in either dock. */
 export type DockKey = {
-  [K in KeyOfKind<"switch">]: (typeof SETTINGS)[K]["place"] extends "dock" ? K : never;
+  [K in KeyOfKind<"switch">]: (typeof SETTINGS)[K]["place"] extends "leftDock" | "rightDock"
+    ? K
+    : never;
 }[KeyOfKind<"switch">];
 
-/** The switches in the dock, in the order of the list. */
-export const DOCK_KEYS = SETTING_KEYS.filter(
-  (key): key is DockKey => SETTINGS[key].place === "dock" && SETTINGS[key].kind === "switch",
+/** The switches in each dock, in the order of the list. */
+export const DOCK_KEYS: Record<DockSide, readonly DockKey[]> = {
+  left: SETTING_KEYS.filter(
+    (key): key is DockKey =>
+      SETTINGS[key].place === DOCK_PLACES.left && SETTINGS[key].kind === "switch",
+  ),
+  right: SETTING_KEYS.filter(
+    (key): key is DockKey =>
+      SETTINGS[key].place === DOCK_PLACES.right && SETTINGS[key].kind === "switch",
+  ),
+};
+
+/** The switches in the accessibility panel, in the order of the list. */
+export type AccessibilityKey = {
+  [K in KeyOfKind<"switch">]: (typeof SETTINGS)[K]["place"] extends "accessibility" ? K : never;
+}[KeyOfKind<"switch">];
+
+export const ACCESSIBILITY_KEYS = SETTING_KEYS.filter(
+  (key): key is AccessibilityKey =>
+    SETTINGS[key].place === "accessibility" && SETTINGS[key].kind === "switch",
 );
 
-/** The dock's switches that work in a view: on the flat map, not the globe-only ones. */
-export function dockKeys(view: MapView): readonly DockKey[] {
-  return view === "globe"
-    ? DOCK_KEYS
-    : DOCK_KEYS.filter((key) => !("globeOnly" in SETTINGS[key] && SETTINGS[key].globeOnly));
+/** A dock's switches that work in a view: on the flat map, not the globe-only ones. */
+export function dockKeys(side: DockSide, view: MapView): readonly DockKey[] {
+  return DOCK_KEYS[side].filter((key) => {
+    const def: SettingDef = SETTINGS[key];
+    return view === "globe" || !def.globeOnly;
+  });
 }
 
-/** Every setting at its default. A fresh object each time. */
-export function defaultSettings(): Settings {
-  return Object.fromEntries(SETTING_KEYS.map((key) => [key, SETTINGS[key].default])) as Settings;
+/** The dock's switches that only move things. */
+export type MotionOnlyKey = {
+  [K in DockKey]: (typeof SETTINGS)[K] extends { motionOnly: true } ? K : never;
+}[DockKey];
+
+/** True for a switch that only moves things, so it's disabled while `reduceMotion` is on. */
+export function isMotionOnly(key: DockKey): key is MotionOnlyKey {
+  const def: SettingDef = SETTINGS[key];
+  return def.motionOnly === true;
+}
+
+/** Every setting at its default, `reduceMotion` at the system's. A fresh object each time. */
+export function defaultSettings(systemReducesMotion = false): Settings {
+  const defaults = Object.fromEntries(
+    SETTING_KEYS.map((key) => [key, SETTINGS[key].default]),
+  ) as Settings;
+  return { ...defaults, reduceMotion: defaults.reduceMotion || systemReducesMotion };
 }
 
 /** A slider value kept inside its limits and on its steps, so 0.30000000000000004 reads 0.3. */
@@ -263,9 +324,15 @@ export function savedSettings(saved: unknown): Partial<Settings> {
   return out as Partial<Settings>;
 }
 
-/** The settings that are kept over a reload, for localStorage. */
-export function settingsToSave(settings: Settings): Partial<Settings> {
+/**
+ * The settings that are kept over a reload, for localStorage. `reduceMotion` only when
+ * someone has changed it from the system's, so until then it keeps following the system.
+ */
+export function settingsToSave(settings: Settings, systemReducesMotion = false): Partial<Settings> {
+  const followsSystem = settings.reduceMotion === systemReducesMotion;
   return Object.fromEntries(
-    SETTING_KEYS.filter((key) => SETTINGS[key].saved).map((key) => [key, settings[key]]),
+    SETTING_KEYS.filter(
+      (key) => SETTINGS[key].saved && !(key === "reduceMotion" && followsSystem),
+    ).map((key) => [key, settings[key]]),
   ) as Partial<Settings>;
 }

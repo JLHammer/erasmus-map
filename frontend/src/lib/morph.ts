@@ -16,8 +16,6 @@ import { latLngToPosition, surfaceNormal } from "./geo";
 
 /** Seconds for a full globe ↔ flat transition, zooming out and back in included (see viewSwitch.ts). */
 export const MORPH_DURATION = 2;
-/** The same transition for people who turned on reduced motion: short, without the zoom-out. */
-export const REDUCED_MOTION_MORPH_DURATION = 0.4;
 
 /** The progress a view settles at: 0 = globe, 1 = flat. */
 export function targetProgress(view: MapView) {
@@ -45,6 +43,11 @@ export function advanceMorphProgress(
  */
 export function easeInOutCubic(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+}
+
+/** Quick from the start and slowing down to a stop, e.g. for a marker growing in. */
+export function easeOutCubic(t: number) {
+  return 1 - (1 - t) ** 3;
 }
 
 /**

@@ -2,8 +2,11 @@ import { lazy, Suspense } from "react";
 
 import { useBackgroundRefresh } from "./hooks/queries/useBackgroundRefresh";
 import { useLanguageSync } from "./hooks/useLanguageSync";
+import { useReduceMotionSync } from "./hooks/useReduceMotionSync";
 import { useTouchTracking } from "./hooks/useTouchTracking";
 import { MapScene } from "./scene/MapScene";
+import { AccessibilityButton } from "./ui/AccessibilityButton";
+import { AccessibilityPanel } from "./ui/AccessibilityPanel";
 import { CreditsButton } from "./ui/CreditsButton";
 import { CreditsPanel } from "./ui/CreditsPanel";
 import { Dock } from "./ui/Dock";
@@ -29,23 +32,29 @@ const DebugPanel = __DEBUG_TOOLS__
 function App() {
   useBackgroundRefresh();
   useLanguageSync();
+  useReduceMotionSync();
   useTouchTracking();
 
   return (
     <>
+      {/* Scene hierarchy; draw order */}
       <MapScene />
+      <Dock side="left" />
+      <DockButton side="left" />
+      <Dock side="right" />
+      <DockButton side="right" />
       <InfoButton />
       <NewsButton />
       <LanguageToggle />
       <InfoPanel />
       <NewsPanel />
       <ViewToggle />
+      <AccessibilityButton />
+      <AccessibilityPanel />
       <SettingsButton />
       <SettingsPanel />
       <CreditsButton />
       <CreditsPanel />
-      <Dock />
-      <DockButton />
       {DebugButton && DebugPanel && (
         <Suspense fallback={null}>
           <DebugButton />

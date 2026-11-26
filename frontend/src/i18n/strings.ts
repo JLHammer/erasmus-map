@@ -9,7 +9,7 @@
  */
 
 import type { DebugTool } from "../hooks/store/debugStore";
-import type { DockKey, SettingGroup, SettingKey } from "../lib/settings";
+import type { DockKey, DockSide, MotionOnlyKey, SettingGroup, SettingKey } from "../lib/settings";
 import { LOCALES, type Language } from "../sanity/languages";
 
 export interface Strings {
@@ -43,16 +43,21 @@ export interface Strings {
   /** The row on the settings panel's main page that opens the Advanced page, and that page's heading. */
   advancedSettings: string;
   advancedTitle: string;
-  /** A heading for each group and a label for each setting in lib/settings.ts. */
+  /**
+   * A heading for each group and a label for each setting in lib/settings.ts. The
+   * accessibility group's is also its button's label (ui/AccessibilityButton.tsx).
+   */
   settingGroups: Record<SettingGroup, string>;
   settingLabels: Record<SettingKey, string>;
   /**
-   * The dock (ui/Dock.tsx): its label, and for each of its switches what a tap does,
-   * which is also the name shown above the icon: `on` while it's on (a tap turns it
-   * off), `off` while it's off.
+   * The docks (ui/Dock.tsx): each one's label, also its icon's, and for each of their
+   * switches what a tap does, which is also the name shown beside the icon: `on` while
+   * it's on (a tap turns it off), `off` while it's off.
    */
-  dock: string;
+  docks: Record<DockSide, string>;
   dockActions: Record<DockKey, { on: string; off: string }>;
+  /** Shown instead for a switch that's disabled by `reduceMotion`: how to get it back. */
+  dockNeedsMotion: Record<MotionOnlyKey, string>;
   /** The credits panel (ui/CreditsPanel.tsx): its heading, also its button's label. */
   credits: string;
   /** Who made the site, first in the credits panel. */
@@ -133,30 +138,35 @@ const da: Strings = {
   advancedSettings: "Avancerede indstillinger",
   advancedTitle: "Avanceret",
   settingGroups: {
+    accessibility: "Tilgængelighed",
     map: "Kortet",
     graticule: "Længde- og breddegrader",
   },
   settingLabels: {
+    reduceMotion: "Reducer bevægelse",
     idleSpin: "Drej langsomt, når ingen bruger skærmen",
     graticule: "Vis længde- og breddegrader",
-    pins: "Vis nåle",
+    pins: "Vis aktivitetsnåle",
     borders: "Vis grænser",
     coastlines: "Vis kystlinjer",
-    labels: "Vis navne",
+    labels: "Vis landenavne",
     stars: "Vis stjerner",
     graticuleStep: "Afstand",
     graticuleOpacity: "Synlighed",
     graticuleSpecial: "Fremhæv ækvator, vendekredse, polarcirkler og nulmeridian",
   },
-  dock: "Kortets visning",
+  docks: { left: "Kortets bevægelse", right: "Kortets visning" },
   dockActions: {
-    idleSpin: { on: "Lås jorden", off: "Drej jorden" },
+    idleSpin: { on: "Stop drejningen", off: "Drej jorden" },
     graticule: { on: "Skjul længde- og breddegrader", off: "Vis længde- og breddegrader" },
-    pins: { on: "Skjul nåle", off: "Vis nåle" },
+    pins: { on: "Skjul aktivitetsnåle", off: "Vis aktivitetsnåle" },
     borders: { on: "Skjul grænser", off: "Vis grænser" },
     coastlines: { on: "Skjul kystlinjer", off: "Vis kystlinjer" },
-    labels: { on: "Skjul navne", off: "Vis navne" },
+    labels: { on: "Skjul landenavne", off: "Vis landenavne" },
     stars: { on: "Skjul stjerner", off: "Vis stjerner" },
+  },
+  dockNeedsMotion: {
+    idleSpin: 'Slå "Reducer bevægelse" fra under Tilgængelighed for at dreje jorden',
   },
   credits: "Kreditering",
   developerCredit:
@@ -228,10 +238,12 @@ const en: Strings = {
   advancedSettings: "Advanced settings",
   advancedTitle: "Advanced",
   settingGroups: {
+    accessibility: "Accessibility",
     map: "The map",
     graticule: "Latitude and longitude",
   },
   settingLabels: {
+    reduceMotion: "Reduce motion",
     idleSpin: "Turn slowly when nobody is using the screen",
     graticule: "Show latitude and longitude lines",
     pins: "Show pins",
@@ -243,15 +255,18 @@ const en: Strings = {
     graticuleOpacity: "Visibility",
     graticuleSpecial: "Highlight the equator, tropics, polar circles and prime meridian",
   },
-  dock: "Map display",
+  docks: { left: "Map movement", right: "Map display" },
   dockActions: {
-    idleSpin: { on: "Lock the Earth", off: "Turn the Earth" },
+    idleSpin: { on: "Stop the turn", off: "Turn the Earth" },
     graticule: { on: "Hide latitude and longitude", off: "Show latitude and longitude" },
     pins: { on: "Hide pins", off: "Show pins" },
     borders: { on: "Hide borders", off: "Show borders" },
     coastlines: { on: "Hide coastlines", off: "Show coastlines" },
     labels: { on: "Hide names", off: "Show names" },
     stars: { on: "Hide stars", off: "Show stars" },
+  },
+  dockNeedsMotion: {
+    idleSpin: 'Turn off "Reduce motion" under Accessibility to spin the Earth',
   },
   credits: "Credits",
   developerCredit:

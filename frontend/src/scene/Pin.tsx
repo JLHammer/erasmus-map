@@ -68,7 +68,9 @@ export function Pin({ locationId, lat, lng, activityCount }: PinProps) {
       texture={textures.normal}
       look={look}
       renderOrder={PIN_RENDER_ORDER}
-      onTap={() => useMapStore.getState().expandLocation(locationId, { lat, lng })}
+      onTap={() =>
+        useMapStore.getState().expandLocation(locationId, { lat, lng }, activityCount === 1)
+      }
     />
   );
 }

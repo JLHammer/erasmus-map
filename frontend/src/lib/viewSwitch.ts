@@ -31,8 +31,8 @@
  *   pushes the camera off its path.
  *
  * The camera's spot follows from the morph progress (switchPathSpot), so switching
- * again mid-way just runs the morph back. With reduced motion it's the same path in
- * REDUCED_MOTION_MORPH_DURATION, without the zoom-out. When the camera isn't on the
+ * again mid-way just runs the morph back. With reduced motion it cuts straight to the
+ * path's end, and flights land at once (CameraRig fades the map round the cut). When the camera isn't on the
  * path when a switch starts (an idle reset from elsewhere on the flat map), it flies
  * onto it first. With no morph to run, returnTo is a plain flight, e.g. to an
  * expanded location.
@@ -43,14 +43,7 @@ import { MathUtils } from "three";
 import type { CameraSpot, Flight, Goal, SwitchPath, SwitchState, SwitchStep } from "../types/map";
 import { clampSpot, GLOBE_MAX_LAT } from "./controls";
 import { GLOBE_RADIUS, relativeLng, wrapLng } from "./geo";
-import {
-  advanceMorphProgress,
-  easedMorph,
-  easeInOutCubic,
-  MORPH_DURATION,
-  REDUCED_MOTION_MORPH_DURATION,
-  targetProgress,
-} from "./morph";
+import { advanceMorphProgress, easedMorph, easeInOutCubic, targetProgress } from "./morph";
 import {
   CAMERA_FOV,
   clampAltitude,
@@ -158,7 +151,7 @@ function planSwitch(s: SwitchState, anchor: CameraSpot, aspect: number): SwitchP
  * linear morph progress, 0 = globe, 1 = flat): at the path's globe end at 0 and its
  * flat end at 1, zoomed out in between towards the whole earth, but at most
  * MAX_SWITCH_ZOOM_OUT times its own zoom and only as far as the flat map's limits
- * allow (`zoomOut` 0 turns that off, for reduced motion). The centre only moves in the flat
+ * allow. The centre only moves in the flat
  * half, so a slide towards the equator happens while zooming in on the flat map.
  */
 export function switchPathSpot(
@@ -166,7 +159,6 @@ export function switchPathSpot(
   progress: number,
   aspect: number,
   centralMeridian: number,
-  zoomOut = 1,
 ): CameraSpot {
   const { globe, flat } = path;
   const morph = easedMorph({ morphProgress: progress });
@@ -186,7 +178,7 @@ export function switchPathSpot(
     ),
   );
   // How far out: 0 at either end, 1 halfway, starting and stopping gently.
-  const out = zoomOut * Math.sin(Math.PI * progress) ** 2;
+  const out = Math.sin(Math.PI * progress) ** 2;
   let altitude = lerp(own, peak, out); // log scale
   // Once the map is (nearly) flat, keep its edges off screen. Phased in as it
   // flattens: on a still-round globe there are no edges to show, and capping there
@@ -314,16 +306,17 @@ export function stepViewSwitch(
   let target: CameraSpot = anchor;
 
   if (path) {
-    const zoomOut = reducedMotion ? 0 : 1;
-    const onPath = switchPathSpot(path, s.morphProgress, aspect, s.centralMeridian, zoomOut);
-    // The usual case: run the morph, with the camera following its path.
-    if (isAt(s, onPath)) {
-      const duration = reducedMotion ? REDUCED_MOTION_MORPH_DURATION : MORPH_DURATION;
-      const morphProgress = advanceMorphProgress(s.morphProgress, s.view, dt, duration);
+    const onPath = switchPathSpot(path, s.morphProgress, aspect, s.centralMeridian);
+    // The usual case: run the morph, with the camera following its path. With reduced
+    // motion it's over in this one step, wherever the camera is.
+    if (reducedMotion || isAt(s, onPath)) {
+      const morphProgress = reducedMotion
+        ? targetProgress(s.view)
+        : advanceMorphProgress(s.morphProgress, s.view, dt);
       const arrived = morphProgress === targetProgress(s.view);
       const centralMeridian = nextCentralMeridian(s, path.globe.center.lng, morphProgress);
       return {
-        ...switchPathSpot(path, morphProgress, aspect, centralMeridian, zoomOut),
+        ...switchPathSpot(path, morphProgress, aspect, centralMeridian),
         morphProgress,
         centralMeridian,
         // Back to plain once it's over: with the camera right over its spot, unseen.
@@ -356,7 +349,7 @@ export function stepViewSwitch(
   }
 
   const elapsed = Math.min(flight.elapsed + dt, flight.duration);
-  const done = elapsed >= flight.duration;
+  const done = reducedMotion || elapsed >= flight.duration;
   const spot = flightSpot(flight.from, flight.to, done ? 1 : elapsed / flight.duration);
   return {
     ...spot,

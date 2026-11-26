@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CameraSpot, Flight, MapView, SwitchState } from "../types/map";
 import { clampCenter } from "./controls";
 import { relativeLng, toFrame } from "./geo";
-import { easedMorph, MORPH_DURATION, REDUCED_MOTION_MORPH_DURATION, targetProgress } from "./morph";
+import { easedMorph, MORPH_DURATION, targetProgress } from "./morph";
 import {
   FLAT_MAX_LAT,
   flightDuration,
@@ -241,12 +241,40 @@ describe("stepViewSwitch", () => {
     }
   });
 
-  it("takes MORPH_DURATION, or a short calm switch with reduced motion", () => {
+  it("takes MORPH_DURATION", () => {
     expect(simulate(globeAt(AALBORG)).length / 60).toBeCloseTo(MORPH_DURATION, 1);
-    const calm = simulate(globeAt(AALBORG), { reducedMotion: true });
-    expect(calm.length / 60).toBeCloseTo(REDUCED_MOTION_MORPH_DURATION, 1);
-    // No zoom swing: it never goes further out than where it started.
-    expect(Math.max(...calm.map((f) => f.altitude))).toBeLessThanOrEqual(AALBORG.altitude + 1e-9);
+  });
+
+  it("cuts to the same place in one frame with reduced motion, both ways", () => {
+    for (const start of [AALBORG, POLAR]) {
+      const landed = rest(simulate(globeAt(start)));
+      const cut = simulate(globeAt(start), { reducedMotion: true });
+      expect(cut).toHaveLength(1);
+      expect(rest(cut).morphProgress).toBe(1);
+      expect(rest(cut).originLat).toBe(0);
+      expect(rest(cut).center.lat).toBeCloseTo(landed.center.lat);
+      expect(rest(cut).center.lng).toBeCloseTo(landed.center.lng);
+      expect(rest(cut).altitude).toBeCloseTo(landed.altitude);
+
+      const back = simulate(press(rest(cut)), { reducedMotion: true });
+      expect(back).toHaveLength(1);
+      expect(rest(back).morphProgress).toBe(0);
+      expect(rest(back).center.lat).toBeCloseTo(start.center.lat);
+      expect(rest(back).center.lng).toBeCloseTo(start.center.lng);
+      expect(rest(back).altitude).toBeCloseTo(start.altitude);
+    }
+  });
+
+  it("lands a flight in one frame with reduced motion", () => {
+    const returnTo: CameraSpot = { center: { lat: 10, lng: 60 }, altitude: AALBORG.altitude / 2 };
+    const still = { ...rest(simulate(press(rest(simulate(globeAt(AALBORG)))))), returnTo };
+    expect(simulate(still).length).toBeGreaterThan(10);
+    const jump = simulate(still, { reducedMotion: true });
+    expect(jump).toHaveLength(1);
+    expect(rest(jump).center.lat).toBeCloseTo(10);
+    expect(rest(jump).center.lng).toBeCloseTo(60);
+    expect(rest(jump).altitude).toBeCloseTo(returnTo.altitude);
+    expect(rest(jump).returnTo).toBeNull();
   });
 
   it("comes back exactly to where it started when the flat map was left alone", () => {

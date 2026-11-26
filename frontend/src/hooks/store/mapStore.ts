@@ -3,7 +3,7 @@
  *
  * Holds two kinds of state, and they are read in different ways:
  *
- * - UI state (view, expanded location, selected activity, info, news, settings and credits panels, dock, touching): changes on user
+ * - UI state (view, expanded location, selected activity, info, news, settings and credits panels, docks, touching): changes on user
  *   actions. Read it with the hook, e.g. useMapStore((s) => s.view), so the UI
  *   re-renders.
  * - Camera state (centre, altitude, morph progress, flick velocity, return spot):
@@ -27,6 +27,7 @@ import { create } from "zustand";
 import { STILL } from "../../lib/controls";
 import { HOME } from "../../lib/geo";
 import { isMorphing } from "../../lib/morph";
+import type { DockSide } from "../../lib/settings";
 import { GLOBE_ALTITUDE } from "../../lib/zoom";
 import type { LatLng } from "../../types/geo";
 import type { CameraSpot, CameraState, MapView } from "../../types/map";
@@ -40,6 +41,12 @@ export interface MapState extends CameraState {
    * of clustering, so their pins stay visible.
    */
   expandedLocationIds: readonly string[];
+  /**
+   * What was last expanded holds only one activity, so its info box opens by itself
+   * (see ui/InfoBox.tsx), on the right. Expanding it closes the panels there, and
+   * opening one of them collapses it, as it has no chips to leave open.
+   */
+  expandedHasOneActivity: boolean;
   /** The activity whose info box is open. The info box always shows exactly one activity. */
   selectedActivityId: string | null;
   /**
@@ -60,9 +67,15 @@ export interface MapState extends CameraState {
    * The settings panel is open. It leaves the map as it is, so the effect of a
    * setting can be watched, and the idle reset closes it. It shares the right-hand
    * side with the information panel and the info box, so opening one closes the
-   * others. An expanded location stays expanded: its chips are on the left.
+   * others. An expanded location stays expanded, as its chips are on the left, unless
+   * it has only one activity (see expandedHasOneActivity).
    */
   settingsOpen: boolean;
+  /**
+   * The accessibility panel is open. Like the settings panel it leaves the map as it is,
+   * and it takes turns with the others on the right-hand side.
+   */
+  accessibilityOpen: boolean;
   /**
    * The credits panel (who made the site, and the sources of the textures and map
    * data) is open. Like the information panel, opening it collapses the map and
@@ -71,11 +84,12 @@ export interface MapState extends CameraState {
    */
   creditsOpen: boolean;
   /**
-   * The dock (ui/Dock.tsx) is open in place of its layers icon. It shares no space
-   * with the panels, but a touch anywhere outside it closes it (see Dock), as does the
-   * idle reset, and it closes on its own when left alone.
+   * Which docks (ui/Dock.tsx) are open in place of their icons, on the left and right
+   * edges. Both can be open at once. A touch outside both closes them (see Dock), as
+   * does the idle reset, and they close on their own when left alone. The panels on
+   * a dock's side cover it, so opening one closes that dock.
    */
-  dockOpen: boolean;
+  docksOpen: Readonly<Record<DockSide, boolean>>;
   /** A finger (or mouse button) is down. Background refetches wait until it lifts. */
   isTouching: boolean;
   /**
@@ -100,17 +114,17 @@ export interface MapState extends CameraState {
    * keeping the zoom, so the location's chips have room around it. It reuses the
    * view switch's returnTo flight, so drag and pinch pause until it lands.
    */
-  expandLocation: (id: string | null, flyTo?: LatLng) => void;
+  expandLocation: (id: string | null, flyTo?: LatLng, hasOneActivity?: boolean) => void;
   /** Like expandLocation, for several locations at once: a cluster that can't be split. */
-  expandLocations: (ids: readonly string[], flyTo?: LatLng) => void;
+  expandLocations: (ids: readonly string[], flyTo?: LatLng, hasOneActivity?: boolean) => void;
   /**
    * Collapses everything and flies the camera to `spot`, e.g. into a cluster until it
    * splits. Reuses the view switch's returnTo flight, like expandLocation's flyTo.
    */
   flyTo: (spot: CameraSpot) => void;
-  /** Opens the info box for an activity, closing the settings panel. null closes it and leaves the location expanded. */
+  /** Opens the info box for an activity, closing the settings and accessibility panels. null closes it and leaves the location expanded. */
   selectActivity: (id: string | null) => void;
-  /** Opens or closes the information panel. Opening it collapses the expanded location and closes the settings panel. */
+  /** Opens or closes the information panel. Opening it collapses the expanded location and closes the settings and accessibility panels. */
   setInfoOpen: (open: boolean) => void;
   toggleInfo: () => void;
   /** Opens or closes the news panel, at the list. Opening it collapses the expanded location and closes the credits panel. */
@@ -118,14 +132,18 @@ export interface MapState extends CameraState {
   toggleNews: () => void;
   /** Opens a news item in the news panel. null goes back to the list. */
   openNewsItem: (id: string | null) => void;
-  /** Opens or closes the settings panel. Opening it closes the information panel and the info box. */
+  /** Opens or closes the settings panel. Opening it closes the others on the right: the accessibility and information panels and the info box. */
   setSettingsOpen: (open: boolean) => void;
   toggleSettings: () => void;
+  /** Opens or closes the accessibility panel. Opening it closes the others on the right, as with the settings panel. */
+  setAccessibilityOpen: (open: boolean) => void;
+  toggleAccessibility: () => void;
   /** Opens or closes the credits panel. Opening it collapses the expanded location and closes the news panel. */
   setCreditsOpen: (open: boolean) => void;
   toggleCredits: () => void;
-  setDockOpen: (open: boolean) => void;
-  toggleDock: () => void;
+  setDockOpen: (side: DockSide, open: boolean) => void;
+  toggleDock: (side: DockSide) => void;
+  closeDocks: () => void;
   /** Camera writes from the controls and the camera rig. Called every frame, so keep it cheap. */
   setCamera: (camera: Partial<CameraState>) => void;
   touchStart: (timeMs?: number) => void;
@@ -136,7 +154,7 @@ export interface MapState extends CameraState {
    */
   noteTouch: (timeMs?: number) => void;
   /**
-   * Idle reset: closes the info box, the information, settings and credits panels and the dock, collapses the location, opens
+   * Idle reset: closes the info box, the information, settings, accessibility and credits panels and the docks, collapses the location, opens
    * the news list and flies back to the default globe view, unfolding from the flat map first
    * if needed.
    */
@@ -145,6 +163,16 @@ export interface MapState extends CameraState {
 
 /** Nothing expanded. Shared, so the selector's value only changes when something is expanded. */
 const NONE: readonly string[] = Object.freeze([]);
+
+/** Both docks closed. Shared, so the selector's value only changes when one opens. */
+const DOCKS_CLOSED: Readonly<Record<DockSide, boolean>> = Object.freeze({
+  left: false,
+  right: false,
+});
+
+/** Closes the dock on one side, for a panel opening over it. */
+const closeDock = (s: MapState, side: DockSide) =>
+  s.docksOpen[side] ? { docksOpen: { ...s.docksOpen, [side]: false } } : {};
 
 /** The default view: over Techcollege at the default globe zoom. A fresh copy each time. */
 const homeSpot = (): CameraSpot => ({ center: { ...HOME }, altitude: GLOBE_ALTITUDE.default });
@@ -164,13 +192,15 @@ const initialCamera = (): CameraState => ({
 export const useMapStore = create<MapState>()((set, get) => ({
   view: "globe",
   expandedLocationIds: NONE,
+  expandedHasOneActivity: false,
   selectedActivityId: null,
   infoOpen: false,
   newsOpen: true,
   newsItemId: null,
   settingsOpen: false,
+  accessibilityOpen: false,
   creditsOpen: false,
-  dockOpen: false,
+  docksOpen: DOCKS_CLOSED,
   isTouching: false,
   lastTouchAt: 0,
   ...initialCamera(),
@@ -186,10 +216,17 @@ export const useMapStore = create<MapState>()((set, get) => ({
           },
     ),
   toggleView: () => get().setView(get().view === "globe" ? "flat" : "globe"),
-  expandLocation: (id, flyTo) => get().expandLocations(id ? [id] : NONE, flyTo),
-  expandLocations: (ids, flyTo) =>
+  expandLocation: (id, flyTo, hasOneActivity) =>
+    get().expandLocations(id ? [id] : NONE, flyTo, hasOneActivity),
+  expandLocations: (ids, flyTo, hasOneActivity = false) =>
     set((s) => ({
       expandedLocationIds: ids.length > 0 ? [...ids] : NONE,
+      expandedHasOneActivity: hasOneActivity,
+      ...(hasOneActivity && {
+        settingsOpen: false,
+        accessibilityOpen: false,
+        ...closeDock(s, "right"),
+      }),
       selectedActivityId: null,
       infoOpen: false,
       creditsOpen: false,
@@ -214,19 +251,36 @@ export const useMapStore = create<MapState>()((set, get) => ({
       }),
     })),
   selectActivity: (selectedActivityId) =>
-    set(selectedActivityId ? { selectedActivityId, settingsOpen: false } : { selectedActivityId }),
+    set((s) =>
+      selectedActivityId
+        ? {
+            selectedActivityId,
+            settingsOpen: false,
+            accessibilityOpen: false,
+            ...closeDock(s, "right"),
+          }
+        : { selectedActivityId },
+    ),
   setInfoOpen: (infoOpen) =>
-    set(
+    set((s) =>
       infoOpen
-        ? { infoOpen, settingsOpen: false, expandedLocationIds: NONE, selectedActivityId: null }
+        ? {
+            infoOpen,
+            ...closeDock(s, "right"),
+            settingsOpen: false,
+            accessibilityOpen: false,
+            expandedLocationIds: NONE,
+            selectedActivityId: null,
+          }
         : { infoOpen },
     ),
   toggleInfo: () => get().setInfoOpen(!get().infoOpen),
   setNewsOpen: (newsOpen) =>
-    set(
+    set((s) =>
       newsOpen
         ? {
             newsOpen,
+            ...closeDock(s, "left"),
             newsItemId: null,
             creditsOpen: false,
             expandedLocationIds: NONE,
@@ -237,15 +291,39 @@ export const useMapStore = create<MapState>()((set, get) => ({
   toggleNews: () => get().setNewsOpen(!get().newsOpen),
   openNewsItem: (newsItemId) => set({ newsItemId }),
   setSettingsOpen: (settingsOpen) =>
-    set(
-      settingsOpen ? { settingsOpen, infoOpen: false, selectedActivityId: null } : { settingsOpen },
+    set((s) =>
+      settingsOpen
+        ? {
+            settingsOpen,
+            ...closeDock(s, "right"),
+            accessibilityOpen: false,
+            infoOpen: false,
+            selectedActivityId: null,
+            ...(s.expandedHasOneActivity && { expandedLocationIds: NONE }),
+          }
+        : { settingsOpen },
     ),
   toggleSettings: () => get().setSettingsOpen(!get().settingsOpen),
+  setAccessibilityOpen: (accessibilityOpen) =>
+    set((s) =>
+      accessibilityOpen
+        ? {
+            accessibilityOpen,
+            ...closeDock(s, "right"),
+            settingsOpen: false,
+            infoOpen: false,
+            selectedActivityId: null,
+            ...(s.expandedHasOneActivity && { expandedLocationIds: NONE }),
+          }
+        : { accessibilityOpen },
+    ),
+  toggleAccessibility: () => get().setAccessibilityOpen(!get().accessibilityOpen),
   setCreditsOpen: (creditsOpen) =>
-    set(
+    set((s) =>
       creditsOpen
         ? {
             creditsOpen,
+            ...closeDock(s, "left"),
             newsOpen: false,
             newsItemId: null,
             expandedLocationIds: NONE,
@@ -254,8 +332,10 @@ export const useMapStore = create<MapState>()((set, get) => ({
         : { creditsOpen },
     ),
   toggleCredits: () => get().setCreditsOpen(!get().creditsOpen),
-  setDockOpen: (dockOpen) => set({ dockOpen }),
-  toggleDock: () => get().setDockOpen(!get().dockOpen),
+  setDockOpen: (side, open) =>
+    set((s) => (s.docksOpen[side] === open ? s : { docksOpen: { ...s.docksOpen, [side]: open } })),
+  toggleDock: (side) => get().setDockOpen(side, !get().docksOpen[side]),
+  closeDocks: () => set({ docksOpen: DOCKS_CLOSED }),
   setCamera: (camera) => set(camera),
   touchStart: (timeMs = performance.now()) => set({ isTouching: true, lastTouchAt: timeMs }),
   touchEnd: (timeMs = performance.now()) => set({ isTouching: false, lastTouchAt: timeMs }),
@@ -275,7 +355,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
       newsOpen: true,
       newsItemId: null,
       settingsOpen: false,
+      accessibilityOpen: false,
       creditsOpen: false,
-      dockOpen: false,
+      docksOpen: DOCKS_CLOSED,
     }),
 }));

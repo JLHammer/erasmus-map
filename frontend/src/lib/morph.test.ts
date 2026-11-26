@@ -6,6 +6,7 @@ import {
   advanceMorphProgress,
   easedMorph,
   easeInOutCubic,
+  easeOutCubic,
   MORPH_DURATION,
   placeCamera,
 } from "./morph";
@@ -27,6 +28,14 @@ describe("easeInOutCubic", () => {
     expect(easeInOutCubic(0)).toBe(0);
     expect(easeInOutCubic(0.5)).toBe(0.5);
     expect(easeInOutCubic(1)).toBe(1);
+  });
+});
+
+describe("easeOutCubic", () => {
+  it("starts at 0, ends at 1 and is well past halfway at the middle", () => {
+    expect(easeOutCubic(0)).toBe(0);
+    expect(easeOutCubic(0.5)).toBeCloseTo(0.875);
+    expect(easeOutCubic(1)).toBe(1);
   });
 });
 

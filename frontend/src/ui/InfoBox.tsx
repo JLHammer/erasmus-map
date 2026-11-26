@@ -43,7 +43,8 @@ export function InfoBox({ locations }: InfoBoxProps) {
 
   return (
     // Keyed by activity, so a different activity starts scrolled to the top.
-    <HtmlOverlay key={activity._id} place={sidePanelPosition} fadeAt={location.position}>
+    // Over the dock on the right, like the panels that share its column.
+    <HtmlOverlay key={activity._id} place={sidePanelPosition} fadeAt={location.position} layer={1}>
       <ActivityDetails activity={activity} />
     </HtmlOverlay>
   );

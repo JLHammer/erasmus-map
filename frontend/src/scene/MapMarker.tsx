@@ -8,7 +8,7 @@
  * it stands upright on screen instead of lying flat and squashing towards the
  * horizon. It scales with the altitude, so it keeps the same size on screen at every
  * zoom. When it first appears (on load, or when a cluster splits or merges) it grows
- * in over a moment; with reduced motion turned on it only fades in.
+ * in over a moment; with the `reduceMotion` setting on it only fades in.
  *
  * As the globe turns it towards the horizon it fades out, and fades back in as it
  * turns towards the camera again, instead of popping. (Nearly) faded markers can't be
@@ -31,10 +31,10 @@ import {
 } from "three";
 
 import { useMapStore, type MapState } from "../hooks/store/mapStore";
+import { useSettingsStore } from "../hooks/store/settingsStore";
 import { TAP_SLOP_PX } from "../lib/controls";
 import { horizonOpacity, MIN_TAPPABLE_OPACITY, placeOnSurface, toFrame } from "../lib/geo";
-import { easedMorph } from "../lib/morph";
-import { REDUCED_MOTION } from "../lib/motion";
+import { easedMorph, easeOutCubic } from "../lib/morph";
 import { unitsPerPixel } from "../lib/zoom";
 
 /** Seconds a new marker takes to grow in. */
@@ -47,8 +47,6 @@ const hitMaterial = new MeshBasicMaterial();
 
 /** Makes a mesh invisible to the raycaster, so it never receives pointer events. */
 const NO_RAYCAST = () => {};
-
-const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 
 /** What a marker looks like this frame. */
 export interface MarkerLook {
@@ -116,7 +114,8 @@ export function MapMarker({
 
     appearedAt.current ??= clock.elapsedTime;
     const appear = Math.min(1, (clock.elapsedTime - appearedAt.current) / APPEAR_SECONDS);
-    const grow = REDUCED_MOTION ? 1 : MathUtils.lerp(APPEAR_FROM_SCALE, 1, easeOutCubic(appear));
+    const { reduceMotion } = useSettingsStore.getState();
+    const grow = reduceMotion ? 1 : MathUtils.lerp(APPEAR_FROM_SCALE, 1, easeOutCubic(appear));
 
     // The scene is laid out in the projection frame (see toFrame).
     const at = toFrame(lat, lng, s);

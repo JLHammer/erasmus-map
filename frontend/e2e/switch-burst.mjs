@@ -1,6 +1,6 @@
 // Burst screenshots of the 2D/3D switch, on the real GPU: from Aalborg, the north
-// limit, the equator, a panned flat map, and with reduced motion.
-import { collectErrors, launch, openMap, outDir, viewToggle } from "./common.mjs";
+// limit, the equator, a panned flat map, and with the "Reduce motion" setting (a cut).
+import { collectErrors, launch, openMap, outDir, switchSlider, viewToggle } from "./common.mjs";
 
 const OUT = outDir("switch-burst");
 const browser = await launch({ gpu: true });
@@ -35,7 +35,7 @@ async function drag(dx, dy) {
 /** Presses the toggle and screenshots as fast as possible until the switch is over. */
 async function burst(name, seconds = 3.2) {
   const t0 = Date.now();
-  await viewToggle(page).click();
+  await switchSlider(viewToggle(page));
   let i = 0;
   while (Date.now() - t0 < seconds * 1000) {
     const ms = String(Date.now() - t0).padStart(4, "0");
@@ -63,11 +63,14 @@ await drag(-700, 0); // pan east on the flat map
 await shot("i-flat-panned-rest");
 await burst("j-flat-panned-to3d");
 
-// Reduced motion: a fresh page with the system setting emulated.
-await page.emulateMedia({ reducedMotion: "reduce" });
-await page.reload();
-await page.waitForSelector("canvas");
-await page.waitForTimeout(5000);
+// Reduced motion: a fresh page with the setting saved on.
+await page.evaluate(() => {
+  const key = "erasmus-map-settings";
+  const saved = JSON.parse(localStorage.getItem(key));
+  saved.state.reduceMotion = true;
+  localStorage.setItem(key, JSON.stringify(saved));
+});
+await openMap(page, 5000);
 await shot("k-reduced-rest");
 await burst("l-reduced-to2d", 1.2);
 

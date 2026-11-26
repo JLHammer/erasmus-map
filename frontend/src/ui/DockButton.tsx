@@ -1,62 +1,67 @@
 /*
- * DockButton: the layers icon in the middle of the bottom edge, on its own without a
- * round button, so the screen stays as calm as it can. A tap opens the dock
+ * DockButton: a dock's folded icon, centred on its edge of the screen, on its own
+ * without a round button, so the screen stays as calm as it can. A tap opens the dock
  * (Dock.tsx) in its place: the icon goes and the dock unfolds out of where it was.
- * When the dock closes, the icon comes back. Lucide's `layers` is what map apps use
- * for their display options.
+ * When the dock closes, the icon comes back.
  *
- * It sits a little lower than the corner buttons, as it has no circle round it. Like
- * the dock, a tap on it doesn't count as using the screen (see useTouchTracking), so
- * opening the dock doesn't stop the idle spin.
+ * A dock with nothing to show in this view (the left one on the flat map) has no icon.
  */
 
 import type { MouseEvent } from "react";
-import { Layers } from "lucide-react";
+import { Layers, Move } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
+import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { DOCK_ATTRIBUTE, DOCK_BUTTON_ID, DOCK_ID } from "../lib/dock";
-import { REDUCED_MOTION } from "../lib/motion";
+import { DOCK_ATTRIBUTE, dockButtonId, dockId } from "../lib/dock";
 import { SCREEN_MARGIN_PX } from "../lib/placement";
+import { dockKeys, type DockSide } from "../lib/settings";
 import { ROUND_BUTTON_SIZE_PX } from "./panelStyles";
 
-/** How much lower than the corner buttons it sits. */
-const LOWER_PX = 8;
+/** How much closer to the edge than the corner buttons it sits. */
+const CLOSER_PX = 8;
 
-const FADE = REDUCED_MOTION ? { duration: 0 } : { duration: 0.15 };
+const FADE = { duration: 0.15 };
+const INSTANT = { duration: 0 };
 
-const open = (event: MouseEvent) => {
-  useMapStore.getState().setDockOpen(true);
-  // From the keyboard (detail 0), the focus moves on to the dock's first switch.
-  if (event.detail === 0) {
-    requestAnimationFrame(() =>
-      document.querySelector<HTMLElement>(`#${DOCK_ID} [role="switch"]`)?.focus(),
-    );
-  }
-};
+const ICONS = { left: Move, right: Layers } as const satisfies Record<DockSide, unknown>;
 
-export function DockButton() {
-  const dockOpen = useMapStore((s) => s.dockOpen);
+export function DockButton({ side }: { side: DockSide }) {
+  const dockOpen = useMapStore((s) => s.docksOpen[side]);
+  const empty = useMapStore((s) => dockKeys(side, s.view).length === 0);
+  const reduceMotion = useSettingsStore((s) => s.reduceMotion);
   const { t } = useLanguage();
+  const Icon = ICONS[side];
+
+  const open = (event: MouseEvent) => {
+    useMapStore.getState().setDockOpen(side, true);
+    // From the keyboard (detail 0), the focus moves on to the dock's first switch.
+    if (event.detail === 0) {
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>(`#${dockId(side)} [role="switch"]`)?.focus(),
+      );
+    }
+  };
 
   return (
     <AnimatePresence initial={false}>
-      {!dockOpen && (
+      {!dockOpen && !empty && (
         <Button
           key="dock-button"
-          id={DOCK_BUTTON_ID}
+          id={dockButtonId(side)}
           type="button"
-          {...{ [DOCK_ATTRIBUTE]: "" }}
-          aria-label={t.dock}
+          $side={side}
+          {...{ [DOCK_ATTRIBUTE]: side }}
+          aria-label={t.docks[side]}
           onClick={open}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={FADE}
+          transition={reduceMotion ? INSTANT : FADE}
         >
-          <Layers size={26} aria-hidden="true" />
+          <Icon size={26} aria-hidden="true" />
         </Button>
       )}
     </AnimatePresence>
@@ -64,12 +69,12 @@ export function DockButton() {
 }
 
 /** Just the icon, with a finger-sized tap area round it and a soft shadow so it reads over a bright map. */
-const Button = styled(motion.button)`
+const Button = styled(motion.button)<{ $side: DockSide }>`
   position: fixed;
-  left: 50%;
-  bottom: ${SCREEN_MARGIN_PX - LOWER_PX}px;
+  top: 50%;
+  ${({ $side }) => $side}: ${SCREEN_MARGIN_PX - CLOSER_PX}px;
   /* Centred with a margin, not a transform: the press uses the transform. */
-  margin-left: -${ROUND_BUTTON_SIZE_PX / 2}px;
+  margin-top: -${ROUND_BUTTON_SIZE_PX / 2}px;
   display: grid;
   place-items: center;
   width: ${ROUND_BUTTON_SIZE_PX}px;

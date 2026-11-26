@@ -128,6 +128,11 @@ const PhotoRow = styled.div`
   overscroll-behavior-x: contain;
   touch-action: pan-x pan-y;
   scrollbar-width: none;
+
+  /* Snapping would slide the photo on after the finger lifts. */
+  html[data-reduce-motion] & {
+    scroll-snap-type: none;
+  }
 `;
 
 /** The photographer's name, in the photo's bottom-right corner. */

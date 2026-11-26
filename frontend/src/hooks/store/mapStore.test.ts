@@ -215,6 +215,34 @@ describe("settings panel", () => {
     });
   });
 
+  it("takes turns with the info box of a location with one activity, which opens by itself", () => {
+    const s = useMapStore.getState();
+    s.setSettingsOpen(true);
+    s.expandLocation("loc-1", undefined, true);
+    expect(useMapStore.getState()).toMatchObject({
+      settingsOpen: false,
+      expandedLocationIds: ["loc-1"],
+    });
+    s.setSettingsOpen(true);
+    expect(useMapStore.getState()).toMatchObject({
+      settingsOpen: true,
+      expandedLocationIds: [],
+    });
+    // And the accessibility panel, in the same place.
+    s.setAccessibilityOpen(true);
+    s.expandLocation("loc-1", undefined, true);
+    expect(useMapStore.getState().accessibilityOpen).toBe(false);
+    s.setAccessibilityOpen(true);
+    expect(useMapStore.getState()).toMatchObject({
+      accessibilityOpen: true,
+      expandedLocationIds: [],
+    });
+    // A location with several activities stays, with its chips.
+    s.expandLocation("loc-2");
+    s.setSettingsOpen(true);
+    expect(useMapStore.getState().expandedLocationIds).toEqual(["loc-2"]);
+  });
+
   it("stays open when the info box closes", () => {
     const s = useMapStore.getState();
     s.setSettingsOpen(true);
@@ -230,31 +258,114 @@ describe("settings panel", () => {
   });
 });
 
-describe("dock", () => {
-  it("is closed from the start and toggles", () => {
+describe("docks", () => {
+  const docks = () => useMapStore.getState().docksOpen;
+
+  it("are closed from the start and toggle one at a time", () => {
     const s = useMapStore.getState();
-    expect(useMapStore.getState().dockOpen).toBe(false);
-    s.toggleDock();
-    expect(useMapStore.getState().dockOpen).toBe(true);
-    s.toggleDock();
-    expect(useMapStore.getState().dockOpen).toBe(false);
+    expect(docks()).toEqual({ left: false, right: false });
+    s.toggleDock("right");
+    expect(docks()).toEqual({ left: false, right: true });
+    s.toggleDock("left");
+    expect(docks()).toEqual({ left: true, right: true });
+    s.toggleDock("right");
+    expect(docks()).toEqual({ left: true, right: false });
   });
 
-  it("stays open beside the panels and an expanded location", () => {
+  it("close together", () => {
     const s = useMapStore.getState();
-    s.setDockOpen(true);
-    s.setSettingsOpen(true);
-    s.setInfoOpen(true);
-    s.setCreditsOpen(true);
+    s.setDockOpen("left", true);
+    s.setDockOpen("right", true);
+    s.closeDocks();
+    expect(docks()).toEqual({ left: false, right: false });
+  });
+
+  it("close under a panel opening on their side, and stay open beside the others", () => {
+    const s = useMapStore.getState();
+    for (const open of [
+      () => s.setSettingsOpen(true),
+      () => s.setAccessibilityOpen(true),
+      () => s.setInfoOpen(true),
+      () => s.selectActivity("act-1"),
+      () => s.expandLocation("loc-1", undefined, true),
+    ]) {
+      s.resetView();
+      s.setNewsOpen(false);
+      s.setDockOpen("left", true);
+      s.setDockOpen("right", true);
+      open();
+      expect(docks()).toEqual({ left: true, right: false });
+    }
+    for (const open of [() => s.setNewsOpen(true), () => s.setCreditsOpen(true)]) {
+      s.resetView();
+      s.setNewsOpen(false);
+      s.setDockOpen("left", true);
+      s.setDockOpen("right", true);
+      open();
+      expect(docks()).toEqual({ left: false, right: true });
+    }
+  });
+
+  it("stay open beside an expanded location with chips", () => {
+    const s = useMapStore.getState();
+    s.setDockOpen("left", true);
+    s.setDockOpen("right", true);
     s.expandLocation("loc-1");
-    expect(useMapStore.getState().dockOpen).toBe(true);
+    expect(docks()).toEqual({ left: true, right: true });
   });
 
-  it("closes on the idle reset", () => {
+  it("close on the idle reset", () => {
     const s = useMapStore.getState();
-    s.setDockOpen(true);
+    s.setDockOpen("left", true);
+    s.setDockOpen("right", true);
     s.resetView();
-    expect(useMapStore.getState().dockOpen).toBe(false);
+    expect(docks()).toEqual({ left: false, right: false });
+  });
+});
+
+describe("accessibility panel", () => {
+  it("opens and closes with its button", () => {
+    const s = useMapStore.getState();
+    expect(useMapStore.getState().accessibilityOpen).toBe(false);
+    s.toggleAccessibility();
+    expect(useMapStore.getState().accessibilityOpen).toBe(true);
+    s.toggleAccessibility();
+    expect(useMapStore.getState().accessibilityOpen).toBe(false);
+  });
+
+  it("takes turns with the settings, the information and the info box", () => {
+    const s = useMapStore.getState();
+    const open = () => {
+      const { accessibilityOpen, settingsOpen, infoOpen, selectedActivityId } =
+        useMapStore.getState();
+      return { accessibilityOpen, settingsOpen, infoOpen, selectedActivityId };
+    };
+    const onlyAccessibility = {
+      accessibilityOpen: true,
+      settingsOpen: false,
+      infoOpen: false,
+      selectedActivityId: null,
+    };
+    const others: (() => void)[] = [
+      () => s.setSettingsOpen(true),
+      () => s.setInfoOpen(true),
+      () => s.selectActivity("some-activity"),
+    ];
+    for (const openOther of others) {
+      openOther();
+      expect(open().accessibilityOpen).toBe(false);
+      s.setAccessibilityOpen(true);
+      expect(open()).toEqual(onlyAccessibility);
+    }
+    s.setInfoOpen(true);
+    expect(open().accessibilityOpen).toBe(false);
+  });
+
+  it("closes with the idle reset", () => {
+    const s = useMapStore.getState();
+    s.setAccessibilityOpen(true);
+    s.resetView();
+    expect(useMapStore.getState().accessibilityOpen).toBe(false);
   });
 });
 

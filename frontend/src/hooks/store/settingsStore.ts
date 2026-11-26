@@ -16,6 +16,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 
+import { systemReducesMotion } from "../../lib/motion";
 import {
   defaultSettings,
   savedSettings,
@@ -33,6 +34,9 @@ export const SETTINGS_STORAGE_KEY = "erasmus-map-settings";
  */
 const SETTINGS_VERSION = 1;
 
+/** Read once at start-up, so "Reset to defaults" and what's saved agree on it. */
+const SYSTEM_REDUCES_MOTION = systemReducesMotion();
+
 interface SettingsActions {
   setSetting: <K extends SettingKey>(key: K, value: Settings[K]) => void;
   /** Every setting back to its default, saved ones included. */
@@ -44,9 +48,9 @@ export type SettingsState = Settings & SettingsActions;
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set) => ({
-      ...defaultSettings(),
+      ...defaultSettings(SYSTEM_REDUCES_MOTION),
       setSetting: (key, value) => set({ [key]: value } as Partial<Settings>),
-      resetSettings: () => set(defaultSettings()),
+      resetSettings: () => set(defaultSettings(SYSTEM_REDUCES_MOTION)),
     }),
     {
       name: SETTINGS_STORAGE_KEY,
@@ -54,7 +58,7 @@ export const useSettingsStore = create<SettingsState>()(
       storage: createJSONStorage(() => localStorage),
       // A save from another version is dropped quietly, so every setting starts at its default.
       migrate: () => ({}),
-      partialize: (s) => settingsToSave(s),
+      partialize: (s) => settingsToSave(s, SYSTEM_REDUCES_MOTION),
       merge: (saved, current) => ({ ...current, ...savedSettings(saved) }),
     },
   ),

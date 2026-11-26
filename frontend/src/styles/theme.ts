@@ -4,6 +4,8 @@ export const theme = {
     text: "#FFFFFF",
     /** Secondary text, e.g. the facts under a title. */
     textMuted: "#FFFFFFB3",
+    /** Something that can't be used right now, e.g. the dock's spin switch with reduced motion. */
+    disabled: "#FFFFFF66",
     pin: "#F2A541",
     pinExpanded: "#E4572E",
     pinOutline: "#FFFFFF",

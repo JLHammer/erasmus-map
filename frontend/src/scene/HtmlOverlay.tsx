@@ -49,10 +49,20 @@ interface HtmlOverlayProps {
   place: (box: ScreenSize, screen: ScreenSize, camera: Camera) => ScreenPoint;
   /** The place on the map this overlay belongs to: it fades out as that turns over the horizon. */
   fadeAt: LatLng;
+  /**
+   * Its stacking level against the fixed UI: 0 (the default) under it, 1 over the
+   * docks, for a panel-like overlay in a side column (the info box).
+   */
+  layer?: 0 | 1;
   children: ReactNode;
 }
 
-export function HtmlOverlay({ place, fadeAt: { lat, lng }, children }: HtmlOverlayProps) {
+export function HtmlOverlay({
+  place,
+  fadeAt: { lat, lng },
+  layer = 0,
+  children,
+}: HtmlOverlayProps) {
   // Available here thanks to R3F's context bridge, but not inside <Html>.
   const theme = useTheme();
   const elementRef = useRef<HTMLDivElement | null>(null);
@@ -94,7 +104,7 @@ export function HtmlOverlay({ place, fadeAt: { lat, lng }, children }: HtmlOverl
 
   return (
     // zIndex 0 keeps overlays under the fixed UI (e.g. ViewToggle) instead of drei's default of on top.
-    <Html calculatePosition={calculatePosition} zIndexRange={[0, 0]}>
+    <Html calculatePosition={calculatePosition} zIndexRange={[layer, layer]}>
       <ThemeProvider theme={theme}>
         <div
           ref={measure}

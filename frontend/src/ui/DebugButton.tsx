@@ -1,12 +1,7 @@
 /*
- * DebugButton: the round bug just left of the settings gear, in the bottom-right
- * corner. It switches debug mode on and off (hooks/store/debugStore.ts). The icon
- * shows what a click does: a bug while it's off (click to open), a crossed-out bug
- * while it's on (click to close). Debug mode shows the debug panel
- * (DebugPanel), where each debug tool is switched on and off.
- *
- * Only in builds with the debug tools (__DEBUG_TOOLS__ in vite.config.ts): App
- * loads it lazily. It looks like the other round buttons.
+ * DebugButton: the round bug just left of the accessibility button, in the bottom-right
+ * corner. Dev-only; only in builds with the debug tools (__DEBUG_TOOLS__ in vite.config.ts): App
+ * loads it lazily.
  */
 
 import { Bug, BugOff } from "lucide-react";
@@ -40,7 +35,7 @@ export function DebugButton() {
 const Button = styled.button`
   ${roundButton}
   position: fixed;
-  right: ${SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX}px;
+  right: ${SCREEN_MARGIN_PX + 2 * (ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX)}px;
   bottom: ${SCREEN_MARGIN_PX}px;
   background-color: ${({ theme }) => theme.colors.glass};
   backdrop-filter: blur(8px);

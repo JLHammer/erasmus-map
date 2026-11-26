@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SETTINGS_STORAGE_KEY } from "./settingsStore";
 
@@ -44,6 +44,42 @@ describe("settings store", () => {
   it("drops a save from another version", async () => {
     saved.set(SETTINGS_STORAGE_KEY, JSON.stringify({ state: { graticule: true }, version: 0 }));
     expect((await load()).getState().graticule).toBe(false);
+  });
+
+  describe("reduced motion", () => {
+    const system = (reduces: boolean) => vi.stubGlobal("matchMedia", () => ({ matches: reduces }));
+    afterEach(() => system(false));
+
+    it("starts at the system's setting", async () => {
+      system(true);
+      expect((await load()).getState().reduceMotion).toBe(true);
+      system(false);
+      expect((await load()).getState().reduceMotion).toBe(false);
+    });
+
+    it("can be overridden either way, and stays so over a reload", async () => {
+      for (const reduces of [true, false]) {
+        saved.clear();
+        system(reduces);
+        (await load()).getState().setSetting("reduceMotion", !reduces);
+        expect((await load()).getState().reduceMotion).toBe(!reduces);
+      }
+    });
+
+    it("keeps following the system when only other settings were changed", async () => {
+      system(false);
+      (await load()).getState().setSetting("graticule", true);
+      system(true);
+      expect((await load()).getState()).toMatchObject({ graticule: true, reduceMotion: true });
+    });
+
+    it("resets to the system's setting", async () => {
+      system(true);
+      const store = await load();
+      store.getState().setSetting("reduceMotion", false);
+      store.getState().resetSettings();
+      expect(store.getState().reduceMotion).toBe(true);
+    });
   });
 
   it("resets everything to the defaults", async () => {

@@ -8,7 +8,8 @@
 import { collectErrors, launch, log, openMap, outDir, waitForSwitch } from "./common.mjs";
 
 const OUT = outDir("settings");
-const browser = await launch();
+// The real GPU: under software GL a frame takes seconds, so the dock's clicks come too early.
+const browser = await launch({ gpu: true });
 const page = await (
   await browser.newContext({ viewport: { width: 1920, height: 1080 } })
 ).newPage();
@@ -31,7 +32,7 @@ const panel = page.locator("#settings-panel");
 // Danish or English, so the steps work in either language.
 const gear = page.getByRole("button", { name: /^(indstillinger|settings)$/i });
 // In the dock, not the panel.
-const linesSwitch = page.getByRole("toolbar").getByRole("switch", {
+const linesSwitch = page.locator("#dock-right").getByRole("switch", {
   name: /^(vis længde- og breddegrader|show latitude and longitude lines)$/i,
 });
 const highlightSwitch = panel.getByRole("switch", { name: /^(fremhæv|highlight)/i });
@@ -43,12 +44,18 @@ const heading = () => panel.getByRole("heading", { level: 2 }).textContent();
 const saved = () =>
   page.evaluate(() => JSON.parse(localStorage.getItem("erasmus-map-settings") ?? "null")?.state);
 
+// The lines switch is in the right dock, which is folded until it is opened. The
+// settings panel covers it, so it's switched from the keyboard.
+const openDock = () => page.evaluate(() => window.__store.getState().setDockOpen("right", true));
+
 log("closed at start", !(await panel.isVisible()));
 await gear.click();
 log("open", await panel.isVisible());
 await shot("1-panel");
 
-await linesSwitch.click();
+log("groups", await panel.getByRole("heading", { level: 3 }).allTextContents());
+await openDock();
+await linesSwitch.press("Enter");
 await shot("2-lines-on", 1500);
 
 log("spacing only on Advanced", !(await panel.getByRole("button", { name: "30°" }).count()));
@@ -85,6 +92,7 @@ log("closed by the idle reset", !(await panel.isVisible()));
 await openMap(page, 4000);
 await gear.click();
 log("opens on the main page", await heading());
+await openDock();
 log("lines still on after a reload", await linesSwitch.getAttribute("aria-checked"));
 log("no debug switch", !(await panel.getByRole("switch", { name: /debug/i }).count()));
 await shot("6-after-reload", 1500);
@@ -99,6 +107,20 @@ log("info panel closes it", !(await panel.isVisible()));
 await gear.click();
 await page.evaluate(() => window.__store.getState().selectActivity("any-activity"));
 log("info box closes it", !(await panel.isVisible()));
+
+// A location with one activity opens its info box by itself, in the panel's place.
+await page.evaluate(() => window.__store.getState().selectActivity(null));
+await gear.click();
+await page.evaluate(() => {
+  const { _id, position } = window.__locations[0];
+  window.__store.getState().expandLocation(_id, { ...position }, true);
+});
+log("a one-activity location closes it", !(await panel.isVisible()));
+await gear.click();
+log("and it closes the location", {
+  settings: await panel.isVisible(),
+  expanded: await page.evaluate(() => window.__store.getState().expandedLocationIds.length),
+});
 
 log("console errors", errors);
 console.log(`Screenshots in ${OUT}`);

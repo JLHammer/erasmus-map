@@ -84,4 +84,15 @@ export const waitForSwitch = (page) =>
 export const viewToggle = (page) =>
   page.getByRole("button", { name: /Skift til \dD|Switch to \dD/ });
 
+/**
+ * Switches a two-sided slider (the 2D/3D or DA/EN one) with a tap on its other side, the
+ * one its label names. A tap on the side that's already on does nothing.
+ */
+export async function switchSlider(button, { touch = false } = {}) {
+  const right = /3D|English/.test(await button.getAttribute("aria-label"));
+  const { width, height } = await button.boundingBox();
+  const position = { x: width * (right ? 0.75 : 0.25), y: height / 2 };
+  await (touch ? button.tap({ position }) : button.click({ position }));
+}
+
 export const log = (label, value) => console.log(label.padEnd(34), JSON.stringify(value));

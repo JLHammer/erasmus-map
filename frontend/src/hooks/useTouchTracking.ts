@@ -8,7 +8,7 @@ import { useMapStore } from "./store/mapStore";
  * mapStore), not only those on the map and the panels: a tap on a button or the dock
  * too, and a key or the mouse wheel while developing. The idle spin waits on it.
  *
- * Touches on the dock and its layers button (ui/Dock.tsx, ui/DockButton.tsx) don't count: its switches work on their own, so
+ * Touches on the docks and their icons (ui/Dock.tsx, ui/DockButton.tsx) don't count: their switches work on their own, so
  * e.g. showing the borders doesn't stop the spin, and switching the spin on doesn't
  * cancel itself.
  *

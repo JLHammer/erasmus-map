@@ -22,6 +22,7 @@ import {
 } from "../lib/settings";
 import { BackButton, CloseButton, Content, Panel, Scroller, Title } from "./Panel";
 import { DOCKED_PANEL_BOTTOM_PX, DOCKED_PANEL_TOP_PX } from "./panelStyles";
+import { SettingSwitch } from "./SettingSwitch";
 
 /** For the settings button's aria-controls. */
 export const SETTINGS_PANEL_ID = "settings-panel";
@@ -98,33 +99,12 @@ function Groups({ groups }: { groups: ReturnType<typeof settingGroups> }) {
 function Setting({ settingKey }: { settingKey: SettingKey }) {
   switch (SETTINGS[settingKey].kind) {
     case "switch":
-      return <SwitchControl settingKey={settingKey as KeyOfKind<"switch">} />;
+      return <SettingSwitch settingKey={settingKey as KeyOfKind<"switch">} />;
     case "slider":
       return <SliderControl settingKey={settingKey as KeyOfKind<"slider">} />;
     case "choice":
       return <ChoiceControl settingKey={settingKey as KeyOfKind<"choice">} />;
   }
-}
-
-/** The whole row is the switch, so it's easy to hit with a finger. */
-function SwitchControl({ settingKey }: { settingKey: KeyOfKind<"switch"> }) {
-  const { t } = useLanguage();
-  const on = useSettingsStore((s) => s[settingKey]);
-  const setSetting = useSettingsStore((s) => s.setSetting);
-
-  return (
-    <SwitchRow
-      type="button"
-      role="switch"
-      aria-checked={on}
-      onClick={() => setSetting(settingKey, !on)}
-    >
-      <span>{t.settingLabels[settingKey]}</span>
-      <Track $on={on} aria-hidden="true">
-        <Knob $on={on} />
-      </Track>
-    </SwitchRow>
-  );
 }
 
 function SliderControl({ settingKey }: { settingKey: KeyOfKind<"slider"> }) {
@@ -211,41 +191,6 @@ const GroupTitle = styled.h3`
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-`;
-
-const SwitchRow = styled.button`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 44px;
-  font-size: 15px;
-  text-align: left;
-`;
-
-const Track = styled.span<{ $on: boolean }>`
-  position: relative;
-  flex: none;
-  width: 44px;
-  height: 26px;
-  border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 999px;
-  background-color: ${({ theme, $on }) => ($on ? theme.colors.text : theme.colors.glass)};
-  transition: background-color 0.15s ease-out;
-`;
-
-const Knob = styled.span<{ $on: boolean }>`
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background-color: ${({ theme, $on }) => ($on ? theme.colors.background : theme.colors.text)};
-  transform: translateX(${({ $on }) => ($on ? 18 : 0)}px);
-  transition:
-    transform 0.15s ease-out,
-    background-color 0.15s ease-out;
 `;
 
 const Field = styled.div`
