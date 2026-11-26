@@ -1,34 +1,29 @@
 /*
- * DebugPanel: shown at the bottom of the screen, in the middle, while debug mode is
- * on (the bug button, DebugButton). A switch for each debug tool along its top, and
+ * DebugPanel: shown on the right-hand side while debug mode is on
+ * (the bug button, DebugButton). A switch for each debug tool along its top, and
  * below them the specs readout while that one is on: how the app runs on this
- * screen, to see what the kiosk's TV can take.
- *
- * The numbers come from the probe in the scene (scene/debug/SpecsProbe.tsx), twice a
- * second, through debugStore. The labels are in i18n/strings.ts, and the numbers are
- * shown in the language's locale.
+ * screen, to see what the kiosk's TV can handle.
  *
  * Only in builds with the debug tools (__DEBUG_TOOLS__ in vite.config.ts): App
- * loads it lazily. Like the other panels it counts touches, so background
- * refetches wait while it's used.
+ * loads it lazily.
  */
 
 import { useId, type PointerEvent } from "react";
 import styled from "styled-components";
 
-import { useDebugStore, type DebugTool } from "../hooks/store/debugStore";
+import { isRightSideTaken, useDebugStore, type DebugTool } from "../hooks/store/debugStore";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { SCREEN_MARGIN_PX } from "../lib/placement";
 import { formatUptime } from "../lib/specs";
 import { Panel, Scroller } from "./Panel";
-import { DOCKED_PANEL_TOP_PX } from "./panelStyles";
+import { DOCKED_PANEL_BOTTOM_PX, DOCKED_PANEL_TOP_PX } from "./panelStyles";
 
 /** For the bug button's aria-controls. */
 export const DEBUG_PANEL_ID = "debug-panel";
 
 /** The switches along the top, in this order. */
-const TOOLS: readonly DebugTool[] = ["specs", "antimeridian"];
+const TOOLS: readonly DebugTool[] = ["specs", "mapSeams"];
 
 const handlePointerDown = (event: PointerEvent) =>
   useMapStore.getState().touchStart(event.timeStamp);
@@ -36,11 +31,12 @@ const handlePointerUp = (event: PointerEvent) => useMapStore.getState().touchEnd
 
 export function DebugPanel() {
   const on = useDebugStore((s) => s.on);
+  const rightSideTaken = useMapStore(isRightSideTaken);
   const showSpecs = useDebugStore((s) => s.specs);
   const { t } = useLanguage();
   const titleId = useId();
 
-  if (!on) return null;
+  if (!on || rightSideTaken) return null;
 
   return (
     <Box
@@ -185,12 +181,11 @@ function Specs() {
 
 const Box = styled(Panel)`
   position: fixed;
-  left: 50%;
-  bottom: ${SCREEN_MARGIN_PX}px;
-  width: min(440px, calc(100vw - 32px));
-  /* Stays below the buttons along the top edge. */
-  max-height: calc(100dvh - ${DOCKED_PANEL_TOP_PX + SCREEN_MARGIN_PX}px);
-  transform: translateX(-50%);
+  /* At the top of the column, so the switches stay put when the specs are switched off. */
+  top: ${DOCKED_PANEL_TOP_PX}px;
+  right: ${SCREEN_MARGIN_PX}px;
+  /* Stays above the bug button and the gear. */
+  max-height: calc(100dvh - ${DOCKED_PANEL_TOP_PX + DOCKED_PANEL_BOTTOM_PX}px);
 `;
 
 const Header = styled.div`

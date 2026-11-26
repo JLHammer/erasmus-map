@@ -1,3 +1,6 @@
+/** The lines of the map seams overlay (scene/debug/MapSeams.tsx). */
+export type SeamLine = "cut" | "centralMeridian" | "imageEdge" | "primeMeridian";
+
 /** How the app runs, measured over the last half second by scene/debug/SpecsProbe.tsx. */
 export interface FrameSpecs {
   fps: number;

@@ -11,6 +11,7 @@
 import type { DebugTool } from "../hooks/store/debugStore";
 import type { DockKey, DockSide, MotionOnlyKey, SettingGroup, SettingKey } from "../lib/settings";
 import { LOCALES, type Language } from "../sanity/languages";
+import type { SeamLine } from "../types/debug";
 
 export interface Strings {
   /** The page's <title>. */
@@ -79,6 +80,8 @@ export interface DebugStrings {
   mode: string;
   /** A label for each switch in the debug panel. */
   tools: Record<DebugTool, string>;
+  /** The names beside the map seams overlay's lines. */
+  seamLines: Record<SeamLine, string>;
   /** The specs readout's group headings and row labels. */
   performance: string;
   rendering: string;
@@ -197,7 +200,13 @@ const da: Strings = {
   ],
   debug: {
     mode: "Debugtilstand",
-    tools: { specs: "Specs", antimeridian: "Antimeridian" },
+    tools: { specs: "Specs", mapSeams: "Kortets sømme" },
+    seamLines: {
+      cut: "Central antimeridian (snit)",
+      centralMeridian: "Centralmeridian",
+      imageEdge: "Antimeridian (180°, billedkant)",
+      primeMeridian: "Nulmeridian (0°)",
+    },
     performance: "Ydelse",
     rendering: "Tegning",
     device: "Enhed",
@@ -302,7 +311,13 @@ const en: Strings = {
   ],
   debug: {
     mode: "Debug mode",
-    tools: { specs: "Specs", antimeridian: "Antimeridian" },
+    tools: { specs: "Specs", mapSeams: "Map seams" },
+    seamLines: {
+      cut: "Central antimeridian (cut)",
+      centralMeridian: "Central meridian",
+      imageEdge: "Antimeridian (180°, image edge)",
+      primeMeridian: "Prime meridian (0°)",
+    },
     performance: "Performance",
     rendering: "Rendering",
     device: "Device",

@@ -4,7 +4,7 @@
  * loads it lazily.
  */
 
-import { Bug, BugOff } from "lucide-react";
+import { Bug } from "lucide-react";
 import styled from "styled-components";
 
 import { useDebugStore } from "../hooks/store/debugStore";
@@ -17,7 +17,6 @@ export function DebugButton() {
   const on = useDebugStore((s) => s.on);
   const toggleDebug = useDebugStore((s) => s.toggleDebug);
   const { t } = useLanguage();
-  const Icon = on ? BugOff : Bug;
 
   return (
     <Button
@@ -27,7 +26,7 @@ export function DebugButton() {
       aria-controls={DEBUG_PANEL_ID}
       onClick={toggleDebug}
     >
-      <Icon size={22} aria-hidden="true" />
+      <Bug size={22} aria-hidden="true" />
     </Button>
   );
 }

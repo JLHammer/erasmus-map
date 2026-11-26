@@ -8,19 +8,19 @@
  */
 
 import { useDebugStore } from "../../hooks/store/debugStore";
-import { Antimeridian } from "./Antimeridian";
+import { MapSeams } from "./MapSeams";
 import { SpecsProbe } from "./SpecsProbe";
 
 export function DebugScene() {
   const on = useDebugStore((s) => s.on);
   const specs = useDebugStore((s) => s.specs);
-  const antimeridian = useDebugStore((s) => s.antimeridian);
+  const mapSeams = useDebugStore((s) => s.mapSeams);
 
   if (!on) return null;
 
   return (
     <>
-      {antimeridian && <Antimeridian />}
+      {mapSeams && <MapSeams />}
       {specs && <SpecsProbe />}
     </>
   );

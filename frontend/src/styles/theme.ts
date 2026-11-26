@@ -40,11 +40,14 @@ export const theme = {
     shadow: "#00000073",
     /** Dark backing for small text on top of a photo, e.g. the photo credit. */
     scrim: "#0000008C",
-    /** Colours for the antimeridian debug overlay (scene/debug/Antimeridian.tsx). */
+    /** Colours for the map seams debug overlay (scene/debug/MapSeams.tsx). */
     debug: {
       cut: "#FF00FF",
+      centralMeridian: "#00FF00",
       imageEdge: "#00FFFF",
+      primeMeridian: "#FF8000",
       framePole: "#FFFF00",
+      /** Like the central meridian, which it's on. */
       projectionCenter: "#00FF00",
     },
   },

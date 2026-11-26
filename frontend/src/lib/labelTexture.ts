@@ -1,12 +1,13 @@
 /*
- * labelTexture.ts: what a place name on the map looks like (see labels.ts).
+ * labelTexture.ts: what a name on the map looks like (see labels.ts).
  *
  * - Country names: small capitals with wide letter spacing, in a soft white, as on
  *   printed maps. A bit bigger for the most important countries. Long names wrap
  *   onto two lines.
  * - City names: bold white, under the location's pin.
+ * - The debug overlay's line names: bold, in their line's colour.
  *
- * Both have a dark halo, so they read over the bright day side of the globe, the
+ * All have a dark halo, so they read over the bright day side of the globe, the
  * night side and the coastlines alike.
  *
  * Like the pins (pinMarker.ts), each name is drawn once on a 2D canvas in the system
@@ -66,7 +67,7 @@ function setUp(ctx: CanvasRenderingContext2D, style: LabelStyle) {
   ctx.letterSpacing = `${style.letterSpacing}px`;
 }
 
-/** Images by kind, rank and text. Shared by every label that looks the same. */
+/** Images by style and text. Shared by every label that looks the same. */
 const images = new Map<string, LabelImage>();
 
 /**
@@ -74,8 +75,22 @@ const images = new Map<string, LabelImage>();
  * CountryLabel). Shared, so never dispose its texture.
  */
 export function labelImage(text: string, kind: LabelKind, rank = 1): LabelImage {
-  const style = styleFor(kind, rank);
-  const key = `${kind}:${style.font}:${text}`;
+  return drawImage(
+    text,
+    styleFor(kind, rank),
+    kind === "country" ? COUNTRY_MAX_WIDTH_PX : Infinity,
+  );
+}
+
+/** The image for a line's name in the debug overlay (scene/debug/MapSeams.tsx). Shared, like labelImage's. */
+export function lineLabelImage(text: string, color: string): LabelImage {
+  const style = { font: `700 14px ${theme.fonts.body}`, letterSpacing: 0, lineHeight: 18, color };
+  return drawImage(text, style, Infinity);
+}
+
+/** Draws a text in a style, on two lines when it's wider than `maxWidth`. */
+function drawImage(text: string, style: LabelStyle, maxWidth: number): LabelImage {
+  const key = `${style.font}:${style.color}:${maxWidth}:${text}`;
   let image = images.get(key);
   if (image) return image;
 
@@ -84,7 +99,7 @@ export function labelImage(text: string, kind: LabelKind, rank = 1): LabelImage 
   // Letter spacing is also added after the last letter, which would push the text off centre.
   const measure = (line: string) =>
     measureContext!.measureText(line).width - (line ? style.letterSpacing : 0);
-  const lines = kind === "country" ? wrapLabel(text, COUNTRY_MAX_WIDTH_PX, measure) : [text];
+  const lines = wrapLabel(text, maxWidth, measure);
 
   const width = Math.ceil(Math.max(...lines.map(measure)) + 2 * HALO_PX);
   const height = Math.ceil(lines.length * style.lineHeight + 2 * HALO_PX);
