@@ -41,10 +41,11 @@ export const roundButton = css`
   height: ${ROUND_BUTTON_SIZE_PX}px;
   border: 1px solid ${({ theme }) => theme.colors.glassBorder};
   border-radius: 50%;
+  /* The release: a short glow after the finger lifts. The press has its own, faster timing (:active). */
   transition:
-    background-color 0.15s ease-out,
-    color 0.15s ease-out,
-    transform 0.1s ease-out;
+    background-color 0.25s ease-out,
+    color 0.25s ease-out,
+    transform 0.2s ease-out;
 
   /*
    * A button whose panel is open stays lit, so you can see which window is active.
@@ -65,10 +66,17 @@ export const roundButton = css`
     }
   }
 
-  /* The touchscreen's version of hover: lights up and presses in under the finger. */
+  /*
+   * The touchscreen's version of hover: lights up and presses in under the finger.
+   * It lights up at once, as a quick tap is over before a fade would be.
+   */
   &:active {
     background-color: ${({ theme }) => theme.colors.text};
     color: ${({ theme }) => theme.colors.background};
-    transform: scale(0.92);
+    transform: scale(0.88);
+    transition:
+      background-color 0s,
+      color 0s,
+      transform 0.06s ease-out;
   }
 `;

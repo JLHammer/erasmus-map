@@ -76,6 +76,9 @@ export const GlobalStyle = createGlobalStyle`
   button {
     background-color: transparent;
     cursor: pointer;
+    /* On the touchscreen: quick taps don't zoom the page, and a long press doesn't select the label. */
+    touch-action: manipulation;
+    user-select: none;
   }
 
   img,

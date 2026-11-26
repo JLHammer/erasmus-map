@@ -86,10 +86,12 @@ const Button = styled(motion.button)<{ $side: DockSide }>`
   color: ${({ theme }) => theme.colors.text};
   filter: drop-shadow(0 1px 3px ${({ theme }) => theme.colors.shadow});
   cursor: pointer;
-  transition: transform 0.1s ease-out;
+  transition: transform 0.2s ease-out;
 
+  /* The same quick press-in and slower release as the round buttons. */
   &:active {
     transform: scale(0.88);
+    transition-duration: 0.06s;
   }
 
   &:focus-visible {
