@@ -12,11 +12,16 @@
  * hides the one segment that crosses it. The result is a GeoBuffer of (lat, lng, height) points, which
  * scene/GeoLines.tsx passes straight to the line shader, so the lines morph
  * together with the globe.
+ *
+ * Borders that aren't settled (disputed, ceasefire lines) are dashed, as on most maps.
+ * The gaps are cut here, so the line shader draws them like any other line.
  */
 
-import type { Feature, Geometry, Position } from "geojson";
+import type { Feature, GeoJsonProperties, Geometry, Position } from "geojson";
+import { MathUtils } from "three";
 
 import type { GeoBuffer } from "../types/geo";
+import { wrapLng } from "./geo";
 
 /** Max length of one drawn segment, in degrees. Smaller = smoother curves, more vertices. */
 const MAX_SEGMENT_DEG = 2;
@@ -25,10 +30,67 @@ const MAX_SEGMENT_DEG = 2;
 export const GEO_LINE_HEIGHT = 0.001;
 
 /**
- * The part of a GeoJSON FeatureCollection this file reads: each feature's geometry.
- * A full FeatureCollection fits, and so does a bare { features: [{ geometry }] }.
+ * Length of a dash plus the gap after it, in degrees of arc (about 28 km), half each.
+ * A line has at least two dashes, so a short one gets shorter dashes.
  */
-type GeometryCollectionLike = { features: readonly Pick<Feature<Geometry | null>, "geometry">[] };
+const DASH_PERIOD_DEG = 0.25;
+
+/**
+ * The part of a GeoJSON FeatureCollection this file reads: each feature's geometry, and
+ * its properties if it has any. A full FeatureCollection fits, and so does a bare
+ * { features: [{ geometry }] }.
+ */
+type GeometryCollectionLike = {
+  features: readonly (Pick<Feature<Geometry | null>, "geometry"> & {
+    properties?: GeoJsonProperties;
+  })[];
+};
+
+/**
+ * True for a border Natural Earth doesn't class as an international boundary: disputed,
+ * indefinite or a line of control. Other lines (coastlines, the graticule) have no class.
+ */
+function isUnsettled(properties: GeoJsonProperties | undefined) {
+  const type: unknown = properties?.FEATURECLA;
+  return typeof type === "string" && !type.startsWith("International boundary");
+}
+
+/** Distance between two nearby [lng, lat] points, in degrees of arc. */
+function arcDegrees([lng0, lat0]: Position, [lng1, lat1]: Position) {
+  const dLng = wrapLng(lng1 - lng0) * Math.cos(((lat0 + lat1) / 2) * MathUtils.DEG2RAD);
+  return Math.hypot(dLng, lat1 - lat0);
+}
+
+/** Cuts a line into dashes of equal length, with one at each end. */
+function dashes(line: Position[]): Position[][] {
+  const lengths = line.slice(1).map((point, i) => arcDegrees(line[i], point));
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  const count = Math.max(2, Math.round(total / DASH_PERIOD_DEG));
+  // Dashes and the gaps between them take turns: one gap fewer than dashes.
+  const part = total / (2 * count - 1);
+
+  const out: Position[][] = Array.from({ length: count }, () => []);
+  let start = 0; // how far along the line the current piece starts
+  for (const [i, length] of lengths.entries()) {
+    const end = start + length;
+    const [lng0, lat0] = line[i];
+    const dLng = wrapLng(line[i + 1][0] - lng0);
+    const dLat = line[i + 1][1] - lat0;
+    const pointAt = (distance: number): Position => {
+      const t = (distance - start) / length;
+      return [lng0 + dLng * t, lat0 + dLat * t];
+    };
+    for (const [n, dash] of out.entries()) {
+      const from = Math.max(start, 2 * n * part);
+      const to = Math.min(end, (2 * n + 1) * part);
+      if (from >= to) continue; // this piece has no part of that dash
+      if (dash.length === 0) dash.push(pointAt(from));
+      dash.push(pointAt(to));
+    }
+    start = end;
+  }
+  return out;
+}
 
 /**
  * Every line (ring or line string) in a geometry, as lists of [lng, lat].
@@ -54,6 +116,7 @@ function linesOf(geometry: Geometry | null): Position[][] {
  * are one segment, ready for drei's <Line segments> (real line widths, unlike
  * THREE.LineSegments, which is always 1px). Segments are split
  * linearly in lat/lng, so they match the flat map exactly and the globe closely.
+ * Borders that aren't settled come out dashed.
  */
 export function geoLineSegments(
   collection: GeometryCollectionLike,
@@ -62,12 +125,14 @@ export function geoLineSegments(
   const out: number[] = [];
 
   for (const feature of collection.features) {
-    for (const line of linesOf(feature.geometry)) {
+    const whole = linesOf(feature.geometry);
+    const lines = isUnsettled(feature.properties) ? whole.flatMap(dashes) : whole;
+    for (const line of lines) {
       for (let i = 1; i < line.length; i++) {
         const [lng0, lat0] = line[i - 1];
         const [rawLng1, lat1] = line[i];
         // Across the antimeridian, go the short way: 179° to -179° becomes 179° to 181°.
-        const lng1 = lng0 + (((((rawLng1 - lng0 + 180) % 360) + 360) % 360) - 180);
+        const lng1 = lng0 + wrapLng(rawLng1 - lng0);
 
         const steps = Math.max(
           1,

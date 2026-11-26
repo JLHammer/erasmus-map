@@ -135,7 +135,7 @@ The app shows these credits too, in the credits panel behind the © button in th
 
 The stars are converted by `frontend/scripts/build-stars.mjs`, and the country label points by `frontend/scripts/build-country-labels.mjs` (how to run each is at the top of the script). The label points hold only each country's code, label position and zoom level: the names come from the browser's `Intl.DisplayNames`, in Danish or English.
 
-The Natural Earth files are the GeoJSON versions from [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson), slimmed down for the map: properties removed and coordinates rounded to 4 decimals (about 11 m). The country label points are rounded to 2 decimals.
+The Natural Earth files are the GeoJSON versions from [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson), slimmed down for the map: coordinates rounded to 4 decimals (about 11 m) and properties removed, except each border's type (`FEATURECLA`), which tells disputed borders from settled ones. The country label points are rounded to 2 decimals. Which borders the map shows follows Denmark's position first, then the EU's: lines neither regards as a border are left out (Crimea, the Green Line on Cyprus, Somaliland, Hong Kong, Macao), the Kerch Strait is Ukraine's border with Russia, the Golan Heights' line is on the Israeli side, Western Sahara's is its border with Morocco, and the other borders that aren't settled are dashed.
 
 ## Author
 
