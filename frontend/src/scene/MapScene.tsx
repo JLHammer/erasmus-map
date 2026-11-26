@@ -1,8 +1,7 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 
 import { useMapLocations } from "../hooks/queries/useActivities";
-import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { CAMERA_FOV } from "../lib/zoom";
 import { theme } from "../styles/theme";
@@ -43,17 +42,9 @@ const DebugScene = __DEBUG_TOOLS__
 export function MapScene() {
   // Fetched out here and passed in, so the data doesn't depend on the Canvas's own React tree.
   const { data: locations = NO_LOCATIONS } = useMapLocations();
-  // The dock's switches (lib/settings.ts).
-  const showPins = useSettingsStore((s) => s.pins);
-  const showLabels = useSettingsStore((s) => s.labels);
+  // Two of the dock's switches (lib/settings.ts). The other layers read their own.
   const showBorders = useSettingsStore((s) => s.borders);
   const showCoastlines = useSettingsStore((s) => s.coastlines);
-  // With the pins hidden, the city names (which belong to the pins), the chips and
-  // the info box go too, and an expanded location collapses.
-  const pinned = showPins ? locations : NO_LOCATIONS;
-  useEffect(() => {
-    if (!showPins) useMapStore.getState().expandLocation(null);
-  }, [showPins]);
 
   return (
     <SceneErrorBoundary>
@@ -91,15 +82,15 @@ export function MapScene() {
             lineWidth={1}
             visible={showBorders}
           />
-          {showLabels && <Labels locations={pinned} />}
-          <Pins locations={pinned} />
+          <Labels locations={locations} />
+          <Pins locations={locations} />
         </Suspense>
         {/* A tap that hits no pin collapses the expanded location (instead of onPointerMissed). */}
         <BackgroundTap />
         <CameraRig />
         {/* HTML overlays for the expanded location (see HtmlOverlay). */}
-        <ActivityChips locations={pinned} />
-        <InfoBox locations={pinned} />
+        <ActivityChips locations={locations} />
+        <InfoBox locations={locations} />
         <TouchControls />
         <ReloadOnContextLoss />
         {/* Debug tools, e.g. the specs probe and where the globe is cut open (see scene/debug/). */}

@@ -28,6 +28,7 @@
 import type { MapMarkerItem } from "../types/clusters";
 import type { LatLng } from "../types/geo";
 import type { ScreenPoint } from "../types/screen";
+import { fadeToward } from "./fade";
 
 /** A country's label, as stored in public/geo/country-labels.json. */
 export interface CountryLabel {
@@ -171,13 +172,26 @@ export function isOnScreen(box: ScreenBox, width: number, height: number) {
   return box.right > 0 && box.left < width && box.bottom > 0 && box.top < height;
 }
 
-/** Seconds a label takes to fade fully in or out when it's placed or left out. */
-export const LABEL_FADE_SECONDS = 0.25;
+/**
+ * Seconds a label takes to fade fully in when there's room for it. Slow enough that a
+ * name turning up in the middle of the globe doesn't pop, quick enough that names can
+ * be read in a fast drag (at 0.8, only half of them are ever fully in).
+ */
+export const LABEL_FADE_IN_SECONDS = 0.5;
 
-/** Moves a fade value (0–1) towards `target` (0 or 1) by one frame of `dt` seconds. */
-export function fadeToward(current: number, target: number, dt: number) {
-  const step = dt / LABEL_FADE_SECONDS;
-  return target > current ? Math.min(target, current + step) : Math.max(target, current - step);
+/** Seconds a label takes to fade out when it's left out: quick, as another one takes its space. */
+export const LABEL_FADE_OUT_SECONDS = 0.25;
+
+/**
+ * How far a label has faded in (0–1), `dt` seconds later. `instant` puts a placed label
+ * straight in, for while its layer is being switched on: the layer's own fade
+ * (lib/fade.ts) is quicker, and shows it.
+ */
+export function stepLabelFade(current: number, placed: boolean, dt: number, instant: boolean) {
+  if (placed && instant) return 1;
+  return placed
+    ? fadeToward(current, 1, dt, LABEL_FADE_IN_SECONDS)
+    : fadeToward(current, 0, dt, LABEL_FADE_OUT_SECONDS);
 }
 
 /**

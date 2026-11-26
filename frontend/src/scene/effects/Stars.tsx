@@ -1,8 +1,8 @@
 /*
  * Stars: the real night sky behind the globe, turning with the real time like the
  * sun does (see lib/stars.ts). 3D only: the stars fade out with the atmosphere as
- * the globe unfolds. The dock's star switch hides them (the `stars` setting); they
- * stay built, so showing them again is instant.
+ * the globe unfolds. The dock's star switch fades them out (the `stars`
+ * setting, see useFade); they stay built, so showing them again is cheap.
  */
 
 import { useMemo, useRef } from "react";
@@ -19,6 +19,7 @@ import {
 
 import { useMapStore } from "../../hooks/store/mapStore";
 import { useSettingsStore } from "../../hooks/store/settingsStore";
+import { useFade } from "../../hooks/useFade";
 import { atmosphereFade } from "../../lib/atmosphere";
 import { easedMorph } from "../../lib/morph";
 import { buildStars, skyRotation } from "../../lib/stars";
@@ -52,13 +53,15 @@ export function Stars() {
     [],
   );
 
+  const switchFade = useFade(useSettingsStore((s) => s.stars));
+
   useFrame(({ gl }) => {
     const mat = materialRef.current;
     const points = pointsRef.current;
     if (!mat || !points) return;
     const s = useMapStore.getState();
-    const fade = atmosphereFade(easedMorph(s));
-    points.visible = fade > 0 && useSettingsStore.getState().stars;
+    const fade = atmosphereFade(easedMorph(s)) * switchFade.current;
+    points.visible = fade > 0;
     mat.uniforms.uFade.value = fade;
     mat.uniforms.uPixelRatio.value = gl.getPixelRatio();
     skyRotation(new Date(), s, mat.uniforms.uSky.value);

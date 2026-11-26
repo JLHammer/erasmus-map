@@ -21,6 +21,8 @@ import { ThemeProvider, useTheme } from "styled-components";
 import type { Camera } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
+import { useSettingsStore } from "../hooks/store/settingsStore";
+import { useFade } from "../hooks/useFade";
 import { horizonOpacity, MIN_TAPPABLE_OPACITY, toFrame } from "../lib/geo";
 import { easedMorph } from "../lib/morph";
 import type { LatLng } from "../types/geo";
@@ -88,18 +90,23 @@ export function HtmlOverlay({
     return [x, y];
   };
 
+  const shown = useSettingsStore((s) => s.pins);
+  const fade = useFade(shown);
+
   useFrame(({ camera }) => {
     const element = elementRef.current;
     if (!element) return;
     const s = useMapStore.getState();
     const at = toFrame(lat, lng, s);
     const next =
-      size.current.width === 0 ? 0 : horizonOpacity(at.lat, at.lng, easedMorph(s), camera.position);
+      size.current.width === 0
+        ? 0
+        : horizonOpacity(at.lat, at.lng, easedMorph(s), camera.position) * fade.current;
     if (next === opacity.current) return;
     opacity.current = next;
     element.style.opacity = String(next);
     element.style.visibility = next > 0 ? "visible" : "hidden";
-    element.style.pointerEvents = next >= MIN_TAPPABLE_OPACITY ? "auto" : "none";
+    element.style.pointerEvents = shown && next >= MIN_TAPPABLE_OPACITY ? "auto" : "none";
   });
 
   return (

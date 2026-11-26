@@ -12,7 +12,8 @@
  *
  * As the globe turns it towards the horizon it fades out, and fades back in as it
  * turns towards the camera again, instead of popping. (Nearly) faded markers can't be
- * tapped.
+ * tapped. The dock's pin switch fades them out too (see Pins), and they grow in again
+ * when it's switched back on.
  *
  * Markers draw on top of the map, without the depth test. Standing upright, the top
  * of a marker on the near side would otherwise dip behind the curve of the globe in
@@ -32,6 +33,7 @@ import {
 
 import { useMapStore, type MapState } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
+import { useFade } from "../hooks/useFade";
 import { TAP_SLOP_PX } from "../lib/controls";
 import { horizonOpacity, MIN_TAPPABLE_OPACITY, placeOnSurface, toFrame } from "../lib/geo";
 import { easedMorph, easeOutCubic } from "../lib/morph";
@@ -103,11 +105,21 @@ export function MapMarker({
   // R3F only disposes objects declared in JSX, not ones passed in as props.
   useEffect(() => () => material.dispose(), [material]);
 
+  const shown = useSettingsStore((s) => s.pins);
+  const fade = useFade(shown);
+
   useFrame(({ camera, size, clock }) => {
     const group = groupRef.current;
     const hit = hitRef.current;
     const markerMaterial = markerRef.current?.material;
     if (!group || !hit || !markerMaterial) return;
+    if (fade.current === 0) {
+      group.visible = false;
+      hit.raycast = NO_RAYCAST;
+      // So it grows in again when the pins are switched back on.
+      appearedAt.current = null;
+      return;
+    }
     const s = useMapStore.getState();
     const morph = easedMorph(s);
     const current = look?.(s) ?? { texture, scale: 1 };
@@ -126,13 +138,15 @@ export function MapMarker({
     // Same shader either way, so swapping the texture needs no recompile.
     markerMaterial.map = current.texture;
 
-    const opacity = horizonOpacity(at.lat, at.lng, morph, camera.position) * appear;
+    // The smaller of the two, so growing in and fading in together aren't slower than either.
+    const opacity =
+      horizonOpacity(at.lat, at.lng, morph, camera.position) * Math.min(appear, fade.current);
     markerMaterial.opacity = opacity;
     group.visible = opacity > 0;
 
     // The raycaster ignores `visible`, and the globe doesn't block taps, so without
     // this a tap on the globe could pick a faded marker near or behind the horizon.
-    hit.raycast = opacity >= MIN_TAPPABLE_OPACITY ? Mesh.prototype.raycast : NO_RAYCAST;
+    hit.raycast = shown && opacity >= MIN_TAPPABLE_OPACITY ? Mesh.prototype.raycast : NO_RAYCAST;
   });
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {

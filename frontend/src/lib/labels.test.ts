@@ -6,10 +6,12 @@ import {
   captionMaxZoom,
   CITY_MIN_ZOOM,
   countryCaptions,
-  fadeToward,
   isOnScreen,
+  LABEL_FADE_IN_SECONDS,
+  LABEL_FADE_OUT_SECONDS,
   LabelPlacer,
   parseCountryLabels,
+  stepLabelFade,
   wrapLabel,
 } from "./labels";
 
@@ -89,6 +91,23 @@ describe("captionMaxZoom", () => {
   });
 });
 
+describe("stepLabelFade", () => {
+  it("fades in and out over their own times", () => {
+    expect(stepLabelFade(0, true, LABEL_FADE_IN_SECONDS / 2, false)).toBeCloseTo(0.5);
+    expect(stepLabelFade(1, false, LABEL_FADE_OUT_SECONDS / 2, false)).toBeCloseTo(0.5);
+  });
+
+  it("stops at the ends", () => {
+    expect(stepLabelFade(0.9, true, 10, false)).toBe(1);
+    expect(stepLabelFade(0.1, false, 10, false)).toBe(0);
+  });
+
+  it("puts a placed label straight in when its layer is switched on, but not one left out", () => {
+    expect(stepLabelFade(0, true, 0.01, true)).toBe(1);
+    expect(stepLabelFade(0, false, 0.01, true)).toBe(0);
+  });
+});
+
 describe("LabelPlacer", () => {
   const box = (left: number, top: number, size = 10) =>
     boxAt({ x: left, y: top }, { x: 0, y: 0 }, size, size);
@@ -131,15 +150,6 @@ describe("isOnScreen", () => {
     expect(isOnScreen({ left: -5, top: 10, right: 5, bottom: 20 }, 100, 100)).toBe(true);
     expect(isOnScreen({ left: 101, top: 10, right: 120, bottom: 20 }, 100, 100)).toBe(false);
     expect(isOnScreen({ left: 10, top: -30, right: 20, bottom: 0 }, 100, 100)).toBe(false);
-  });
-});
-
-describe("fadeToward", () => {
-  it("moves towards the target without overshooting it", () => {
-    expect(fadeToward(0, 1, 0.1)).toBeGreaterThan(0);
-    expect(fadeToward(0, 1, 10)).toBe(1);
-    expect(fadeToward(1, 0, 10)).toBe(0);
-    expect(fadeToward(0.5, 0, 0.05)).toBeLessThan(0.5);
   });
 });
 

@@ -26,6 +26,7 @@
     "e2e:credits": "node e2e/credits.mjs",
     "e2e:debug": "node e2e/debug.mjs",
     "e2e:dock": "node e2e/dock.mjs",
+    "e2e:fades": "node e2e/fades.mjs",
     "e2e:reduce-motion": "node e2e/reduce-motion.mjs"
   },
   "dependencies": {

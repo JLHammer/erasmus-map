@@ -13,6 +13,11 @@
  *
  * Country names are in the screen's language (lib/countryNames.ts), and city names
  * come with the activities, in the same language.
+ *
+ * The dock's name switch (the `labels` setting) fades all of them out, and the pin
+ * switch the city names and captions, which belong to the pins (see useFade). Country
+ * names then take the space they leave. They stay built, but while they're all off
+ * nothing is placed.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -20,6 +25,8 @@ import { useFrame, useLoader } from "@react-three/fiber";
 import { FileLoader, MeshBasicMaterial, PlaneGeometry, type Mesh, type Quaternion } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
+import { useSettingsStore } from "../hooks/store/settingsStore";
+import { useFade } from "../hooks/useFade";
 import { useLanguage } from "../hooks/useLanguage";
 import { useMapMarkers } from "../hooks/useMapMarkers";
 import { countryNames } from "../lib/countryNames";
@@ -35,11 +42,11 @@ import {
   captionMaxZoom,
   CITY_MIN_ZOOM,
   countryCaptions,
-  fadeToward,
   isOnScreen,
   LABEL_PADDING_PX,
   LabelPlacer,
   parseCountryLabels,
+  stepLabelFade,
 } from "../lib/labels";
 import { labelImage, type LabelImage } from "../lib/labelTexture";
 import { easedMorph } from "../lib/morph";
@@ -185,7 +192,25 @@ export function Labels({ locations }: LabelsProps) {
   // The countries named at their own label point this frame, which need no caption.
   const [named] = useState(() => new Set<string>());
 
+  const pinsShown = useSettingsStore((s) => s.pins);
+  const pinsFade = useFade(pinsShown);
+  const labelsShown = useSettingsStore((s) => s.labels);
+  const labelsFade = useFade(labelsShown);
+  // Last frame's fades, which are below 1 while a layer is being switched on. This
+  // frame's isn't with reduced motion: that goes straight from 0 to 1.
+  const lastFades = useRef({ pins: 1, labels: 1 });
+
   useFrame(({ camera, size }, delta) => {
+    const labelsComing = labelsShown && lastFades.current.labels < 1;
+    const pinsComing = pinsShown && lastFades.current.pins < 1;
+    lastFades.current.labels = labelsFade.current;
+    lastFades.current.pins = pinsFade.current;
+    if (labelsFade.current === 0) {
+      for (const mesh of meshes.current.values()) mesh.visible = false;
+      // Places are given out anew when they're switched back on.
+      fades.current.clear();
+      return;
+    }
     const s = useMapStore.getState();
     const morph = easedMorph(s);
     const zoom = zoomFromAltitude(s.altitude, size.height);
@@ -203,19 +228,24 @@ export function Labels({ locations }: LabelsProps) {
 
     placer.reset();
     named.clear();
-    for (const marker of markers) {
-      const seen = project(marker.position);
-      if (seen) placer.block(markerBox(marker, seen.point));
-    }
-    for (const location of expanded) {
-      const seen = project(location.position);
-      if (seen) placer.block(markerBox(null, seen.point, EXPANDED_SCALE));
+    if (pinsShown) {
+      for (const marker of markers) {
+        const seen = project(marker.position);
+        if (seen) placer.block(markerBox(marker, seen.point));
+      }
+      for (const location of expanded) {
+        const seen = project(location.position);
+        if (seen) placer.block(markerBox(null, seen.point, EXPANDED_SCALE));
+      }
     }
 
     for (const item of items) {
       const mesh = meshes.current.get(item.key);
       if (!mesh) continue;
+      // City names and captions belong to the pins.
+      const ofPins = item.kind !== "country";
       const on =
+        (pinsShown || !ofPins) &&
         zoom >= item.minZoom &&
         zoom < item.maxZoom &&
         !(item.kind === "caption" && item.country !== null && named.has(item.country));
@@ -227,8 +257,16 @@ export function Labels({ locations }: LabelsProps) {
         placed = isOnScreen(box, size.width, size.height) && placer.tryPlace(box);
       }
       if (placed && item.kind === "country" && item.country !== null) named.add(item.country);
-      const fade = fadeToward(fades.current.get(item.key) ?? 0, placed ? 1 : 0, delta);
-      fades.current.set(item.key, fade);
+      const placedFade = stepLabelFade(
+        fades.current.get(item.key) ?? 0,
+        placed,
+        delta,
+        labelsComing || (ofPins && pinsComing),
+      );
+      fades.current.set(item.key, placedFade);
+      // The smallest, so fades that run together aren't slower than one on its own.
+      const pinFade = ofPins ? pinsFade.current : 1;
+      const fade = Math.min(placedFade, labelsFade.current, pinFade);
 
       const at = seen?.at ?? toFrame(item.position.lat, item.position.lng, s);
       const opacity = fade * horizonOpacity(at.lat, at.lng, morph, camera.position);

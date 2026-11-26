@@ -20,6 +20,7 @@ import type { FeatureCollection } from "geojson";
 import { FileLoader, MathUtils } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
+import { useFade } from "../hooks/useFade";
 import { geoLineSegments } from "../lib/geoLines";
 import { easedMorph } from "../lib/morph";
 import type { GeoBuffer } from "../types/geo";
@@ -30,7 +31,7 @@ interface LineStyle {
   opacity: number;
   /** In CSS pixels. */
   lineWidth: number;
-  /** False hides the layer without rebuilding it, so showing it again is instant. */
+  /** False fades the layer out (see useFade). It stays built, so showing it again is cheap. */
   visible?: boolean;
 }
 
@@ -76,7 +77,14 @@ export function GeoLineLayer({
     if (line) uniforms.current = makeGeoLineMaterial(line.material);
   }, []);
 
+  const fade = useFade(visible);
+
   useFrame(() => {
+    const line = lineRef.current;
+    if (line) {
+      line.visible = fade.current > 0;
+      line.material.opacity = opacity * fade.current;
+    }
     // CameraRig advances the morph earlier in the frame, so these are the values the globe uses.
     const u = uniforms.current;
     if (!u) return;
@@ -93,7 +101,6 @@ export function GeoLineLayer({
       segments
       color={color}
       lineWidth={lineWidth}
-      visible={visible}
       transparent
       opacity={opacity}
       // Overlapping lines blend instead of hiding each other.

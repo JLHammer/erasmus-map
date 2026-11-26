@@ -17,11 +17,19 @@
  * swings out and back and the layout changes view halfway, which would otherwise
  * split and merge clusters while everyone is watching the unfold. They catch up
  * once it lands.
+ *
+ * The dock's pin switch (the `pins` setting) fades out everything that belongs to the
+ * pins: the markers (MapMarker), the city names (Labels), and the chips and the info
+ * box (HtmlOverlay). They stay built, and can't be tapped from the moment it's off. An
+ * expanded location collapses once they have faded, not before: collapsing puts its
+ * pin back among the clusters, which would replace markers in the middle of the fade.
  */
 
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 
 import { useMapStore } from "../hooks/store/mapStore";
+import { useSettingsStore } from "../hooks/store/settingsStore";
+import { useFade } from "../hooks/useFade";
 import { useMapMarkers } from "../hooks/useMapMarkers";
 import { clusterSplitZoom } from "../lib/clusters";
 import { easedMorph } from "../lib/morph";
@@ -46,6 +54,14 @@ export function Pins({ locations }: PinsProps) {
   const viewportHeight = useThree((s) => s.size.height);
   const aspect = useThree((s) => s.size.width / s.size.height);
   const { markers, expanded, byId } = useMapMarkers(locations);
+
+  const shown = useSettingsStore((s) => s.pins);
+  const fade = useFade(shown);
+  useFrame(() => {
+    if (shown || fade.current > 0) return;
+    const s = useMapStore.getState();
+    if (s.expandedLocationIds.length > 0) s.expandLocation(null);
+  });
 
   const openCluster = (cluster: Extract<MapMarkerItem, { kind: "cluster" }>) => {
     const s = useMapStore.getState();

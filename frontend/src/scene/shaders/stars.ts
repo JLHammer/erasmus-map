@@ -12,7 +12,7 @@ import { glslFloat } from "./atmosphere";
 
 export const starsVertexShader = /* glsl */ `
   uniform mat3 uSky; // sky to scene (skyRotation)
-  uniform float uFade; // 1 on the globe, 0 on the flat map
+  uniform float uFade; // 1 on the globe, 0 on the flat map or switched off
   uniform float uPixelRatio;
   attribute vec3 aColor; // already scaled by the star's brightness
   attribute float aSize; // in CSS pixels
