@@ -1,9 +1,20 @@
 // Place names (scene/Labels.tsx): the default globe, zoomed in over Europe, the far
-// side, the flat map and English. Saves a screenshot of each to compare by eye.
-import { collectErrors, launch, log, openMap, outDir, waitForSwitch } from "./common.mjs";
+// side, the flat map and English, and the default globe on the two screen sizes we
+// expect, where the captions under the markers depend on how the pins cluster. Saves
+// a screenshot of each to compare by eye.
+import {
+  collectErrors,
+  launch,
+  log,
+  openMap,
+  outDir,
+  switchSlider,
+  waitForSwitch,
+} from "./common.mjs";
 
 const OUT = outDir("labels");
-const browser = await launch();
+// The real GPU: under software GL the switch to the flat map takes over 30 s.
+const browser = await launch({ gpu: true });
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 const errors = collectErrors(page);
 await openMap(page, 4000);
@@ -38,6 +49,26 @@ await page
   .click()
   .catch(() => log("language", "no button"));
 await shot("flat-europe-en", null, 2500);
+
+// Back to the globe, still in English, then in Danish.
+await page.evaluate(() => window.__store.getState().toggleView());
+await waitForSwitch(page).catch(() => log("switch", "timed out"));
+const home = { center: { lat: 57.05, lng: 9.92 }, altitude: 2 };
+for (const language of ["en", "da"]) {
+  if (language === "da") {
+    const button = page.getByRole("button", { name: /dansk/i });
+    await switchSlider(button).catch(() => log("language", "no button"));
+  }
+  for (const [width, height] of [
+    [1280, 720],
+    [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await shot(`globe-${height}-${language}`, home, 2500);
+  }
+}
+await page.setViewportSize({ width: 1280, height: 720 });
+await shot("globe-720-zoomed-out", { ...home, altitude: 4 });
 
 log("console errors", errors);
 console.log(`Screenshots in ${OUT}`);

@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import type { MapMarkerItem } from "../types/clusters";
 import {
   boxAt,
+  captionMaxZoom,
+  CITY_MIN_ZOOM,
+  countryCaptions,
   fadeToward,
   isOnScreen,
   LabelPlacer,
@@ -35,6 +39,53 @@ describe("parseCountryLabels", () => {
     expect(
       parseCountryLabels([["DK", 56, 9, 3], [42, 56, 9, 3, 4], ["DK", "56", 9, 3, 4], "DK"]),
     ).toEqual([]);
+  });
+});
+
+const position = { lat: 0, lng: 0 };
+const pin = (locationId: string): MapMarkerItem => ({ kind: "location", locationId, position });
+const cluster = (...locationIds: string[]): MapMarkerItem => ({
+  kind: "cluster",
+  key: `cluster:${locationIds.join(",")}`,
+  position,
+  locationIds,
+  expansionZoom: 4,
+});
+
+describe("countryCaptions", () => {
+  /** "es1" is in ES. "none" has no country. */
+  const countryOf = (id: string) => (id === "none" ? null : id.slice(0, 2).toUpperCase());
+  const captions = (...markers: MapMarkerItem[]) => countryCaptions(markers, countryOf);
+
+  it("captions a pin and a cluster within one country", () => {
+    const iceland = pin("is1");
+    const spain = cluster("es1", "es2");
+    expect(captions(iceland, spain)).toEqual([
+      { code: "IS", marker: iceland },
+      { code: "ES", marker: spain },
+    ]);
+  });
+
+  it("leaves out a cluster over several countries, and places without one", () => {
+    expect(captions(cluster("es1", "es2", "pt1"), pin("none"), cluster("es1", "none"))).toEqual([]);
+  });
+
+  it("captions a country once, under its biggest marker", () => {
+    const big = cluster("es2", "es3", "es4");
+    expect(captions(pin("es1"), big, cluster("es5", "es6"))).toEqual([{ code: "ES", marker: big }]);
+  });
+
+  it("picks the same marker on a tie, whatever the order", () => {
+    const [a, b] = [pin("fr1"), pin("fr2")];
+    expect(captions(a, b)).toEqual([{ code: "FR", marker: a }]);
+    expect(captions(b, a)).toEqual([{ code: "FR", marker: a }]);
+  });
+});
+
+describe("captionMaxZoom", () => {
+  it("lets a pin's caption give way to its city name, but not a cluster's", () => {
+    expect(captionMaxZoom(pin("is1"))).toBe(CITY_MIN_ZOOM);
+    expect(captionMaxZoom(cluster("es1", "es2"))).toBe(Infinity);
   });
 });
 

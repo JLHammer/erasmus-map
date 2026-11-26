@@ -1,7 +1,7 @@
 /*
  * labels.ts: which place names show on the map, and where.
  *
- * Two kinds of label:
+ * Three kinds of label:
  * - Country names, at Natural Earth's label point for each country (see
  *   scripts/build-country-labels.mjs). Each shows from its own zoom level, so
  *   zoomed out only the big countries are named, and the small ones join in as
@@ -10,17 +10,22 @@
  *   location's pin, never under a cluster, so they also appear as the user zooms
  *   in and clusters split. Cities have no names of their own here: the location's
  *   city comes from Sanity.
+ * - Captions: a country's name under one of its markers, when its own label point
+ *   has no room for it. That's often covered by the country's own pins, and those
+ *   are the countries this map is about. See countryCaptions.
  *
  * Labels never overlap each other or the markers. Every frame the scene places
- * them in priority order (pins and clusters first, then city names, then country
- * names by importance), and a label that would touch one already placed is left
- * out. LabelPlacer does that. Left-out labels fade out rather than vanish, so a
- * label crossing another one doesn't flicker.
+ * them in priority order (pins and clusters first, then city names, the names of the
+ * countries with activities, their captions, and the other countries by importance),
+ * and a label that would touch one already placed is left out. LabelPlacer does that.
+ * Left-out labels fade out rather than vanish, so a label crossing another one
+ * doesn't flicker.
  *
- * Names come from Intl.DisplayNames in the screen's language, as in the info box.
+ * Names come from countryNames.ts in the screen's language, as in the info box.
  * All sizes are CSS pixels, measured from the top-left corner of the canvas.
  */
 
+import type { MapMarkerItem } from "../types/clusters";
 import type { LatLng } from "../types/geo";
 import type { ScreenPoint } from "../types/screen";
 
@@ -62,6 +67,47 @@ export function parseCountryLabels(rows: unknown): CountryLabel[] {
   }
   // Most important first, which is the order they're placed in.
   return labels.sort((a, b) => a.rank - b.rank || a.minZoom - b.minZoom);
+}
+
+/** A country's name to write under one of its markers. */
+export interface CountryCaption {
+  /** ISO 3166-1 alpha-2, e.g. "ES". */
+  code: string;
+  marker: MapMarkerItem;
+}
+
+const markerLocationIds = (marker: MapMarkerItem) =>
+  marker.kind === "cluster" ? marker.locationIds : [marker.locationId];
+
+/**
+ * The captions for these markers: at most one per country, under the marker that holds
+ * the most of its places. A cluster with places in several countries gets none: two
+ * names under one marker read as a mistake, e.g. "Germany, Sweden" over Denmark.
+ * `countryOf` gives the country code of a location.
+ */
+export function countryCaptions(
+  markers: readonly MapMarkerItem[],
+  countryOf: (locationId: string) => string | null | undefined,
+): CountryCaption[] {
+  const best = new Map<string, { marker: MapMarkerItem; ids: readonly string[] }>();
+  for (const marker of markers) {
+    const ids = markerLocationIds(marker);
+    const code = countryOf(ids[0]);
+    if (!code || ids.some((id) => countryOf(id) !== code)) continue;
+    const current = best.get(code);
+    // On a tie always the same one, so the caption stays put when the clusters are rebuilt.
+    const better =
+      !current ||
+      ids.length > current.ids.length ||
+      (ids.length === current.ids.length && ids[0] < current.ids[0]);
+    if (better) best.set(code, { marker, ids });
+  }
+  return [...best].map(([code, { marker }]) => ({ code, marker }));
+}
+
+/** The zoom level a caption shows up to: a pin's gives way to its city name, a cluster has none. */
+export function captionMaxZoom(marker: MapMarkerItem) {
+  return marker.kind === "cluster" ? Infinity : CITY_MIN_ZOOM;
 }
 
 /** A box on screen. */

@@ -93,7 +93,7 @@ Visual layers on top of the globe / map:
 - **Clouds:** a cloud layer just above the surface
 - **Atmosphere:** a soft glow around the edge of the globe (3D only)
 - **Exchange arcs:** curved lines from Techcollege to each partner location
-- **Labels:** country and city names
+- **Labels:** country and city names. A country's name stands in the middle of the country. Where the country's own pins cover that spot, it's written under one of its pins or clusters instead (never under a cluster that holds several countries), until the city names take over under the pins
 - **Stars:** a starry background behind the globe
 - **Map style:** the look of the map, e.g. satellite, night lights or simple
 

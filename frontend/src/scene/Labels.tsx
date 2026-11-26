@@ -11,7 +11,7 @@
  * test (see MapMarker). They're never hit by taps, so a tap on a name reaches the
  * map behind it.
  *
- * Country names are in the screen's language (Intl.DisplayNames), and city names
+ * Country names are in the screen's language (lib/countryNames.ts), and city names
  * come with the activities, in the same language.
  */
 
@@ -22,6 +22,7 @@ import { FileLoader, MeshBasicMaterial, PlaneGeometry, type Mesh, type Quaternio
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { useMapMarkers } from "../hooks/useMapMarkers";
+import { countryNames } from "../lib/countryNames";
 import {
   horizonOpacity,
   latLngToPosition,
@@ -31,20 +32,20 @@ import {
 } from "../lib/geo";
 import {
   boxAt,
+  captionMaxZoom,
   CITY_MIN_ZOOM,
+  countryCaptions,
   fadeToward,
   isOnScreen,
   LABEL_PADDING_PX,
   LabelPlacer,
   parseCountryLabels,
-  type ScreenBox,
 } from "../lib/labels";
 import { labelImage, type LabelImage } from "../lib/labelTexture";
 import { easedMorph } from "../lib/morph";
-import { clusterSizePx, EXPANDED_SCALE } from "../lib/pinMarker";
+import { EXPANDED_SCALE, markerBox } from "../lib/pinMarker";
 import { unitsPerPixel, zoomFromAltitude } from "../lib/zoom";
 import type { Activity } from "../sanity/groq/activities";
-import type { MapMarkerItem } from "../types/clusters";
 import type { LatLng } from "../types/geo";
 import type { MapLocation } from "../types/locations";
 import type { ScreenPoint } from "../types/screen";
@@ -55,22 +56,15 @@ const COUNTRY_LABELS_URL = "/geo/country-labels.json";
 // Starts the download when this file is imported, before the Canvas first renders.
 useLoader.preload(FileLoader, COUNTRY_LABELS_URL);
 
-/** Under the pins, over the map. City names over country names. */
+/** Under the pins, over the map. City names and captions over country names. */
 const COUNTRY_RENDER_ORDER = PIN_RENDER_ORDER - 2;
 const CITY_RENDER_ORDER = PIN_RENDER_ORDER - 1;
 
 /**
- * The space a pin takes up around its tip: its head and the count badge up and to
- * the right (see lib/pinMarker.ts). It ends at the tip, so a city name under the
- * pin doesn't count as overlapping its own pin.
+ * Space between a marker and the name under it: clear of a pin tip's shadow, and more
+ * than a label's padding, which would otherwise reach into its own marker's box.
  */
-const PIN_BOX = { left: -14, right: 17, top: -40, bottom: 0 };
-
-/**
- * Space between a pin's tip and the city name under it: clear of the tip's shadow,
- * and more than a label's padding, which would otherwise reach into its own pin's box.
- */
-const CITY_GAP_PX = LABEL_PADDING_PX + 1;
+const MARKER_GAP_PX = LABEL_PADDING_PX + 1;
 
 /**
  * A label drawn at this opacity or less doesn't take up space, so a name fading out
@@ -84,11 +78,16 @@ const NO_RAYCAST = () => {};
 /** One name to place. */
 interface LabelItem {
   key: string;
+  kind: "city" | "caption" | "country";
+  /** The country it names, ISO 3166-1 alpha-2. Null for a city. */
+  country: string | null;
   position: LatLng;
   image: LabelImage;
   /** The label's top-left corner, from the point it names. */
   offset: ScreenPoint;
+  /** Shown from this zoom level, up to (but not at) maxZoom. */
   minZoom: number;
+  maxZoom: number;
   renderOrder: number;
 }
 
@@ -104,9 +103,15 @@ export function Labels({ locations }: LabelsProps) {
   const { locale } = useLanguage();
   const { markers, expanded, byId } = useMapMarkers(locations);
 
-  // In priority order: city names, then country names, most important first.
+  // In priority order: city names, the names of the countries with activities, their
+  // captions, then the other countries. Countries come most important first.
   const items = useMemo(() => {
-    const countryNames = new Intl.DisplayNames(locale, { type: "region" });
+    const countryName = countryNames(locale);
+    // Without a name in this browser it's the code, which means nothing to a passer-by.
+    const countryImage = (code: string, rank?: number) => {
+      const name = countryName(code);
+      return name === code ? null : labelImage(name.toLocaleUpperCase(locale), "country", rank);
+    };
     const list: LabelItem[] = [];
     for (const marker of markers) {
       if (marker.kind !== "location") continue;
@@ -115,35 +120,70 @@ export function Labels({ locations }: LabelsProps) {
       const image = labelImage(city, "city");
       list.push({
         key: `city:${marker.locationId}`,
+        kind: "city",
+        country: null,
         position: marker.position,
         image,
-        offset: { x: -image.width / 2, y: CITY_GAP_PX },
+        offset: { x: -image.width / 2, y: MARKER_GAP_PX },
         minZoom: CITY_MIN_ZOOM,
+        maxZoom: Infinity,
         renderOrder: CITY_RENDER_ORDER,
       });
     }
+    const withActivities: LabelItem[] = [];
+    const others: LabelItem[] = [];
+    const activityCountries = new Set<string | null>(locations.map((l) => l.location.country));
     for (const country of countries) {
-      const name = countryNames.of(country.code);
-      // Without a name in this browser, DisplayNames returns the code, which means nothing to a passer-by.
-      if (!name || name === country.code) continue;
-      const image = labelImage(name.toLocaleUpperCase(locale), "country", country.rank);
-      list.push({
+      const image = countryImage(country.code, country.rank);
+      if (!image) continue;
+      (activityCountries.has(country.code) ? withActivities : others).push({
         key: `country:${country.code}`,
+        kind: "country",
+        country: country.code,
         position: country.position,
         image,
         offset: { x: -image.width / 2, y: -image.height / 2 },
         minZoom: country.minZoom,
+        maxZoom: Infinity,
         renderOrder: COUNTRY_RENDER_ORDER,
       });
     }
-    return list;
-  }, [markers, byId, countries, locale]);
+    const captions: LabelItem[] = [];
+    for (const { code, marker } of countryCaptions(
+      markers,
+      (id) => byId.get(id)?.location.country,
+    )) {
+      const image = countryImage(code);
+      if (!image) continue;
+      const { bottom } = markerBox(marker, { x: 0, y: 0 });
+      captions.push({
+        // With the marker, so a caption that moves to another one fades in there.
+        key: `caption:${code}:${marker.kind === "cluster" ? marker.key : marker.locationId}`,
+        kind: "caption",
+        country: code,
+        position: marker.position,
+        image,
+        offset: { x: -image.width / 2, y: bottom + MARKER_GAP_PX },
+        minZoom: -Infinity,
+        maxZoom: captionMaxZoom(marker),
+        renderOrder: CITY_RENDER_ORDER,
+      });
+    }
+    return [...list, ...withActivities, ...captions, ...others];
+  }, [markers, byId, countries, locations, locale]);
 
   const meshes = useRef(new Map<string, Mesh<PlaneGeometry, MeshBasicMaterial>>());
   // How far each label has faded in (0–1), by key. Kept when a label is re-created,
   // e.g. for the other language, so its name changes without fading out and in.
   const fades = useRef(new Map<string, number>());
+  // Captions come and go with their markers: forget the ones that are gone, so they fade in anew.
+  useEffect(() => {
+    const keys = new Set(items.map((item) => item.key));
+    for (const key of fades.current.keys()) if (!keys.has(key)) fades.current.delete(key);
+  }, [items]);
   const [placer] = useState(() => new LabelPlacer());
+  // The countries named at their own label point this frame, which need no caption.
+  const [named] = useState(() => new Set<string>());
 
   useFrame(({ camera, size }, delta) => {
     const s = useMapStore.getState();
@@ -162,6 +202,7 @@ export function Labels({ locations }: LabelsProps) {
     };
 
     placer.reset();
+    named.clear();
     for (const marker of markers) {
       const seen = project(marker.position);
       if (seen) placer.block(markerBox(marker, seen.point));
@@ -174,13 +215,18 @@ export function Labels({ locations }: LabelsProps) {
     for (const item of items) {
       const mesh = meshes.current.get(item.key);
       if (!mesh) continue;
-      const seen = zoom >= item.minZoom ? project(item.position) : null;
+      const on =
+        zoom >= item.minZoom &&
+        zoom < item.maxZoom &&
+        !(item.kind === "caption" && item.country !== null && named.has(item.country));
+      const seen = on ? project(item.position) : null;
       let placed = false;
       if (seen) {
         const { width, height } = item.image;
         const box = boxAt(seen.point, item.offset, width, height);
         placed = isOnScreen(box, size.width, size.height) && placer.tryPlace(box);
       }
+      if (placed && item.kind === "country" && item.country !== null) named.add(item.country);
       const fade = fadeToward(fades.current.get(item.key) ?? 0, placed ? 1 : 0, delta);
       fades.current.set(item.key, fade);
 
@@ -211,25 +257,6 @@ export function Labels({ locations }: LabelsProps) {
       ))}
     </>
   );
-}
-
-/** The space a marker takes up on screen around the point it marks: a cluster's disc, or a pin `scale` times its size. */
-function markerBox(marker: MapMarkerItem | null, point: ScreenPoint, scale = 1): ScreenBox {
-  if (marker?.kind === "cluster") {
-    const half = clusterSizePx(marker.locationIds.length) / 2;
-    return {
-      left: point.x - half,
-      top: point.y - half,
-      right: point.x + half,
-      bottom: point.y + half,
-    };
-  }
-  return {
-    left: point.x + PIN_BOX.left * scale,
-    top: point.y + PIN_BOX.top * scale,
-    right: point.x + PIN_BOX.right * scale,
-    bottom: point.y + PIN_BOX.bottom * scale,
-  };
 }
 
 /** Stands the label at a point in the scene's frame, facing the camera, at a constant size on screen. */

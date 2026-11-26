@@ -26,7 +26,9 @@
 import { CanvasTexture, SRGBColorSpace } from "three";
 
 import { theme } from "../styles/theme";
+import type { MapMarkerItem } from "../types/clusters";
 import type { ScreenPoint, ScreenSize } from "../types/screen";
+import type { ScreenBox } from "./labels";
 
 /** The quad the pin is drawn on. Room for the halo and the badge around the head. */
 export const PIN_SIZE_PX: ScreenSize = { width: 44, height: 48 };
@@ -144,6 +146,32 @@ export function clusterSizePx(count: number) {
   if (count >= 10) return 52;
   if (count >= 5) return 44;
   return 36;
+}
+
+/**
+ * The space a pin takes up around its tip: its head and the count badge up and to
+ * the right. It ends at the tip, so a city name under the
+ * pin doesn't count as overlapping its own pin.
+ */
+const PIN_BOX = { left: -14, right: 17, top: -40, bottom: 0 };
+
+/** The space a marker takes up on screen around the point it marks: a cluster's disc, or a pin `scale` times its size. */
+export function markerBox(marker: MapMarkerItem | null, point: ScreenPoint, scale = 1): ScreenBox {
+  if (marker?.kind === "cluster") {
+    const half = clusterSizePx(marker.locationIds.length) / 2;
+    return {
+      left: point.x - half,
+      top: point.y - half,
+      right: point.x + half,
+      bottom: point.y + half,
+    };
+  }
+  return {
+    left: point.x + PIN_BOX.left * scale,
+    top: point.y + PIN_BOX.top * scale,
+    right: point.x + PIN_BOX.right * scale,
+    bottom: point.y + PIN_BOX.bottom * scale,
+  };
 }
 
 const CLUSTER_RING_PX = 2.5;
