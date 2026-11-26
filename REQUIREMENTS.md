@@ -45,7 +45,7 @@ Everything is operated by touch. These are the gestures and actions the user mus
   - Fully zoomed out, the flat map fills the screen's width, so every country from east to west shows without panning. On a 16:9 screen the whole world shows, centred, with empty bands above and below. On a screen wider than the map's 2:1, the polar regions are trimmed instead and can be dragged into view
 - **Flick** the globe or map and it glides to a stop instead of stopping dead
 - **Zoom-aware dragging:** the further you zoom in, the slower the globe rotates per swipe, so the ground stays under the finger instead of jumping across continents
-- **Tap the 2D / 3D toggle** to switch between the globe and the flat map
+- **Tap the 2D / 3D toggle** to switch between the globe and the flat map, or drag its knob across
 - **Tap to open** the news list and the information about the Globalisation Office and Erasmus+
 - Drag and pinch only move the map, never the page: the browser's own page zoom, scrolling, text selection and long-press menu are disabled
 
@@ -74,8 +74,8 @@ Everything is operated by touch. These are the gestures and actions the user mus
 
 ### Frontend
 
-- Info about Erasmus+ opens from an info icon in the top right corner, with the 2D/3D toggle just left of it
-- **Danish and English:** a DA/EN slider alone in the top left corner switches the whole screen, interface and content, between Danish (the default) and English. It shows both, with a knob under the current one. The choice is remembered across reloads, and the idle reset doesn't change it
+- Info about Erasmus+ opens from an info icon in the top right corner, with the 2D/3D toggle (a map icon for 2D, an earth icon for 3D) just left of it
+- **Danish and English:** a DA/EN slider alone in the top left corner switches the whole screen, interface and content, between Danish (the default) and English. It shows both, with a knob under the current one; tap the other one or drag the knob across. The choice is remembered across reloads, and the idle reset doesn't change it
 - **Regular refresh:** the screen reloads or re-fetches data on an interval so new content appears without anyone touching it
 - **Idle reset:** if nobody touches the screen for a while after an activity has been opened, the info box closes and the map returns to its default view
 - **Zoom / clustering:** when several activities share the same place, the user can zoom in or expand a cluster to pick one

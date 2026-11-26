@@ -1,0 +1,113 @@
+// When the idle spin runs (lib/idleSpin.ts): starting 10 s after the last touch, held
+// while a location is expanded, going on through the DA/EN slider (tapped and dragged),
+// and through the 2D/3D slider too unless it's let go on the other view. The spin
+// itself and its dock switch are checked in dock.mjs, its latitude in sky.mjs.
+import { collectErrors, launch, log, openMap, viewToggle, waitForSwitch } from "./common.mjs";
+
+// The real GPU: the spin steps with the frames.
+const browser = await launch({ gpu: true });
+const page = await (
+  await browser.newContext({ viewport: { width: 1920, height: 1080 }, hasTouch: true })
+).newPage();
+const errors = collectErrors(page);
+await openMap(page, 3000, { spin: true });
+
+const lng = () => page.evaluate(() => window.__store.getState().center.lng);
+/** Whether the globe turns over the next `ms`. */
+const turns = async (ms = 600) => {
+  const before = await lng();
+  await page.waitForTimeout(ms);
+  return (await lng()) !== before;
+};
+// Pretends the screen was left alone, so the spin starts at once.
+const leaveAlone = () =>
+  page.evaluate(() => window.__store.setState({ lastTouchAt: performance.now() - 40_000 }));
+const cdp = await page.context().newCDPSession(page);
+const touch = (type, point) =>
+  cdp.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [point] : [] });
+/** A point on a slider, at a fraction of its width. */
+const pointOn = async (slider, fraction) => {
+  const box = await slider.boundingBox();
+  return { x: box.x + box.width * fraction, y: box.y + box.height / 2 };
+};
+
+await page.touchscreen.tap(960, 60);
+log("turns in the first 9 s", await turns(9000));
+await page.waitForTimeout(1500);
+log("turns after 10.5 s", await turns());
+
+const id = await page.evaluate(() => window.__locations[0]._id);
+await page.evaluate((id) => window.__store.getState().expandLocation(id), id);
+await leaveAlone();
+log("turns with a location expanded", await turns(3000));
+await page.evaluate(() => window.__store.getState().expandLocation(null));
+await page.waitForTimeout(1500);
+
+const language = page.getByRole("button", { name: /Switch to English|Skift til dansk/ });
+const htmlLang = () => page.evaluate(() => document.documentElement.lang);
+await leaveAlone();
+for (const [name, fraction] of [
+  ["EN", 0.75],
+  ["DA", 0.25],
+]) {
+  await touch("touchStart", await pointOn(language, fraction));
+  log(`${name}: turns while tapped`, await turns());
+  await touch("touchEnd");
+  log(`${name}: turns after the tap`, [await turns(), await htmlLang()]);
+}
+await touch("touchStart", await pointOn(language, 0.25));
+await touch("touchMove", await pointOn(language, 0.75));
+log("DA/EN dragged: turns", await turns());
+await touch("touchEnd");
+log("DA/EN let go: turns", [await turns(), await htmlLang()]);
+
+const view = viewToggle(page);
+const mapView = () => page.evaluate(() => window.__store.getState().view);
+await leaveAlone();
+log("2D/3D: turns before", await turns());
+// Dragged short of the other side, or over it and back: it never stops turning.
+await touch("touchStart", await pointOn(view, 0.75));
+log("2D/3D held: turns", await turns());
+await touch("touchMove", await pointOn(view, 0.6));
+log("2D/3D dragged: turns", await turns());
+await touch("touchEnd");
+log("2D/3D let go on 3D: turns", [await turns(), await mapView()]);
+await touch("touchStart", await pointOn(view, 0.75));
+await touch("touchMove", await pointOn(view, 0.1));
+log("2D/3D dragged over 2D: turns", [await turns(), await mapView()]);
+await touch("touchMove", await pointOn(view, 0.75));
+await touch("touchEnd");
+log("2D/3D back and let go: turns", [await turns(), await mapView()]);
+const on3d = await pointOn(view, 0.75);
+await page.touchscreen.tap(on3d.x, on3d.y);
+log("tap on 3D, already on: turns", [await turns(), await mapView()]);
+
+// Dragged to 2D: turning until it's let go there, then the switch starts.
+await leaveAlone();
+await touch("touchStart", await pointOn(view, 0.75));
+await touch("touchMove", await pointOn(view, 0.1));
+log("2D/3D dragged to 2D: turns", [await turns(), await mapView()]);
+const before = await lng();
+await touch("touchEnd");
+await waitForSwitch(page);
+// The map opens around where the globe had turned to.
+const opened = await page.evaluate(() => window.__store.getState().centralMeridian);
+log("2D/3D let go on 2D", { view: await mapView(), before, opened, after: await lng() });
+
+// And a tap, back to 3D: then it waits the usual 10 s.
+const to3d = await pointOn(view, 0.75);
+await page.touchscreen.tap(to3d.x, to3d.y);
+await waitForSwitch(page);
+await page.waitForTimeout(1500);
+log("tapped to 3D: turns", [await turns(), await mapView()]);
+// A tap on 2D: turning while the finger is down.
+await leaveAlone();
+await page.waitForTimeout(300);
+await touch("touchStart", await pointOn(view, 0.25));
+log("tap on 2D, finger down: turns", [await turns(), await mapView()]);
+await touch("touchEnd");
+await waitForSwitch(page);
+log("tap on 2D, ended", await mapView());
+
+log("console errors", errors);
+await browser.close();

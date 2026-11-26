@@ -1,16 +1,11 @@
 /*
  * ViewToggle: the 2D/3D slider (Slider.tsx), which switches the map between the
- * flat 2D map and the 3D globe. The texts read the same in both languages; only its
- * label, which names the view it switches to, is translated.
- *
- * It only changes `view` in the store. CameraRig then unfolds the globe around the
- * user's spot, with the cut behind them, while the camera stays over that spot and
- * zooms out and back in (see viewSwitch.ts). Tapping again mid-switch runs the
- * morph back.
- *
- * It sits in the top-right corner, just left of the info button, and is as tall as it.
+ * flat 2D map (a map icon) and the 3D globe (an earth icon).
+ * It sits in the top-right corner, just left of the info button.
  */
 
+import type { ReactNode } from "react";
+import { Earth, MapIcon } from "lucide-react";
 import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
@@ -19,17 +14,32 @@ import { SCREEN_MARGIN_PX } from "../lib/placement";
 import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX } from "./panelStyles";
 import { Slider } from "./Slider";
 
+/** The two sides' icons: the flat map on the left, the globe on the right. */
+const VIEW_ICONS: [ReactNode, ReactNode] = [
+  <MapIcon key="flat" size={22} />,
+  <Earth key="globe" size={22} />,
+];
+
+/**
+ * Switches the view, which counts as using the screen (the slider's touches don't),
+ * even when the same touch closed the docks.
+ */
+const switchView = () => {
+  const s = useMapStore.getState();
+  s.claimTouch();
+  s.toggleView();
+};
+
 export function ViewToggle() {
   const view = useMapStore((s) => s.view);
-  const toggleView = useMapStore((s) => s.toggleView);
   const { t } = useLanguage();
 
   return (
     <Placed
-      options={["2D", "3D"]}
+      options={VIEW_ICONS}
       onRight={view === "globe"}
       label={view === "globe" ? t.switchToFlat : t.switchToGlobe}
-      onToggle={toggleView}
+      onToggle={switchView}
     />
   );
 }

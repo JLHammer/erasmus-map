@@ -8,6 +8,7 @@ import {
   log,
   openMap,
   outDir,
+  switchSlider,
   viewToggle,
   waitForSwitch,
 } from "./common.mjs";
@@ -21,7 +22,7 @@ for (const [name, width, height] of [
   const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
   const errors = collectErrors(page);
   await openMap(page, 4000);
-  await viewToggle(page).click();
+  await switchSlider(viewToggle(page));
   await waitForSwitch(page);
   await page.mouse.move(width / 2, height / 2);
   for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 400);

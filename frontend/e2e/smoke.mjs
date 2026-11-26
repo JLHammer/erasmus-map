@@ -1,6 +1,6 @@
 // Opens the map, screenshots the globe, switches to 2D (mid-unfold and done), and
 // prints console errors and warnings.
-import { collectErrors, launch, openMap, outDir, viewToggle } from "./common.mjs";
+import { collectErrors, launch, openMap, outDir, switchSlider, viewToggle } from "./common.mjs";
 
 const OUT = outDir("smoke");
 const browser = await launch();
@@ -9,7 +9,7 @@ const logs = collectErrors(page, { warnings: true });
 await openMap(page, 8000); // texture, line files and first frames under software GL
 await page.screenshot({ path: `${OUT}/1-globe.png` });
 
-await viewToggle(page).click();
+await switchSlider(viewToggle(page));
 await page.waitForTimeout(1400);
 await page.screenshot({ path: `${OUT}/2-switching.png` });
 await page.waitForTimeout(5000);

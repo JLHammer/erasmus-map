@@ -90,24 +90,24 @@ Both folders use identical versions of these.
 
 ### Frontend (`frontend/`)
 
-| Package                          | Used for                                                                                          |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `vite` + `@vitejs/plugin-react`  | Dev server with HMR and production bundler                                                        |
-| `three`                          | 3D rendering engine for the map scene                                                             |
-| `@react-three/fiber`             | React Three Fiber (R3F): React renderer for Three.js, so the scene is built from React components |
-| `@react-three/drei`              | R3F helpers, e.g. `useTexture` for loading the Earth texture                                      |
-| `@use-gesture/react`             | Touch and pointer gestures (drag, pinch, tap) for the custom map controls                         |
-| `zustand`                        | Global state store for the map (view mode, selection, camera state)                               |
-| `@sanity/client`                 | Fetching content from the Sanity CMS                                                              |
-| `groq`                           | Writing GROQ queries for Sanity content                                                           |
-| `@sanity/image-url`              | Building image URLs from Sanity image assets                                                      |
-| `@portabletext/react`            | Rendering Sanity's rich text (Portable Text), e.g. an activity's description in the info box      |
-| `@tanstack/react-query`          | Fetching and caching Sanity data, with periodic refetching                                        |
-| `@tanstack/react-query-devtools` | Inspecting the query cache during development (left out of production builds)                     |
-| `supercluster`                   | Grouping location pins that are close together into clusters, based on zoom level                 |
-| `lucide-react`                   | Icons for the round buttons, panels and dock (info, news, settings, close, back, map switches)    |
-| `motion`                         | Springs for the dock's magnifying icons, and animation for the animated icons in `src/ui/icons/`  |
-| `vitest`                         | Unit tests (e.g. `lib/*.test.ts`, `hooks/store/*.test.ts`)                                        |
+| Package                          | Used for                                                                                              |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `vite` + `@vitejs/plugin-react`  | Dev server with HMR and production bundler                                                            |
+| `three`                          | 3D rendering engine for the map scene                                                                 |
+| `@react-three/fiber`             | React Three Fiber (R3F): React renderer for Three.js, so the scene is built from React components     |
+| `@react-three/drei`              | R3F helpers, e.g. `useTexture` for loading the Earth texture                                          |
+| `@use-gesture/react`             | Touch and pointer gestures (drag, pinch, tap) for the custom map controls                             |
+| `zustand`                        | Global state store for the map (view mode, selection, camera state)                                   |
+| `@sanity/client`                 | Fetching content from the Sanity CMS                                                                  |
+| `groq`                           | Writing GROQ queries for Sanity content                                                               |
+| `@sanity/image-url`              | Building image URLs from Sanity image assets                                                          |
+| `@portabletext/react`            | Rendering Sanity's rich text (Portable Text), e.g. an activity's description in the info box          |
+| `@tanstack/react-query`          | Fetching and caching Sanity data, with periodic refetching                                            |
+| `@tanstack/react-query-devtools` | Inspecting the query cache during development (left out of production builds)                         |
+| `supercluster`                   | Grouping location pins that are close together into clusters, based on zoom level                     |
+| `lucide-react`                   | Icons for the round buttons, panels and dock (info, news, settings, close, back, 2D/3D, map switches) |
+| `motion`                         | Springs for the dock's magnifying icons, and animation for the animated icons in `src/ui/icons/`      |
+| `vitest`                         | Unit tests (e.g. `lib/*.test.ts`, `hooks/store/*.test.ts`)                                            |
 
 ### Studio (`studio/`)
 
