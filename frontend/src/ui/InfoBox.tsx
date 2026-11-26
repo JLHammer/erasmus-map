@@ -12,6 +12,7 @@ import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
+import { countryNames } from "../lib/countryNames";
 import { formatDateRange, isUpcoming } from "../lib/dates";
 import { activityDurationInWeeks } from "../lib/duration";
 import { sidePanelPosition } from "../lib/placement";
@@ -60,11 +61,11 @@ function ActivityDetails({ activity }: { activity: Activity }) {
   const titleId = useId();
   const { locale, t } = useLanguage();
   // Country names in the chosen language ("Tyskland" / "Germany").
-  const countryNames = useMemo(() => new Intl.DisplayNames(locale, { type: "region" }), [locale]);
+  const countryName = useMemo(() => countryNames(locale), [locale]);
   const { title, description, startDate, stopDate, education, location } = activity;
   const images = activity.images ?? [];
   const weeks = activityDurationInWeeks(activity);
-  const place = [location.city, countryNames.of(location.country)].filter(Boolean).join(", ");
+  const place = [location.city, countryName(location.country)].filter(Boolean).join(", ");
 
   return (
     <Box aria-labelledby={titleId}>

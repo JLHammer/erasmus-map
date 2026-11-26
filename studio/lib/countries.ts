@@ -22,10 +22,33 @@ VN VU WF WS YE YT ZA ZM ZW XK
 
 const danishNames = new Intl.DisplayNames(["da"], { type: "region" });
 
+/**
+ * The Danish names that differ from the browser's, from Statistics Denmark's country
+ * list. The same list as the map's (frontend/src/lib/countryNames.ts, which explains it).
+ */
+export const DANISH_NAMES: Readonly<Record<string, string>> = {
+  AX: "Ålandsøerne",
+  BL: "Skt. Barthelemy",
+  BQ: "Bonaire, Skt. Eustatius og Saba",
+  CD: "Den Demokratiske Republik Congo",
+  CG: "Republikken Congo",
+  FK: "Falklandsøerne",
+  GS: "Sydgeorgien og Sydsandwichøerne",
+  HM: "Heard- og McDonaldøerne",
+  IO: "Britisk territorium i det Indiske Ocean",
+  MM: "Myanmar",
+  NF: "Norfolkøen",
+  PM: "Skt. Pierre og Miquelon",
+  SH: "Skt. Helena",
+  TF: "Franske Sydlige og Antarktiske Territorier",
+  TL: "Østtimor",
+  UM: "USA's mindre øbesiddelser",
+};
+
 /** The Danish name for a country code, or the code itself if it's unknown. */
 export function countryName(code: string | undefined) {
   if (!code) return undefined;
-  return danishNames.of(code) ?? code;
+  return DANISH_NAMES[code] ?? danishNames.of(code) ?? code;
 }
 
 /** Options for the country dropdown, sorted by Danish name. */
