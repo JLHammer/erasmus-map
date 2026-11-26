@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useThree } from "@react-three/fiber";
 
+import { clusterCenter } from "../lib/clusterProjection";
 import { buildClusterIndex, markersAt } from "../lib/clusters";
 import { isMorphing } from "../lib/morph";
 import type { MapMarkerItem } from "../types/clusters";
@@ -15,13 +16,17 @@ import { useZoomLevel } from "./store/useZoomLevel";
  * clustering so their pins stay visible (see scene/Pins.tsx). Pins draws them and
  * Labels keeps names clear of them. Only for use inside the Canvas.
  *
+ * The clusters only depend on the zoom and the view, not on where the globe is turned.
+ *
  * During a 2D/3D switch the markers stay as they were when it started, and catch up
  * once it lands.
  */
 export function useMapMarkers<A extends LocatedActivity>(locations: readonly MapLocation<A>[]) {
   const viewportHeight = useThree((s) => s.size.height);
   const zoom = useZoomLevel(viewportHeight);
-  const frame = useClusterFrame();
+  // Of all the places, expanded or not, so expanding one doesn't change the other clusters' layout.
+  const middle = useMemo(() => clusterCenter(locations.map((l) => l.position)), [locations]);
+  const frame = useClusterFrame(middle);
   const expandedIds = useMapStore((s) => s.expandedLocationIds);
   const morphing = useMapStore(isMorphing);
 

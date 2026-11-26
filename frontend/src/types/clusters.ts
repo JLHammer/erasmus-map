@@ -7,9 +7,8 @@
 import type { LatLng } from "./geo";
 
 /**
- * How positions are laid out for clustering, matching how the map is drawn now, so
- * distances come out as they look on screen:
- * - globe: true distances along the surface, measured around the camera's centre.
+ * How positions are laid out for clustering:
+ * - globe: true distances along the surface, measured around the middle of the places.
  * - flat: the flat map's own layout, which is centred on the central meridian.
  */
 export type ClusterFrame =
@@ -31,6 +30,6 @@ export type MapMarkerItem =
       /** The middle of its places. */
       position: LatLng;
       locationIds: string[];
-      /** The (whole) zoom level at which it splits up. */
+      /** The cluster level at which it splits up (see clusterSplitZoom). */
       expansionZoom: number;
     };

@@ -1,32 +1,28 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 
+import { snapToFrameGrid } from "../../lib/clusterProjection";
 import type { ClusterFrame } from "../../types/clusters";
+import type { LatLng } from "../../types/geo";
 import { useMapStore } from "./mapStore";
 
 /**
  * The frame to lay out the clusters in (see lib/clusterProjection.ts), matching the
- * view. Rounded to a 10° grid, so it only changes, and the cluster index is only
- * rebuilt, when the camera has really moved: not on every frame of a drag. The globe
- * frame is then at most about 7° off the screen's centre, which changes distances
- * by well under a per cent.
+ * view. On the globe it's always around `center`, the middle of the places, so turning
+ * the globe never changes the clusters: only zooming does. On the flat map it's rounded
+ * to a grid (snapToFrameGrid), so the cluster index is only rebuilt when the central
+ * meridian has really moved.
  */
-const GRID_DEG = 10;
-const snap = (deg: number) => Math.round(deg / GRID_DEG) * GRID_DEG;
-
-export function useClusterFrame(): ClusterFrame {
+export function useClusterFrame(center: LatLng): ClusterFrame {
   // A plain tuple, compared item by item, so the component only re-renders when it changes.
-  const [flat, a, b] = useMapStore(
+  const [flat, centralMeridian] = useMapStore(
     useShallow((s) =>
       // Halfway through the morph is where the globe stops being the better match.
-      s.morphProgress >= 0.5
-        ? [true, snap(s.centralMeridian), 0]
-        : [false, snap(s.center.lat), snap(s.center.lng)],
+      s.morphProgress >= 0.5 ? [true, snapToFrameGrid(s.centralMeridian)] : [false, 0],
     ),
   );
   return useMemo(
-    (): ClusterFrame =>
-      flat ? { view: "flat", centralMeridian: a } : { view: "globe", center: { lat: a, lng: b } },
-    [flat, a, b],
+    (): ClusterFrame => (flat ? { view: "flat", centralMeridian } : { view: "globe", center }),
+    [flat, centralMeridian, center],
   );
 }

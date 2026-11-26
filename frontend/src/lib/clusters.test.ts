@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import type { ClusterFrame, ClusterInput } from "../types/clusters";
 import type { LatLng } from "../types/geo";
-import { fromClusterSpace, toClusterSpace } from "./clusterProjection";
-import { buildClusterIndex, markersAt } from "./clusters";
+import { clusterCenter, fromClusterSpace, toClusterSpace } from "./clusterProjection";
+import { buildClusterIndex, clusterLevel, clusterSplitZoom, markersAt } from "./clusters";
+import { HOME } from "./geo";
+import { FLAT_MIN_ALTITUDE, GLOBE_ALTITUDE, zoomFromAltitude } from "./zoom";
 
 /** Two places `arcDeg` apart east–west along latitude `lat`, measured along the surface. */
 function pairAt(lat: number, arcDeg: number): ClusterInput[] {
@@ -35,6 +37,59 @@ describe("cluster space", () => {
       const back = fromClusterSpace(toClusterSpace(p, frame), frame);
       expect(back.lat).toBeCloseTo(p.lat, 6);
       expect(back.lng).toBeCloseTo(p.lng, 6);
+    }
+  });
+});
+
+describe("clusterCenter", () => {
+  it("is the middle of the places, also across the antimeridian", () => {
+    const middle = clusterCenter([
+      { lat: 0, lng: 170 },
+      { lat: 0, lng: -170 },
+    ]);
+    expect(middle.lat).toBeCloseTo(0, 6);
+    expect(Math.abs(middle.lng)).toBeCloseTo(180, 6);
+  });
+
+  it("stays by the many when one is far away", () => {
+    const europe = [50, 45, 55, 48, 52].map((lat) => ({ lat, lng: 10 }));
+    const middle = clusterCenter([...europe, { lat: -41.3, lng: 174.8 }]);
+    expect(middle.lat).toBeGreaterThan(45);
+    expect(middle.lat).toBeLessThan(62);
+    expect(Math.abs(middle.lng - 10)).toBeLessThan(10);
+  });
+
+  it("is home without places, or when they cancel out", () => {
+    expect(clusterCenter([])).toEqual(HOME);
+    expect(
+      clusterCenter([
+        { lat: 0, lng: 0 },
+        { lat: 0, lng: 180 },
+      ]),
+    ).toEqual(HOME);
+  });
+});
+
+describe("clusterLevel", () => {
+  it("changes at the zoom level where clusters split", () => {
+    const split = clusterSplitZoom(3);
+    expect(clusterLevel(split - 0.001)).toBe(2);
+    expect(clusterLevel(split + 0.001)).toBe(3);
+  });
+
+  it.each([720, 1080, 1440, 2160])(
+    "is well clear of changing in the default view at %i px",
+    (h) => {
+      const zoom = zoomFromAltitude(GLOBE_ALTITUDE.default, h);
+      expect(clusterLevel(zoom - 0.09)).toBe(clusterLevel(zoom));
+      expect(clusterLevel(zoom + 0.09)).toBe(clusterLevel(zoom));
+    },
+  );
+
+  it.each([720, 1080, 1440, 2160])("still reaches the last whole level zoomed in at %i px", (h) => {
+    for (const altitude of [GLOBE_ALTITUDE.min, FLAT_MIN_ALTITUDE]) {
+      const closest = zoomFromAltitude(altitude, h);
+      expect(clusterLevel(closest)).toBe(Math.floor(closest));
     }
   });
 });

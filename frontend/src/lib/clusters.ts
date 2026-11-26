@@ -20,6 +20,24 @@ import { TILE_SIZE } from "./zoom";
 /** Pins closer than this on screen are grouped. About two pin heads side by side. */
 export const CLUSTER_RADIUS_PX = 40;
 
+/**
+ * How far past a whole zoom level the clusters split up, in zoom levels. The default view
+ * is at zoom 2.9999 on a 1080p screen, so without it the slightest zoom, or a screen one
+ * pixel taller, would split them. At most 0.15: a 720p screen's closest zoom is 5.152 on
+ * the globe, and level 5 has to be reached there for the last clusters to split.
+ */
+export const CLUSTER_SPLIT_DELAY = 0.1;
+
+/** The (whole) level to cluster at for a zoom level. */
+export function clusterLevel(zoom: number) {
+  return Math.floor(zoom - CLUSTER_SPLIT_DELAY);
+}
+
+/** The zoom level from which a cluster with this expansionZoom is split up. Inverse of clusterLevel. */
+export function clusterSplitZoom(expansionZoom: number) {
+  return expansionZoom + CLUSTER_SPLIT_DELAY;
+}
+
 interface PointProps {
   locationId: string;
 }

@@ -23,6 +23,7 @@ import { useThree } from "@react-three/fiber";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useMapMarkers } from "../hooks/useMapMarkers";
+import { clusterSplitZoom } from "../lib/clusters";
 import { easedMorph } from "../lib/morph";
 import { altitudeFromZoom, altitudeLimits, zoomFromAltitude } from "../lib/zoom";
 import type { Activity } from "../sanity/groq/activities";
@@ -32,10 +33,10 @@ import { ClusterMarker } from "./ClusterMarker";
 import { Pin } from "./Pin";
 
 /**
- * How far past a cluster's expansion zoom to fly, so it has clearly split when the
- * camera lands, not right on the edge where floating-point could still round down.
+ * How far past the zoom level where a cluster splits to fly, so it has clearly split when
+ * the camera lands, not right on the edge where floating-point could still round down.
  */
-const SPLIT_MARGIN = 0.3;
+const SPLIT_MARGIN = 0.2;
 
 interface PinsProps {
   locations: readonly MapLocation<Activity>[];
@@ -49,7 +50,7 @@ export function Pins({ locations }: PinsProps) {
   const openCluster = (cluster: Extract<MapMarkerItem, { kind: "cluster" }>) => {
     const s = useMapStore.getState();
     const closestZoom = zoomFromAltitude(altitudeLimits(easedMorph(s), aspect).min, viewportHeight);
-    const splitZoom = cluster.expansionZoom + SPLIT_MARGIN;
+    const splitZoom = clusterSplitZoom(cluster.expansionZoom) + SPLIT_MARGIN;
     if (splitZoom <= closestZoom) {
       s.flyTo({ center: cluster.position, altitude: altitudeFromZoom(splitZoom, viewportHeight) });
     } else {

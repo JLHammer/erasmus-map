@@ -10,9 +10,11 @@
  * want them, and turn its results back the same way.
  *
  * Where we want them depends on the view (see ClusterFrame):
- * - globe: an azimuthal equidistant projection around the camera's centre, which
- *   keeps true distances from the centre and nearly true ones around it. Near the
- *   middle of the screen that matches what you see to within a few per cent.
+ * - globe: an azimuthal equidistant projection around the middle of the places, which
+ *   keeps true distances from there and nearly true ones around it: within a few per
+ *   cent over Europe. It doesn't follow the camera, so turning the globe leaves the
+ *   clusters alone. Far from the middle distances come out too long (1.6 times at 90°,
+ *   across the line to the middle), so places there split up a little early.
  * - flat: the flat map's own equirectangular layout, measured from the unfold
  *   longitude (see relativeLng), which matches the screen exactly.
  *
@@ -21,16 +23,38 @@
  * that same scale, so supercluster's `radius` stays in screen pixels.
  */
 
-import { MathUtils } from "three";
+import { MathUtils, Vector3 } from "three";
 
 import type { ClusterFrame } from "../types/clusters";
 import type { LatLng } from "../types/geo";
-import { relativeLng, wrapLng } from "./geo";
+import { directionToLatLng, HOME, latLngToDirection, relativeLng, wrapLng } from "./geo";
 
 const { DEG2RAD, RAD2DEG, clamp } = MathUtils;
 
 /** Just short of the far side of the globe, where the azimuthal projection has no direction. */
 const MAX_ARC = Math.PI - 1e-6;
+
+/**
+ * The grid, in degrees, that the flat frame's central meridian is rounded to, so the
+ * cluster index is only rebuilt when it has really moved.
+ */
+const FRAME_GRID_DEG = 10;
+
+/** The flat frame's central meridian, in degrees, rounded to the grid. */
+export function snapToFrameGrid(deg: number) {
+  return Math.round(deg / FRAME_GRID_DEG) * FRAME_GRID_DEG;
+}
+
+/**
+ * The middle of the places on the globe, for the globe's frame: the direction their
+ * directions add up to. HOME when there are none, or they cancel out.
+ */
+export function clusterCenter(points: readonly LatLng[]): LatLng {
+  const sum = new Vector3();
+  const direction = new Vector3();
+  for (const p of points) sum.add(latLngToDirection(p.lat, p.lng, direction));
+  return sum.length() < 1e-6 ? HOME : directionToLatLng(sum.normalize());
+}
 
 /** A position on the plane for this frame, in radians. y points north. */
 function toPlane(p: LatLng, frame: ClusterFrame): [number, number] {
