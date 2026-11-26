@@ -97,6 +97,13 @@ export interface MapState extends CameraState {
    * or a button, not the dock: see useTouchTracking), for the idle reset and the idle spin.
    */
   lastTouchAt: number;
+  /**
+   * The last touch to start closed the docks (a touch outside them while one was
+   * open). It still does whatever it touched, but doesn't count as using the screen,
+   * so a visitor folding a dock away doesn't stop the idle spin: the next touch does.
+   * Unless it turns into a drag or a pinch on the map (see claimTouch).
+   */
+  closingTouch: boolean;
 
   /**
    * Switches view, remembering the current centre and zoom to fly back to after
@@ -146,13 +153,25 @@ export interface MapState extends CameraState {
   closeDocks: () => void;
   /** Camera writes from the controls and the camera rig. Called every frame, so keep it cheap. */
   setCamera: (camera: Partial<CameraState>) => void;
+  /** A finger down and up. Both count as use of the screen, except for a closing touch. */
   touchStart: (timeMs?: number) => void;
   touchEnd: (timeMs?: number) => void;
   /**
    * Notes a touch somewhere on the screen without marking a finger as down, from the
    * page-wide listener (useTouchTracking), so a tap on any button counts as use.
+   * Not for a closing touch.
    */
   noteTouch: (timeMs?: number) => void;
+  /**
+   * A touch starts, before anything else hears of it (useTouchTracking): whether it's
+   * the one that closes the docks (see closingTouch).
+   */
+  beginTouch: (closesDocks: boolean) => void;
+  /**
+   * Counts the touch as use of the screen after all, even a closing one: the map was
+   * dragged, pinched or switched between 2D and 3D, or a key was pressed.
+   */
+  claimTouch: (timeMs?: number) => void;
   /**
    * Idle reset: closes the info box, the information, settings, accessibility and credits panels and the docks, collapses the location, opens
    * the news list and flies back to the default globe view, unfolding from the flat map first
@@ -203,6 +222,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
   docksOpen: DOCKS_CLOSED,
   isTouching: false,
   lastTouchAt: 0,
+  closingTouch: false,
   ...initialCamera(),
 
   setView: (view) =>
@@ -337,10 +357,16 @@ export const useMapStore = create<MapState>()((set, get) => ({
   toggleDock: (side) => get().setDockOpen(side, !get().docksOpen[side]),
   closeDocks: () => set({ docksOpen: DOCKS_CLOSED }),
   setCamera: (camera) => set(camera),
-  touchStart: (timeMs = performance.now()) => set({ isTouching: true, lastTouchAt: timeMs }),
-  touchEnd: (timeMs = performance.now()) => set({ isTouching: false, lastTouchAt: timeMs }),
+  touchStart: (timeMs = performance.now()) =>
+    set((s) => ({ isTouching: true, ...(!s.closingTouch && { lastTouchAt: timeMs }) })),
+  touchEnd: (timeMs = performance.now()) =>
+    set((s) => ({ isTouching: false, ...(!s.closingTouch && { lastTouchAt: timeMs }) })),
   noteTouch: (timeMs = performance.now()) =>
-    set((s) => (timeMs > s.lastTouchAt ? { lastTouchAt: timeMs } : s)),
+    set((s) => (!s.closingTouch && timeMs > s.lastTouchAt ? { lastTouchAt: timeMs } : s)),
+  beginTouch: (closingTouch) =>
+    set((s) => (s.closingTouch === closingTouch ? s : { closingTouch })),
+  claimTouch: (timeMs = performance.now()) =>
+    set((s) => ({ closingTouch: false, lastTouchAt: Math.max(timeMs, s.lastTouchAt) })),
   // Centre and altitude stay put: the camera rig flies to returnTo, so nothing snaps.
   resetView: () =>
     set({

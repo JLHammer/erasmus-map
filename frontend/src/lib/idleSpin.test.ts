@@ -7,6 +7,7 @@ import {
   idleSpinSpeed,
   maySpin,
   spinCenter,
+  spinLatitude,
   spinStartsAt,
   type SpinState,
 } from "./idleSpin";
@@ -15,6 +16,7 @@ const resting: SpinState = {
   view: "globe",
   morphProgress: 0,
   isTouching: false,
+  closingTouch: false,
   expandedLocationIds: [],
   returnTo: null,
   flickVelocity: STILL,
@@ -57,6 +59,8 @@ describe("maySpin", () => {
     expect(maySpin({ ...resting, view: "flat" })).toBe(false);
     expect(maySpin({ ...resting, morphProgress: 0.01 })).toBe(false);
     expect(maySpin({ ...resting, isTouching: true })).toBe(false);
+    // Unless that finger only folded the docks away.
+    expect(maySpin({ ...resting, isTouching: true, closingTouch: true })).toBe(true);
     expect(maySpin({ ...resting, expandedLocationIds: ["a"] })).toBe(false);
     expect(maySpin({ ...resting, returnTo: { center: { lat: 0, lng: 0 }, altitude: 2 } })).toBe(
       false,
@@ -66,11 +70,33 @@ describe("maySpin", () => {
 });
 
 describe("spinCenter", () => {
-  it("turns west to east like the Earth: the centre moves west, the latitude stays", () => {
-    expect(spinCenter({ lat: 57, lng: 10 }, 3, 1)).toEqual({ lat: 57, lng: 7 });
+  it("turns west to east like the Earth: the centre moves west", () => {
+    expect(spinCenter({ lat: 57, lng: 10 }, 3, 1, 57, 60)).toEqual({ lat: 57, lng: 7 });
+  });
+
+  it("eases the latitude over, gently at first, and gets there within about 10 s", () => {
+    const dt = 1 / 60;
+    let center = { lat: 57, lng: 10 };
+    const speeds: number[] = [];
+    for (let t = 0; t < 12; t += dt) {
+      const next = spinCenter(center, 3, dt, 20, t);
+      speeds.push((center.lat - next.lat) / dt);
+      center = next;
+    }
+    expect(speeds[0]).toBe(0);
+    expect(Math.min(...speeds)).toBeGreaterThanOrEqual(0); // never back
+    expect(Math.abs(center.lat - 20)).toBeLessThan(1.5);
   });
 
   it("wraps round the antimeridian", () => {
-    expect(spinCenter({ lat: 0, lng: -179 }, 3, 1).lng).toBeCloseTo(178);
+    expect(spinCenter({ lat: 0, lng: -179 }, 3, 1, 0, 0).lng).toBeCloseTo(178);
+  });
+});
+
+describe("spinLatitude", () => {
+  it("follows the season, so the sun passes just above the globe", () => {
+    expect(spinLatitude(new Date("2026-12-21T12:00:00Z"))).toBeCloseTo(43.4, 0);
+    expect(spinLatitude(new Date("2027-03-20T20:00:00Z"))).toBeCloseTo(20, 0);
+    expect(spinLatitude(new Date("2027-06-21T12:00:00Z"))).toBeCloseTo(-3.4, 0);
   });
 });

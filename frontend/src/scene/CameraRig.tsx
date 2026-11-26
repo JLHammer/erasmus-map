@@ -10,7 +10,7 @@ import { useSettingsStore } from "../hooks/store/settingsStore";
 import { clampSpot, panCenter, stepFlick, STILL } from "../lib/controls";
 import { FADE_IN_SECONDS, FADE_OUT_SECONDS, fadeToward } from "../lib/fade";
 import { toFrame } from "../lib/geo";
-import { idleSpinSpeed, maySpin, spinCenter, spinStartsAt } from "../lib/idleSpin";
+import { idleSpinSpeed, maySpin, spinCenter, spinLatitude, spinStartsAt } from "../lib/idleSpin";
 import { easedMorph, isMorphing, placeCamera } from "../lib/morph";
 import { stepViewSwitch } from "../lib/viewSwitch";
 import type { Flight } from "../types/map";
@@ -29,6 +29,8 @@ export function CameraRig() {
   // with it already on waits as usual.
   const spinWasOn = useRef(useSettingsStore.getState().idleSpin);
   const spinSwitchedOnAt = useRef<number | null>(null);
+  // How long the current spin has lasted, in seconds; 0 while not spinning.
+  const spunFor = useRef(0);
   // How visible the map is (0–1), for the fade round a reduced-motion cut.
   const cutFade = useRef(1);
 
@@ -44,6 +46,7 @@ export function CameraRig() {
     let { center, altitude, morphProgress, centralMeridian, originLat, flickVelocity, returnTo } =
       s;
     let { switchPath, lastSwitchPath } = s;
+    let spinning = false;
     const cutting = reduceMotion && isMorphing(s);
     const seconds = cutting ? FADE_OUT_SECONDS : FADE_IN_SECONDS;
     const visible = fadeToward(cutFade.current, cutting ? 0 : 1, dt, seconds);
@@ -69,8 +72,12 @@ export function CameraRig() {
       flickVelocity = glide.stopped ? STILL : glide.velocity;
     } else if (spinOn && maySpin(s)) {
       const speed = idleSpinSpeed(now - spinStartsAt(s.lastTouchAt, spinSwitchedOnAt.current));
-      if (speed > 0) center = spinCenter(center, speed, dt);
+      if (speed > 0) {
+        spinning = true;
+        center = spinCenter(center, speed, dt, spinLatitude(new Date()), spunFor.current);
+      }
     }
+    spunFor.current = spinning ? spunFor.current + dt : 0;
 
     // The limits change during the morph, so they apply every frame, not only on input.
     const morph = easedMorph({ morphProgress });

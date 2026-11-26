@@ -314,6 +314,31 @@ describe("docks", () => {
     expect(docks()).toEqual({ left: true, right: true });
   });
 
+  it("don't count the touch that closes them as use, only the next one", () => {
+    const s = useMapStore.getState();
+    useMapStore.setState({ lastTouchAt: 100 });
+    s.beginTouch(true);
+    s.noteTouch(200);
+    s.touchStart(200);
+    expect(useMapStore.getState()).toMatchObject({ isTouching: true, lastTouchAt: 100 });
+    s.touchEnd(300);
+    expect(useMapStore.getState()).toMatchObject({ isTouching: false, lastTouchAt: 100 });
+    s.beginTouch(false);
+    s.touchStart(400);
+    expect(useMapStore.getState().lastTouchAt).toBe(400);
+  });
+
+  it("count a closing touch after all once it's claimed, e.g. by a drag", () => {
+    const s = useMapStore.getState();
+    useMapStore.setState({ lastTouchAt: 100 });
+    s.beginTouch(true);
+    s.touchStart(200);
+    s.claimTouch(250);
+    expect(useMapStore.getState()).toMatchObject({ closingTouch: false, lastTouchAt: 250 });
+    s.touchEnd(300);
+    expect(useMapStore.getState().lastTouchAt).toBe(300);
+  });
+
   it("close on the idle reset", () => {
     const s = useMapStore.getState();
     s.setDockOpen("left", true);

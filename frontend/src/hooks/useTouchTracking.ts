@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 
 import { DOCK_ATTRIBUTE } from "../lib/dock";
+import { SPIN_IGNORE_ATTRIBUTE } from "../lib/idleSpin";
 import { useMapStore } from "./store/mapStore";
 
 /**
@@ -10,15 +11,33 @@ import { useMapStore } from "./store/mapStore";
  *
  * Touches on the docks and their icons (ui/Dock.tsx, ui/DockButton.tsx) don't count: their switches work on their own, so
  * e.g. showing the borders doesn't stop the spin, and switching the spin on doesn't
- * cancel itself.
+ * cancel itself. Nor do touches on the sliders (ui/Slider.tsx): the language has nothing
+ * to do with the globe, and a switch between 2D and 3D is noted by ViewToggle instead,
+ * so the globe keeps turning until the visitor has let go on the other side.
  *
- * Listens in the capture phase, so a handler that stops the event still counts.
+ * Nor does the touch that closes the docks, a touch anywhere outside them while one is
+ * open (mapStore's closingTouch): folding a dock away doesn't stop the spin, the next
+ * touch does. Each touch is marked here as it starts, before the map, the panels and
+ * the docks hear of it.
+ *
+ * Listens in the capture phase, so a handler that stops the event still counts. It's
+ * added when the app starts, so on the window it hears a touch before an open dock's
+ * own listener (ui/Dock.tsx) closes the dock.
  */
 export function useTouchTracking() {
   useEffect(() => {
+    const ignored = `[${DOCK_ATTRIBUTE}], [${SPIN_IGNORE_ATTRIBUTE}]`;
     const note = (event: Event) => {
-      if (event.target instanceof Element && event.target.closest(`[${DOCK_ATTRIBUTE}]`)) return;
-      useMapStore.getState().noteTouch(event.timeStamp);
+      const s = useMapStore.getState();
+      const target = event.target instanceof Element ? event.target : null;
+      if (event.type === "pointerdown") {
+        const inDock = target?.closest(`[${DOCK_ATTRIBUTE}]`) != null;
+        s.beginTouch((s.docksOpen.left || s.docksOpen.right) && !inDock);
+      }
+      if (target?.closest(ignored)) return;
+      // The wheel and keys have no closing touch: they always count.
+      if (event.type === "wheel" || event.type === "keydown") s.claimTouch(event.timeStamp);
+      else s.noteTouch(event.timeStamp);
     };
     const events = ["pointerdown", "pointerup", "wheel", "keydown"] as const;
     for (const type of events)

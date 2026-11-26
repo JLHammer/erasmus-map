@@ -9,6 +9,10 @@
  *
  * While a view switch runs (see viewSwitch.ts), drag, pinch and wheel do nothing,
  * so hands on the screen can't fight the animation. The toggle still works.
+ *
+ * The touch that closes the docks doesn't count as using the screen (mapStore's
+ * closingTouch), so the idle spin keeps turning. A tap still does what it does, but a
+ * drag or a pinch moves the map, so then it counts after all.
  */
 
 import { useRef } from "react";
@@ -45,10 +49,21 @@ export function TouchControls() {
       onPointerUp: ({ event }) => release(event),
       onPointerCancel: ({ event }) => release(event),
 
-      onDrag: ({ delta: [dx, dy], last, tap, pinching, cancel, velocity, direction }) => {
+      onDrag: ({
+        event,
+        delta: [dx, dy],
+        movement: [mx, my],
+        last,
+        tap,
+        pinching,
+        cancel,
+        velocity,
+        direction,
+      }) => {
         if (pinching) return cancel();
         if (tap) return;
         const s = useMapStore.getState();
+        if (s.closingTouch && Math.hypot(mx, my) > TAP_SLOP_PX) s.claimTouch(event.timeStamp);
         if (isSwitching(s)) return;
         s.setCamera({
           center: panCenter(s.center, dx, dy, s.altitude, easedMorph(s), viewportHeight),
@@ -57,8 +72,9 @@ export function TouchControls() {
       },
 
       // Altitude follows the fingers from where the pinch started, so the ground scales with them.
-      onPinch: ({ da: [spread], first, memo }) => {
+      onPinch: ({ event, da: [spread], first, memo }) => {
         const s = useMapStore.getState();
+        if (s.closingTouch) s.claimTouch(event.timeStamp);
         if (isSwitching(s)) return; // no memo, so a pinch still going afterwards starts afresh
         const start: { altitude: number; spread: number } =
           first || !memo ? { altitude: s.altitude, spread } : memo;

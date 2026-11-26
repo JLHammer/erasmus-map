@@ -47,23 +47,30 @@ export function collectErrors(page, { warnings = false } = {}) {
  * The modules are imported by the exact URL the app loaded them from. After a file
  * changes, Vite serves it as e.g. mapStore.ts?t=123, and importing it without that
  * query would load a second copy with its own state.
+ *
+ * The idle spin is switched off, as it would turn the globe in the middle of a check;
+ * `spin: true` leaves it as it is.
  */
-export async function openMap(page, settleMs = 6000) {
+export async function openMap(page, settleMs = 6000, { spin = false } = {}) {
   await page.goto(APP_URL);
   await page.waitForSelector("canvas", { timeout: 30000 });
   await page.waitForTimeout(settleMs);
-  await page.evaluate(async () => {
+  await page.evaluate(async (spin) => {
     const appUrl = (path) =>
       performance
         .getEntriesByType("resource")
         .map((e) => e.name)
         .find((name) => new URL(name).pathname === path) ?? path;
     window.__store = (await import(appUrl("/src/hooks/store/mapStore.ts"))).useMapStore;
+    if (!spin) {
+      const { useSettingsStore } = await import(appUrl("/src/hooks/store/settingsStore.ts"));
+      useSettingsStore.getState().setSetting("idleSpin", false);
+    }
     const { sanityClient } = await import(appUrl("/src/sanity/client.ts"));
     window.__locations = await sanityClient.fetch(
       `*[_type == "location" && defined(position)]{ _id, name, position }`,
     );
-  });
+  }, spin);
 }
 
 /**
