@@ -288,7 +288,8 @@ function isAt(spot: CameraSpot, target: CameraSpot) {
 /**
  * Advances a running view switch (or a returnTo flight) by one frame. Returns null
  * when nothing is running, so the caller handles the camera as usual (flick glide etc.).
- * `flight` is the value this returned last frame, kept by the caller.
+ * `flight` is the value this returned last frame, kept by the caller. On the `endless`
+ * flat map (endlessMap.ts) a plain flight isn't held back by the left and right edges.
  */
 export function stepViewSwitch(
   s: SwitchState,
@@ -296,6 +297,7 @@ export function stepViewSwitch(
   dt: number,
   aspect: number,
   reducedMotion = false,
+  endless = false,
 ): SwitchStep | null {
   if (!isSwitching(s)) return null;
 
@@ -339,9 +341,11 @@ export function stepViewSwitch(
   // A new goal (e.g. the toggle pressed during a flight) starts a fresh flight from where the camera is now.
   if (!flight || flight.goal !== goal) {
     const from = { center: s.center, altitude: s.altitude };
+    // Where the map is centred when it lands: there itself, on the endless map.
+    const landingMeridian = endless && !morphing ? target.center.lng : s.centralMeridian;
     const to = flightTarget(
       from,
-      clampSpot(target, morph, aspect, s.centralMeridian),
+      clampSpot(target, morph, aspect, landingMeridian),
       morph,
       s.centralMeridian,
     );

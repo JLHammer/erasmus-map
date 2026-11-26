@@ -40,7 +40,7 @@ Everything is operated by touch. These are the gestures and actions the user mus
 
 - **Tap a pin** to open the info box for that location
 - **Close the info box** by tapping its close button or anywhere on the map outside it
-- **Drag** to rotate the globe (3D) or pan the map (2D)
+- **Drag** to rotate the globe (3D) or pan the map (2D). The flat map stops at its left and right edges, unless **Endless 2D map** is on (an advanced setting, off by default): then it can be dragged all the way round the earth
 - **Pinch** to zoom in and out, in both views, within set zoom limits
   - Fully zoomed out, the flat map fills the screen's width, so every country from east to west shows without panning. On a 16:9 screen the whole world shows, centred, with empty bands above and below. On a screen wider than the map's 2:1, the polar regions are trimmed instead and can be dragged into view
 - **Flick** the globe or map and it glides to a stop instead of stopping dead

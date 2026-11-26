@@ -340,6 +340,38 @@ describe("stepViewSwitch", () => {
     expect(end.altitude).toBeCloseTo(AALBORG.altitude);
   });
 
+  it("flies over the edge of the endless flat map to its goal, the short way", () => {
+    const altitude = flatMaxAltitude(LANDSCAPE) / 2;
+    const start: SwitchState = {
+      ...globeAt(AALBORG),
+      center: { lat: 20, lng: 160 },
+      altitude,
+      view: "flat",
+      morphProgress: 1,
+      centralMeridian: 160,
+      returnTo: { center: { lat: 20, lng: -170 }, altitude },
+    };
+    const partWay = stepViewSwitch(start, null, 0.1, LANDSCAPE, false, true)!;
+    expect(partWay.flight!.to.center.lng).toBeCloseTo(190);
+    const landed = stepViewSwitch(start, null, 10, LANDSCAPE, false, true)!;
+    expect(landed.center.lng).toBeCloseTo(-170);
+  });
+
+  it("stops a flight at the edge of the flat map when it has edges", () => {
+    const altitude = flatMaxAltitude(LANDSCAPE) / 2; // half the map's width fits the screen
+    const start: SwitchState = {
+      ...globeAt(AALBORG),
+      center: { lat: 20, lng: 0 },
+      altitude,
+      view: "flat",
+      morphProgress: 1,
+      centralMeridian: 0,
+      returnTo: { center: { lat: 20, lng: 170 }, altitude },
+    };
+    const landed = stepViewSwitch(start, null, 10, LANDSCAPE)!;
+    expect(landed.center.lng).toBeCloseTo(90);
+  });
+
   it("is a plain flight when there's no morph to run", () => {
     const frames = simulate({
       ...globeAt(AALBORG),

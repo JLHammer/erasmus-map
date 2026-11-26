@@ -159,6 +159,14 @@ export const SETTINGS = {
     globeOnly: true,
     default: true,
   },
+  /** The flat map can be dragged sideways all the way round the earth (lib/endlessMap.ts). */
+  endlessMap: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "advanced",
+    default: false,
+  },
   graticuleStep: {
     kind: "choice",
     group: "graticule",

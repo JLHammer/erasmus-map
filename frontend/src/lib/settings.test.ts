@@ -54,6 +54,7 @@ describe("the settings list", () => {
     expect(settingGroups("main")).toEqual([{ group: "graticule", keys: ["graticuleSpecial"] }]);
     expect(ACCESSIBILITY_KEYS).toEqual(["reduceMotion"]);
     expect(settingGroups("advanced")).toEqual([
+      { group: "map", keys: ["endlessMap"] },
       { group: "graticule", keys: ["graticuleStep", "graticuleOpacity"] },
     ]);
   });

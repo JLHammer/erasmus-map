@@ -25,7 +25,8 @@ export interface CameraState {
   /**
    * The central meridian: the longitude down the middle of the flat map, with the cut
    * along its antimeridian, 180° away. Set by the view switch to where the user is
-   * (see lib/viewSwitch.ts). Positions in the scene are measured from it (see
+   * (see lib/viewSwitch.ts), and following the camera on the endless flat map (see
+   * lib/endlessMap.ts). Positions in the scene are measured from it (see
    * relativeLng in lib/geo.ts).
    */
   centralMeridian: number;

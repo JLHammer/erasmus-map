@@ -8,6 +8,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { clampSpot, panCenter, stepFlick, STILL } from "../lib/controls";
+import { endlessMeridian } from "../lib/endlessMap";
 import { FADE_IN_SECONDS, FADE_OUT_SECONDS, fadeToward } from "../lib/fade";
 import { toFrame } from "../lib/geo";
 import { idleSpinSpeed, maySpin, spinCenter, spinLatitude, spinStartsAt } from "../lib/idleSpin";
@@ -39,7 +40,7 @@ export function CameraRig() {
     const aspect = size.width / size.height;
     const s = useMapStore.getState();
     const now = performance.now();
-    const { idleSpin: spinOn, reduceMotion } = useSettingsStore.getState();
+    const { idleSpin: spinOn, reduceMotion, endlessMap } = useSettingsStore.getState();
     if (spinOn && !spinWasOn.current) spinSwitchedOnAt.current = now;
     spinWasOn.current = spinOn;
 
@@ -58,7 +59,9 @@ export function CameraRig() {
     }
     // The cut waits until the map has faded out.
     const waiting = cutting && visible > 0;
-    const step = waiting ? null : stepViewSwitch(s, flight.current, dt, aspect, reduceMotion);
+    const step = waiting
+      ? null
+      : stepViewSwitch(s, flight.current, dt, aspect, reduceMotion, endlessMap);
     flight.current = step?.flight ?? null;
 
     if (step) {
@@ -78,6 +81,12 @@ export function CameraRig() {
       }
     }
     spunFor.current = spinning ? spunFor.current + dt : 0;
+
+    // Before the limits, whose left and right edges are measured from it.
+    centralMeridian = endlessMeridian(
+      { view: s.view, morphProgress, center, centralMeridian },
+      endlessMap,
+    );
 
     // The limits change during the morph, so they apply every frame, not only on input.
     const morph = easedMorph({ morphProgress });
