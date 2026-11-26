@@ -21,6 +21,7 @@ import { useMapStore } from "../../hooks/store/mapStore";
 import { useSettingsStore } from "../../hooks/store/settingsStore";
 import { useFade } from "../../hooks/useFade";
 import { atmosphereFade } from "../../lib/atmosphere";
+import { SKY_RENDER_ORDER } from "../../lib/celestial";
 import { easedMorph } from "../../lib/morph";
 import { buildStars, skyRotation } from "../../lib/stars";
 import { starsFragmentShader, starsVertexShader } from "../shaders/stars";
@@ -69,7 +70,13 @@ export function Stars() {
 
   return (
     // Drawn at infinity, so the usual culling by position doesn't apply.
-    <points ref={pointsRef} geometry={geometry} frustumCulled={false} raycast={noRaycast}>
+    <points
+      ref={pointsRef}
+      geometry={geometry}
+      frustumCulled={false}
+      raycast={noRaycast}
+      renderOrder={SKY_RENDER_ORDER.stars}
+    >
       <shaderMaterial
         ref={materialRef}
         uniforms={uniforms}

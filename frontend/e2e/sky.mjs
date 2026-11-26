@@ -1,0 +1,153 @@
+// The sun and the moon behind the globe (scene/effects/Sun.tsx and Moon.tsx): shifts
+// the browser's clock to a few dates and turns the globe so one of them stands just
+// above it, with the moon in several phases, then hides each with its setting, checks
+// that they're gone on the flat map, and lets the idle spin ease to the latitude that
+// shows the sun (spinLatitude in lib/idleSpin.ts). Pass a folder as the first argument
+// to save the screenshots elsewhere.
+import {
+  collectErrors,
+  launch,
+  log,
+  openMap,
+  outDir,
+  shiftClock,
+  waitForSwitch,
+} from "./common.mjs";
+
+const OUT = outDir("sky");
+const browser = await launch({ gpu: true });
+
+/** Opens the map with the clock shifted to `time`. */
+async function openAt(time) {
+  const page = await (
+    await browser.newContext({ viewport: { width: 1920, height: 1080 } })
+  ).newPage();
+  const errors = collectErrors(page);
+  await shiftClock(page, time);
+  await openMap(page, 4000, { spin: true });
+  await page.evaluate(async () => {
+    const { subsolarPoint } = await import("/src/lib/sun.ts");
+    const { sublunarPoint } = await import("/src/lib/moon.ts");
+    window.__pointBelow = { sun: subsolarPoint, moon: sublunarPoint };
+    // Turns the globe so the sun or moon stands `above` degrees above its middle, or
+    // with `aside`, that many degrees of longitude to the side.
+    window.__lookAt = (body, above = 20, aside = 0) => {
+      const { lat, lng } = window.__pointBelow[body](new Date());
+      const opposite = ((lng + aside + 360) % 360) - 180;
+      window.__store.setState({ center: { lat: above - lat, lng: opposite } });
+    };
+  });
+  return { page, errors };
+}
+
+const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
+
+const VIEWS = [
+  ["sun-december", "2026-12-21T12:00:00Z", "sun"],
+  ["sun-march", "2027-03-20T12:00:00Z", "sun"],
+  ["sun-june", "2027-06-21T12:00:00Z", "sun"],
+  ["moon-full", "2026-11-24T15:00:00Z", "moon"],
+  ["moon-half", "2026-12-17T06:00:00Z", "moon"],
+  ["moon-crescent", "2026-12-12T18:00:00Z", "moon"],
+];
+for (const [name, time, body] of VIEWS) {
+  const { page, errors } = await openAt(time);
+  await page.evaluate((body) => window.__lookAt(body), body);
+  await page.waitForTimeout(800);
+  await shot(page, name);
+  await page.evaluate((body) => window.__lookAt(body, 0, 28), body);
+  await page.waitForTimeout(500);
+  await shot(page, `${name}-aside`);
+  log(`${name}: errors`, errors);
+  await page.context().close();
+}
+
+// Side by side with the globe: the sun, its settings, and the flat map.
+const { page, errors } = await openAt("2027-03-20T12:00:00Z");
+const setting = (key, on) =>
+  page.evaluate(
+    async ([key, on]) => {
+      const url = performance
+        .getEntriesByType("resource")
+        .map((e) => e.name)
+        .find((n) => new URL(n).pathname === "/src/hooks/store/settingsStore.ts");
+      (await import(url)).useSettingsStore.getState().setSetting(key, on);
+    },
+    [key, on],
+  );
+// How many pixels differ clearly between two screenshots. A few always do a little,
+// as the clock ticks and the sky turns.
+const picture = async () => (await page.screenshot()).toString("base64");
+const changed = (a, b) =>
+  page.evaluate(
+    async (pngs) => {
+      const [p, q] = await Promise.all(
+        pngs.map(async (png) => {
+          const blob = await (await fetch(`data:image/png;base64,${png}`)).blob();
+          const bitmap = await createImageBitmap(blob);
+          const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+          context.drawImage(bitmap, 0, 0);
+          return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
+        }),
+      );
+      let count = 0;
+      for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) > 12) count++;
+      return count;
+    },
+    [a, b],
+  );
+/** Pixels changed by waiting (the control), by hiding the settings, and by showing them again. */
+async function hide(keys) {
+  const before = await picture();
+  await page.waitForTimeout(300);
+  const control = await picture();
+  for (const key of keys) await setting(key, false);
+  // Longer than the fade (lib/fade.ts).
+  await page.waitForTimeout(500);
+  const hidden = await picture();
+  for (const key of keys) await setting(key, true);
+  await page.waitForTimeout(500);
+  return {
+    waiting: await changed(before, control),
+    hidden: await changed(control, hidden),
+    shownAgain: await changed(control, await picture()),
+  };
+}
+// The globe has to hold still.
+await setting("idleSpin", false);
+for (const body of ["sun", "moon"]) {
+  await page.evaluate((body) => window.__lookAt(body), body);
+  await page.waitForTimeout(500);
+  log(`${body}: pixels changed`, await hide([body]));
+}
+await page.evaluate(() => window.__lookAt("sun"));
+await page.evaluate(() => window.__store.getState().toggleView());
+await waitForSwitch(page);
+await page.waitForTimeout(300);
+await shot(page, "flat");
+log("flat map: pixels changed", await hide(["sun", "moon"]));
+log("errors", errors);
+await page.context().close();
+
+// The idle spin, in three seasons: from Aalborg to the latitude that shows the sun.
+for (const time of ["2026-12-21T12:00:00Z", "2027-03-20T12:00:00Z", "2027-06-21T12:00:00Z"]) {
+  const { page, errors } = await openAt(time);
+  const center = () => page.evaluate(() => window.__store.getState().center);
+  await page.evaluate(() => window.__store.setState({ lastTouchAt: performance.now() - 40_000 }));
+  const lats = [];
+  for (let i = 0; i < 7; i++) {
+    lats.push(Math.round((await center()).lat * 10) / 10);
+    await page.waitForTimeout(2000);
+  }
+  log(`spin ${time.slice(0, 10)}: latitude`, lats);
+  // A touch stops it where it is.
+  await page.mouse.click(960, 500);
+  const stopped = await center();
+  await page.waitForTimeout(1000);
+  log("stops dead", JSON.stringify(stopped) === JSON.stringify(await center()));
+  log("errors", errors);
+  await page.context().close();
+}
+
+console.log(`Screenshots in ${OUT}`);
+await browser.close();

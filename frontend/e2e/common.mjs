@@ -41,6 +41,26 @@ export function collectErrors(page, { warnings = false } = {}) {
 }
 
 /**
+ * Shifts the page's clock to `time` (an ISO string), still ticking. Call it before
+ * openMap. (Playwright's page.clock freezes the animation timers too, so the view
+ * switch would never finish.)
+ */
+export function shiftClock(page, time) {
+  return page.addInitScript((start) => {
+    const RealDate = Date;
+    const offset = start - RealDate.now();
+    window.Date = class extends RealDate {
+      constructor(...args) {
+        super(...(args.length ? args : [RealDate.now() + offset]));
+      }
+      static now() {
+        return RealDate.now() + offset;
+      }
+    };
+  }, Date.parse(time));
+}
+
+/**
  * Opens the map, waits for it to settle, and puts the app's own store and the
  * locations from Sanity on window.__store and window.__locations.
  *

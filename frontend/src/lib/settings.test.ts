@@ -50,6 +50,8 @@ describe("the settings list", () => {
       "coastlines",
       "labels",
       "stars",
+      "sun",
+      "moon",
     ]);
     expect(settingGroups("main")).toEqual([{ group: "graticule", keys: ["graticuleSpecial"] }]);
     expect(ACCESSIBILITY_KEYS).toEqual(["reduceMotion"]);

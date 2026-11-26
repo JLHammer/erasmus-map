@@ -25,7 +25,7 @@ import {
 import { GLOBE_RADIUS } from "../../lib/geo";
 
 /** A colour as a GLSL vec3, in the linear colour space the shaders work in. */
-function glslColor(hex: string) {
+export function glslColor(hex: string) {
   const { r, g, b } = new Color(hex);
   return `vec3(${r.toFixed(4)}, ${g.toFixed(4)}, ${b.toFixed(4)})`;
 }

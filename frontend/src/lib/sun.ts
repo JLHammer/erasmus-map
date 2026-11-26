@@ -7,8 +7,13 @@ import { latLngToDirection, toFrame, wrapLng } from "./geo";
 const { DEG2RAD, RAD2DEG } = MathUtils;
 
 /** Days since the J2000 epoch (2000-01-01 12:00 UTC), which the formulas below are based on. */
-function daysSinceJ2000(date: Date) {
+export function daysSinceJ2000(date: Date) {
   return date.getTime() / 86_400_000 - 10_957.5;
+}
+
+/** How far the Earth's axis is tilted, in degrees, `d` days since J2000: what makes the seasons. */
+export function obliquityDeg(d: number) {
+  return 23.439 - 0.00000036 * d;
 }
 
 /** The point on Earth where the sun is straight overhead at `date`. */
@@ -18,7 +23,7 @@ export function subsolarPoint(date: Date): LatLng {
   const meanLongitude = 280.459 + 0.98564736 * d;
   const eclipticLongitude =
     (meanLongitude + 1.915 * Math.sin(meanAnomaly) + 0.02 * Math.sin(2 * meanAnomaly)) * DEG2RAD;
-  const obliquity = (23.439 - 0.00000036 * d) * DEG2RAD;
+  const obliquity = obliquityDeg(d) * DEG2RAD;
 
   // The sun's position on the sky (right ascension and declination)...
   const rightAscension =

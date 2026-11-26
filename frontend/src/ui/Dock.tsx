@@ -15,7 +15,7 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
-import { Flag, Globe, MapPin, Rotate3d, Star, Tag, Waves } from "lucide-react";
+import { Flag, Globe, MapPin, Moon, Rotate3d, Star, Sun, Tag, Waves } from "lucide-react";
 import {
   AnimatePresence,
   motion,
@@ -63,6 +63,8 @@ const ICONS: Record<DockKey, Icon> = {
   coastlines: Waves,
   labels: Tag,
   stars: Star,
+  sun: Sun,
+  moon: Moon,
 };
 
 /** How far in from the dock's outer edge a finger still magnifies: the inner edge of the biggest icon. */

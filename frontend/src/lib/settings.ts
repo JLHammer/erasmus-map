@@ -54,7 +54,7 @@ interface SettingBase {
   /** Where it's shown, see SettingPlace. */
   place: SettingPlace;
   /**
-   * Only shown on the globe: on the flat map it has nothing to act on (the stars fade
+   * Only shown on the globe: on the flat map it has nothing to act on (the sky fades
    * out there, and the idle spin only turns the globe).
    */
   globeOnly?: boolean;
@@ -152,6 +152,23 @@ export const SETTINGS = {
   },
   /** The night sky behind the globe. */
   stars: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "rightDock",
+    globeOnly: true,
+    default: true,
+  },
+  /** The sun behind the globe. Day and night on the map stay either way. */
+  sun: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "rightDock",
+    globeOnly: true,
+    default: true,
+  },
+  moon: {
     kind: "switch",
     group: "map",
     saved: true,

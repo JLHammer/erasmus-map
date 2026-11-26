@@ -151,6 +151,8 @@ const da: Strings = {
     coastlines: "Vis kystlinjer",
     labels: "Vis landenavne",
     stars: "Vis stjerner",
+    sun: "Vis solen",
+    moon: "Vis månen",
     endlessMap: "Uendeligt 2D-kort",
     graticuleStep: "Afstand",
     graticuleOpacity: "Synlighed",
@@ -165,6 +167,8 @@ const da: Strings = {
     coastlines: { on: "Skjul kystlinjer", off: "Vis kystlinjer" },
     labels: { on: "Skjul landenavne", off: "Vis landenavne" },
     stars: { on: "Skjul stjerner", off: "Vis stjerner" },
+    sun: { on: "Skjul solen", off: "Vis solen" },
+    moon: { on: "Skjul månen", off: "Vis månen" },
   },
   dockNeedsMotion: {
     idleSpin: 'Slå "Reducer bevægelse" fra under Tilgængelighed for at dreje jorden',
@@ -174,8 +178,8 @@ const da: Strings = {
     "Udviklet af Jens Tordenskjold Hammer, elev på webudvikleruddannelsen på Techcollege i Aalborg",
   creditItems: [
     {
-      title: "Jordens overflade",
-      text: "Dag- og natkort fra Solar System Scope, baseret på data fra NASA. Licens: CC BY 4.0.",
+      title: "Jordens og månens overflade",
+      text: "Dag-, nat- og månekort fra Solar System Scope, baseret på data fra NASA. Licens: CC BY 4.0.",
     },
     {
       title: "Kystlinjer, grænser og placering af landenavne",
@@ -252,6 +256,8 @@ const en: Strings = {
     coastlines: "Show coastlines",
     labels: "Show names",
     stars: "Show stars",
+    sun: "Show the sun",
+    moon: "Show the moon",
     endlessMap: "Endless 2D map",
     graticuleStep: "Spacing",
     graticuleOpacity: "Visibility",
@@ -266,6 +272,8 @@ const en: Strings = {
     coastlines: { on: "Hide coastlines", off: "Show coastlines" },
     labels: { on: "Hide names", off: "Show names" },
     stars: { on: "Hide stars", off: "Show stars" },
+    sun: { on: "Hide the sun", off: "Show the sun" },
+    moon: { on: "Hide the moon", off: "Show the moon" },
   },
   dockNeedsMotion: {
     idleSpin: 'Turn off "Reduce motion" under Accessibility to spin the Earth',
@@ -275,8 +283,8 @@ const en: Strings = {
     "Developed by Jens Tordenskjold Hammer, a student on the web developer programme at Techcollege in Aalborg",
   creditItems: [
     {
-      title: "The Earth's surface",
-      text: "Day and night maps from Solar System Scope, based on NASA data. Licence: CC BY 4.0.",
+      title: "The Earth's and the moon's surface",
+      text: "Day, night and moon maps from Solar System Scope, based on NASA data. Licence: CC BY 4.0.",
     },
     {
       title: "Coastlines, borders and country label positions",

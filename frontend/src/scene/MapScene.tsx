@@ -10,7 +10,9 @@ import { InfoBox } from "../ui/InfoBox";
 import { BackgroundTap } from "./BackgroundTap";
 import { CameraRig } from "./CameraRig";
 import { Atmosphere } from "./effects/Atmosphere";
+import { Moon } from "./effects/Moon";
 import { Stars } from "./effects/Stars";
+import { Sun } from "./effects/Sun";
 import { GeoLines } from "./GeoLines";
 import { Globe } from "./Globe";
 import { Graticule } from "./Graticule";
@@ -58,9 +60,13 @@ export function MapScene() {
         style={{ touchAction: "none" }}
       >
         <color attach="background" args={[theme.colors.background]} />
-        {/* Its own boundary: the globe doesn't wait for the stars. */}
+        {/* Their own boundaries: the globe doesn't wait for the stars or the moon. */}
         <Suspense fallback={null}>
           <Stars />
+        </Suspense>
+        <Sun />
+        <Suspense fallback={null}>
+          <Moon />
         </Suspense>
         {/* One boundary, so the lines never show before the globe that hides their far side. */}
         <Suspense fallback={null}>
