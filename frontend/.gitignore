@@ -12,6 +12,7 @@ dist
 dist-profile
 dist-ssr
 *.local
+
 # Screenshots from the browser scripts in e2e/
 e2e/shots
 

@@ -1,0 +1,464 @@
+// Performance check: how long a frame takes on this machine's real graphics card, in
+// fixed scenes and with each layer off in turn, compared with this device's last saved
+// run. Each device has its own folder in e2e/benchmarks/, with one file per saved run,
+// so the folder is the device's history too.
+//
+// Dev only. It builds the app exactly as it's deployed (no debug tools) into
+// e2e/shots/perf/ (git-ignored) and serves it to its own headless Chrome, so nothing
+// here is in the app and the dev server isn't needed. The pages are answered under
+// APP_URL's origin, which the Sanity project already allows (CORS).
+//
+// The frame rate limit is off, so a frame takes as long as the hardware needs, with
+// the browser's own drawing (e.g. the panels' blur) included, which the specs
+// readout's GPU time leaves out. It's headless, so the kiosk's own frame rate on its
+// screen can differ: use it to compare versions, and the specs readout to check the
+// kiosk.
+//
+// Other programs using the graphics card or the processor spoil the numbers, so it
+// checks before and after, and refuses to start (Windows only). Close the map's tabs
+// and let other scripts finish first.
+//
+//   npm run perf                      compare with this device's last saved run
+//   npm run perf -- --save            save this run too, to compare the next ones with
+//   npm run perf -- --device=kiosk    name the device's folder (otherwise its hardware does)
+//   npm run perf -- --quick           1080p, one round, without the layers
+//   npm run perf -- --force           run on a busy machine (never saved)
+//   npm run perf -- --high-gpu        the faster graphics card, on a machine with two
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { cpus, release, totalmem, version } from "node:os";
+import { extname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { chromium } from "playwright-core";
+import { build } from "vite";
+
+import { APP_URL, collectErrors, shiftClock, switchSlider, viewToggle } from "./common.mjs";
+
+const flag = (name) => process.argv.includes(`--${name}`);
+const QUICK = flag("quick");
+const FORCE = flag("force");
+const SAVE = flag("save");
+const DEVICE = process.argv.find((arg) => arg.startsWith("--device="))?.split("=")[1];
+
+const FRONTEND = fileURLToPath(new URL("..", import.meta.url));
+const DIST = fileURLToPath(new URL("./shots/perf/dist", import.meta.url));
+const BENCHMARKS = fileURLToPath(new URL("./benchmarks", import.meta.url));
+
+/** Same sun, moon and stars in every run. */
+const CLOCK = "2026-06-21T10:00:00Z";
+/** How often each resolution is measured. The median counts. */
+const ROUNDS = QUICK ? 1 : 3;
+/** Rounds for the layers. Each layer is one page load per round. */
+const LAYER_ROUNDS = 2;
+/** How long each scene is measured. */
+const MEASURE_MS = 3000;
+/** From opening the page until everything has loaded and settled. */
+const SETTLE_MS = 6000;
+/** Until the idle spin has started: longer than IDLE_SPIN_DELAY_MS (lib/idleSpin.ts). */
+const SPIN_WAIT_MS = 13_000;
+
+/** A scene counts as changed past both of these, so noise on a fast frame isn't flagged. */
+const CHANGED_SHARE = 0.1;
+const CHANGED_MS = 0.3;
+/** A frame at 60 frames per second, and the part of it to stay within, for headroom. */
+const FRAME_BUDGET_MS = 1000 / 60;
+const COMFORTABLE_MS = FRAME_BUDGET_MS * 0.75;
+/** Other programs may use this much (per cent) of a graphics card or the processor. */
+const MAX_OTHER_GPU = 10;
+const MAX_OTHER_CPU = 30;
+
+const SIZES = [
+  { name: "1080p", viewport: { width: 1920, height: 1080 } },
+  { name: "4K", viewport: { width: 3840, height: 2160 } },
+].slice(0, QUICK ? 1 : undefined);
+
+/** What's switched off, one at a time. The settings are those in lib/settings.ts. */
+const LAYERS = [
+  { name: "coastlines", settings: { coastlines: false } },
+  { name: "borders", settings: { borders: false } },
+  { name: "labels", settings: { labels: false } },
+  { name: "pins", settings: { pins: false } },
+  { name: "stars", settings: { stars: false } },
+  { name: "panel blur", css: "* { backdrop-filter: none !important; }" },
+];
+
+const median = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+const round = (value) => Math.round(value * 100) / 100;
+
+/**
+ * How much other programs use the busiest graphics card and the processor, in per
+ * cent: the average of a few seconds. null where it can't be read. Uses the raw
+ * counter classes, whose names don't follow the language of Windows.
+ */
+function machineLoad() {
+  if (process.platform !== "win32") return null;
+  const script = `
+    $gpu = @(); $cpu = @()
+    foreach ($i in 1..5) {
+      $cards = @{}
+      Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine |
+        Where-Object { $_.UtilizationPercentage -gt 0 -and $_.Name -match 'luid_(0x\\w+_0x\\w+)_.*engtype_3D' } |
+        ForEach-Object { $cards[$Matches[1]] += [double]$_.UtilizationPercentage }
+      $gpu += [double](($cards.Values | Measure-Object -Maximum).Maximum)
+      $cpu += [double](Get-CimInstance Win32_PerfFormattedData_PerfOS_Processor -Filter "Name='_Total'").PercentProcessorTime
+      Start-Sleep -Milliseconds 700
+    }
+    @{ gpu = ($gpu | Measure-Object -Average).Average; cpu = ($cpu | Measure-Object -Average).Average } | ConvertTo-Json -Compress`;
+  try {
+    const out = execFileSync("powershell.exe", ["-NoProfile", "-Command", script], {
+      encoding: "utf8",
+    });
+    const { gpu, cpu } = JSON.parse(out);
+    return { gpu: Math.round(gpu), cpu: Math.round(cpu) };
+  } catch (error) {
+    console.warn(`Couldn't read the machine's load: ${error.message}`);
+    return null;
+  }
+}
+
+const isBusy = (load) => load !== null && (load.gpu > MAX_OTHER_GPU || load.cpu > MAX_OTHER_CPU);
+const describe = (load) =>
+  load ? `graphics card ${load.gpu} %, processor ${load.cpu} %` : "unknown (not checked)";
+
+function commit() {
+  const git = (...args) => execFileSync("git", args, { cwd: FRONTEND, encoding: "utf8" }).trim();
+  const changed = git("status", "--porcelain", "--", "src", "public", "package-lock.json");
+  return git("rev-parse", "--short", "HEAD") + (changed ? " + uncommitted changes" : "");
+}
+
+const CONTENT_TYPES = {
+  ".html": "text/html",
+  ".js": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+};
+
+/** Answers the page's requests to APP_URL from the build. */
+function serveBuild(page) {
+  return page.route(`${APP_URL}**`, async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const file = resolve(
+      DIST,
+      `.${pathname === "/" ? "/index.html" : decodeURIComponent(pathname)}`,
+    );
+    if (!file.startsWith(DIST + sep) || !existsSync(file)) return route.fulfill({ status: 404 });
+    await route.fulfill({ body: await readFile(file), contentType: CONTENT_TYPES[extname(file)] });
+  });
+}
+
+/** Counts what each frame draws, as three.js calls WebGL. */
+function countDraws() {
+  const counts = { calls: 0, triangles: 0 };
+  window.__draws = counts;
+  const gl = WebGL2RenderingContext.prototype;
+  const wrap = (name, vertices, instances) => {
+    const original = gl[name];
+    gl[name] = function (...args) {
+      counts.calls++;
+      if (args[0] === this.TRIANGLES) {
+        counts.triangles += (args[vertices] / 3) * (instances ? args[instances] : 1);
+      }
+      return original.apply(this, args);
+    };
+  };
+  wrap("drawElements", 1);
+  wrap("drawArrays", 2);
+  wrap("drawElementsInstanced", 1, 4);
+  wrap("drawArraysInstanced", 2, 3);
+}
+
+/** The time between frames for `ms`, and what one frame draws. */
+function measure(page, ms = MEASURE_MS) {
+  return page.evaluate(
+    (ms) =>
+      new Promise((done) => {
+        const times = [];
+        let start, before, previous;
+        const frame = (now) => {
+          // From the first frame, so a wait before it neither shortens the measurement nor
+          // counts as draws.
+          if (previous === undefined) {
+            start = performance.now();
+            before = { ...window.__draws };
+          } else times.push(now - previous);
+          previous = now;
+          if (performance.now() - start < ms) return requestAnimationFrame(frame);
+          const sorted = [...times].sort((a, b) => a - b);
+          const total = times.reduce((sum, t) => sum + t, 0);
+          done({
+            ms: total / times.length,
+            p99: sorted[Math.floor(sorted.length * 0.99)],
+            calls: Math.round((window.__draws.calls - before.calls) / times.length),
+            triangles: Math.round((window.__draws.triangles - before.triangles) / times.length),
+          });
+        };
+        requestAnimationFrame(frame);
+      }),
+    ms,
+  );
+}
+
+async function openApp(browser, { viewport }, { settings = {}, css, settleMs = SETTLE_MS } = {}) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  const errors = collectErrors(page);
+  await serveBuild(page);
+  await shiftClock(page, CLOCK);
+  await page.addInitScript(countDraws);
+  // As settingsStore saves them. What isn't named here starts at its default.
+  await page.addInitScript(
+    (state) => {
+      localStorage.setItem("erasmus-map-settings", JSON.stringify({ state, version: 1 }));
+    },
+    { idleSpin: false, ...settings },
+  );
+  await page.goto(APP_URL);
+  await page.waitForSelector("canvas", { timeout: 30_000 });
+  if (css) await page.addStyleTag({ content: css });
+  await page.waitForTimeout(settleMs);
+  return { page, errors, close: () => context.close() };
+}
+
+async function zoom(page, { viewport }, deltaY) {
+  await page.mouse.move(viewport.width / 2, viewport.height / 2);
+  for (let i = 0; i < 14; i++) {
+    await page.mouse.wheel(0, deltaY);
+    await page.waitForTimeout(30);
+  }
+  await page.waitForTimeout(800);
+}
+
+async function drag(page, { viewport }, ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    const [x, y] = [viewport.width / 2, viewport.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 30 && Date.now() < end; i++) {
+      await page.mouse.move(x - i * 10, y + i * 2);
+      await page.waitForTimeout(12);
+    }
+    await page.mouse.up();
+  }
+}
+
+/** Every scene once, at one size. `add` takes each scene's name and numbers. */
+async function measureScenes(browser, size, add) {
+  const app = await openApp(browser, size);
+  const { page } = app;
+  const during = async (action) => {
+    const measured = measure(page);
+    await action();
+    return measured;
+  };
+
+  add("home", await measure(page));
+  add("dragging", await during(() => drag(page, size, MEASURE_MS)));
+  await page.waitForTimeout(1500);
+  await zoom(page, size, -150);
+  add("zoomed in", await measure(page));
+  await zoom(page, size, 150);
+  add("switch to 2D", await during(() => switchSlider(viewToggle(page))));
+  await page.waitForTimeout(2500);
+  add("flat map", await measure(page));
+  add("switch to 3D", await during(() => switchSlider(viewToggle(page))));
+  await app.close();
+
+  const spin = await openApp(browser, size, {
+    settings: { idleSpin: true },
+    settleMs: SPIN_WAIT_MS,
+  });
+  add("idle spin", await measure(spin.page));
+  await spin.close();
+  return [...app.errors, ...spin.errors];
+}
+
+const loadBefore = machineLoad();
+console.log(`Other programs: ${describe(loadBefore)}`);
+let valid = !isBusy(loadBefore);
+if (!valid) {
+  console.log(
+    `Too busy for valid numbers (at most ${MAX_OTHER_GPU} % and ${MAX_OTHER_CPU} %). Close the map's tabs and let other scripts finish.`,
+  );
+  if (!FORCE) process.exit(1);
+}
+
+console.log("Building the app as it's deployed...");
+// Vite's own mode and NODE_ENV for a real build, so it's what Netlify would build.
+await build({
+  root: FRONTEND,
+  logLevel: "error",
+  build: { outDir: DIST, emptyOutDir: true, chunkSizeWarningLimit: Infinity },
+});
+
+const browser = await chromium.launch({
+  channel: "chrome",
+  headless: true,
+  args: [
+    "--ignore-gpu-blocklist",
+    "--enable-gpu",
+    // Direct3D 11 only exists on Windows. Elsewhere Chrome picks.
+    ...(process.platform === "win32" ? ["--use-angle=d3d11"] : []),
+    "--disable-gpu-vsync",
+    "--disable-frame-rate-limit",
+    ...(flag("high-gpu") ? ["--force_high_performance_gpu"] : []),
+  ],
+});
+
+const probe = await browser.newPage();
+const gpu = await probe.evaluate(() => {
+  const gl = document.createElement("canvas").getContext("webgl2");
+  const info = gl?.getExtension("WEBGL_debug_renderer_info");
+  return String(gl?.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+});
+await probe.close();
+console.log(`Graphics card: ${gpu}`);
+if (/SwiftShader|Basic Render|undefined/.test(gpu)) {
+  console.log("That isn't a real graphics card, so the numbers would mean nothing.");
+  await browser.close();
+  process.exit(1);
+}
+
+/** A folder name: "Intel(R) Core(TM) i7-9750H" becomes "intel-core-i7-9750h". */
+const slug = (text) =>
+  text
+    .replace(/\((R|TM)\)/gi, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+/*
+ * What the numbers depend on besides the app, saved with them. When one changes, e.g. a
+ * new driver, frames can get slower or faster without the app having changed.
+ */
+const session = await browser.newBrowserCDPSession();
+const { gpu: gpuInfo } = await session.send("SystemInfo.getInfo");
+await session.detach();
+const setup = {
+  gpu,
+  driver: gpuInfo.devices[0]?.driverVersion || "unknown",
+  cpu: cpus()[0]?.model.trim() ?? "unknown",
+  memoryGb: Math.round(totalmem() / 1024 ** 3),
+  system: `${version()} ${release()}`,
+  chrome: browser.version(),
+};
+// The card's plain name, out of e.g. "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x3E9B) Direct3D11 ...)".
+const card = gpu.replace(/^ANGLE \([^,]*, /, "").replace(/ (\(0x|Direct3D|OpenGL|Vulkan).*$/, "");
+const device = slug(DEVICE || `${setup.cpu.replace(/ (CPU )?@.*$/, "")} ${card}`);
+const deviceDir = join(BENCHMARKS, device);
+console.log(`Device: ${device}`);
+
+/** Every round's numbers, by "1080p home". */
+const samples = new Map();
+const add = (key, numbers) => samples.set(key, [...(samples.get(key) ?? []), numbers]);
+const errors = [];
+
+for (let i = 1; i <= ROUNDS; i++) {
+  for (const size of SIZES) {
+    console.log(`Round ${i} of ${ROUNDS}: ${size.name}`);
+    errors.push(
+      ...(await measureScenes(browser, size, (scene, n) => add(`${size.name} ${scene}`, n))),
+    );
+  }
+}
+
+if (!QUICK) {
+  const [size] = SIZES;
+  for (let i = 1; i <= LAYER_ROUNDS; i++) {
+    console.log(`Layers, round ${i} of ${LAYER_ROUNDS}`);
+    for (const layer of [{ name: "nothing" }, ...LAYERS]) {
+      const app = await openApp(browser, size, layer);
+      add(`without ${layer.name}`, await measure(app.page));
+      errors.push(...app.errors);
+      await app.close();
+    }
+  }
+}
+
+await browser.close();
+
+const loadAfter = machineLoad();
+if (isBusy(loadAfter)) {
+  console.log(`Other programs got busy meanwhile: ${describe(loadAfter)}`);
+  valid = false;
+}
+if (errors.length > 0) {
+  console.log("Errors on the page, so something may be missing from the scenes:");
+  for (const error of new Set(errors)) console.log(`  ${error}`);
+  valid = false;
+}
+
+const results = Object.fromEntries(
+  [...samples].map(([key, rounds]) => [
+    key,
+    {
+      ms: round(median(rounds.map((n) => n.ms))),
+      p99: round(median(rounds.map((n) => n.p99))),
+      spread: round(Math.max(...rounds.map((n) => n.ms)) - Math.min(...rounds.map((n) => n.ms))),
+      calls: Math.round(median(rounds.map((n) => n.calls))),
+      triangles: Math.round(median(rounds.map((n) => n.triangles))),
+    },
+  ]),
+);
+
+// The names start with the date and time, so the last one is the newest.
+const saved = existsSync(deviceDir)
+  ? readdirSync(deviceDir).filter((name) => name.endsWith(".json"))
+  : [];
+const lastFile = saved.sort().at(-1);
+const last = lastFile ? JSON.parse(readFileSync(join(deviceDir, lastFile), "utf8")) : null;
+console.log(last ? `\nCompared with ${lastFile}` : "\nNo saved run for this device yet.");
+for (const [name, value] of Object.entries(setup)) {
+  if (last && last.setup[name] !== value) {
+    console.log(
+      `Its ${name} was ${last.setup[name]}, now ${value}: a difference may not be the app's.`,
+    );
+  }
+}
+
+let slower = 0;
+console.log(
+  `\n${"scene".padEnd(22)}${"ms".padStart(8)}${"fps".padStart(6)}${"p99".padStart(8)}${"spread".padStart(8)}${"calls".padStart(7)}${"triangles".padStart(11)}`,
+);
+for (const [key, r] of Object.entries(results)) {
+  let note = r.ms > FRAME_BUDGET_MS ? "over 60 fps budget" : r.ms > COMFORTABLE_MS ? "tight" : "";
+  if (key.startsWith("without ") && key !== "without nothing") {
+    note = `saves ${round(results["without nothing"].ms - r.ms)} ms`;
+  }
+  const old = last?.results[key];
+  if (old) {
+    const change = r.ms - old.ms;
+    if (Math.abs(change) > Math.max(old.ms * CHANGED_SHARE, CHANGED_MS)) {
+      if (change > 0) slower++;
+      note += `  ${change > 0 ? "SLOWER" : "faster"} by ${round(Math.abs(change))} ms (was ${old.ms})`;
+    }
+  }
+  console.log(
+    `${key.padEnd(22)}${r.ms.toFixed(2).padStart(8)}${(1000 / r.ms).toFixed(0).padStart(6)}${r.p99.toFixed(1).padStart(8)}${r.spread.toFixed(2).padStart(8)}${String(r.calls).padStart(7)}${String(r.triangles).padStart(11)}  ${note}`,
+  );
+}
+
+if (!valid) console.log("\nINVALID: see above. Don't draw conclusions from these numbers.");
+if (last && valid) console.log(`\n${slower} scenes slower than the last saved run.`);
+if (SAVE) {
+  if (!valid || QUICK) {
+    console.log("\nNot saved: only full, valid runs are.");
+  } else {
+    const date = new Date().toISOString();
+    const name = `${date.slice(0, 16).replace("T", "-").replace(":", "")}.json`;
+    const run = { date, commit: commit(), setup, otherPrograms: loadBefore, results };
+    mkdirSync(deviceDir, { recursive: true });
+    writeFileSync(join(deviceDir, name), `${JSON.stringify(run, null, 2)}\n`);
+    console.log(`\nSaved as e2e/benchmarks/${device}/${name}`);
+  }
+}
+process.exitCode = !valid || slower > 0 ? 1 : 0;
