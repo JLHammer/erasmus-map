@@ -60,6 +60,7 @@ import { LabelPlacer, type ScreenBox } from "../../lib/labels";
 import { lineLabelImage } from "../../lib/labelTexture";
 import { placeLineLabel, type LabelSide, type ScreenSegment } from "../../lib/lineLabels";
 import { easedMorph } from "../../lib/morph";
+import { viewShiftOf } from "../../lib/newsDrawer";
 import { unitsPerPixel } from "../../lib/zoom";
 import { theme } from "../../styles/theme";
 import type { SeamLine } from "../../types/debug";
@@ -196,9 +197,10 @@ function placeOnScreen(
   screen: ScreenSize,
   altitude: number,
 ) {
-  // On the plane through the centre of the screen, where a pixel is `scale` units.
+  // On the plane through the middle of the picture (the screen's, unless the news
+  // drawer has shifted it: lib/newsDrawer.ts), where a pixel is `scale` units.
   const scale = unitsPerPixel(altitude, screen.height);
-  const x = (box.left + box.right) / 2 - screen.width / 2;
+  const x = (box.left + box.right) / 2 - screen.width / 2 - viewShiftOf(camera);
   const y = (box.top + box.bottom) / 2 - screen.height / 2;
   mesh.position
     .set(x * scale, -y * scale, -altitude)

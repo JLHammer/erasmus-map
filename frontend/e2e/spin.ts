@@ -1,8 +1,20 @@
 // When the idle spin runs (lib/idleSpin.ts): starting 10 s after the last touch, held
 // while a location is expanded, going on through the DA/EN slider (tapped and dragged),
 // and through the 2D/3D slider too unless it's let go on the other view. The spin
-// itself and its dock switch are checked in dock.mjs, its latitude in sky.mjs.
-import { collectErrors, launch, log, openMap, viewToggle, waitForSwitch } from "./common.mjs";
+// itself and its dock switch are checked in dock.ts, its latitude in sky.ts.
+import type { Locator } from "playwright-core";
+
+import {
+  boxOf,
+  collectErrors,
+  launch,
+  log,
+  openMap,
+  TIMING,
+  viewToggle,
+  waitForSwitch,
+  type TouchType,
+} from "./common.ts";
 
 // The real GPU: the spin steps with the frames.
 const browser = await launch({ gpu: true });
@@ -19,24 +31,31 @@ const turns = async (ms = 600) => {
   await page.waitForTimeout(ms);
   return (await lng()) !== before;
 };
-// Pretends the screen was left alone, so the spin starts at once.
+// Pretends the screen was left alone, past the spin's delay but not the reset's, so
+// the spin starts at once.
 const leaveAlone = () =>
-  page.evaluate(() => window.__store.setState({ lastTouchAt: performance.now() - 40_000 }));
+  page.evaluate(
+    (ms) => window.__store.setState({ lastTouchAt: performance.now() - ms }),
+    (TIMING.idleSpinMs + TIMING.idleResetMs) / 2,
+  );
 const cdp = await page.context().newCDPSession(page);
-const touch = (type, point) =>
+const touch = (type: TouchType, point?: { x: number; y: number }) =>
   cdp.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [point] : [] });
 /** A point on a slider, at a fraction of its width. */
-const pointOn = async (slider, fraction) => {
-  const box = await slider.boundingBox();
+const pointOn = async (slider: Locator, fraction: number) => {
+  const box = await boxOf(slider);
   return { x: box.x + box.width * fraction, y: box.y + box.height / 2 };
 };
 
 await page.touchscreen.tap(960, 60);
-log("turns in the first 9 s", await turns(9000));
+log(
+  `turns in the first ${(TIMING.idleSpinMs - 1000) / 1000} s`,
+  await turns(TIMING.idleSpinMs - 1000),
+);
 await page.waitForTimeout(1500);
-log("turns after 10.5 s", await turns());
+log(`turns after ${(TIMING.idleSpinMs + 500) / 1000} s`, await turns());
 
-const id = await page.evaluate(() => window.__locations[0]._id);
+const id = await page.evaluate(() => window.__locations[0].id);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), id);
 await leaveAlone();
 log("turns with a location expanded", await turns(3000));
@@ -49,7 +68,7 @@ await leaveAlone();
 for (const [name, fraction] of [
   ["EN", 0.75],
   ["DA", 0.25],
-]) {
+] as const) {
   await touch("touchStart", await pointOn(language, fraction));
   log(`${name}: turns while tapped`, await turns());
   await touch("touchEnd");

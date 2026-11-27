@@ -5,6 +5,7 @@
  * When the dock closes, the icon comes back.
  *
  * A dock with nothing to show in this view (the left one on the flat map) has no icon.
+ * The left one sits beside the news drawer while that's open (lib/newsDrawer.ts).
  */
 
 import type { MouseEvent } from "react";
@@ -18,7 +19,7 @@ import { useLanguage } from "../hooks/useLanguage";
 import { DOCK_ATTRIBUTE, dockButtonId, dockId } from "../lib/dock";
 import { SCREEN_MARGIN_PX } from "../lib/placement";
 import { dockKeys, type DockSide } from "../lib/settings";
-import { ROUND_BUTTON_SIZE_PX } from "./panelStyles";
+import { besideNewsDrawer, ROUND_BUTTON_SIZE_PX } from "./panelStyles";
 
 /** How much closer to the edge than the corner buttons it sits. */
 const CLOSER_PX = 8;
@@ -72,7 +73,10 @@ export function DockButton({ side }: { side: DockSide }) {
 const Button = styled(motion.button)<{ $side: DockSide }>`
   position: fixed;
   top: 50%;
-  ${({ $side }) => $side}: ${SCREEN_MARGIN_PX - CLOSER_PX}px;
+  ${({ $side }) =>
+    $side === "left"
+      ? `left: ${besideNewsDrawer(SCREEN_MARGIN_PX - CLOSER_PX)};`
+      : `right: ${SCREEN_MARGIN_PX - CLOSER_PX}px;`}
   /* Centred with a margin, not a transform: the press uses the transform. */
   margin-top: -${ROUND_BUTTON_SIZE_PX / 2}px;
   display: grid;

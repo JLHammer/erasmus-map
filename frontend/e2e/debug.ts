@@ -6,7 +6,7 @@
 //
 // Needs the dev server (the debug tools aren't in the real build). Runs on the real
 // GPU, so the GPU timer and the graphics card's name are the machine's own.
-import { collectErrors, launch, log, openMap, outDir } from "./common.mjs";
+import { collectErrors, forgetSaved, launch, log, openMap, outDir } from "./common.ts";
 
 const OUT = outDir("debug");
 const browser = await launch({ gpu: true });
@@ -16,10 +16,10 @@ const page = await (
 const errors = collectErrors(page);
 await openMap(page, 4000);
 // Starts in Danish, whatever an earlier run saved.
-await page.evaluate(() => localStorage.removeItem("erasmus-map-language"));
+await forgetSaved(page, ["language"]);
 await openMap(page, 4000);
 
-async function shot(name, settleMs = 800) {
+async function shot(name: string, settleMs = 800) {
   await page.waitForTimeout(settleMs);
   await page.screenshot({ path: `${OUT}/${name}.png` });
   log(name, "saved");
@@ -28,10 +28,10 @@ async function shot(name, settleMs = 800) {
 const panel = page.locator("#debug-panel");
 // Danish or English, so the steps work in either language.
 const bug = page.getByRole("button", { name: /^(debugtilstand|debug mode)$/i });
-const tool = (name) => panel.getByRole("button", { name, exact: true });
+const tool = (name: string | RegExp) => panel.getByRole("button", { name, exact: true });
 const mapSeams = tool(/^(kortets sømme|map seams)$/i);
 /** The value next to a label in the readout. */
-const value = (label) =>
+const value = (label: RegExp) =>
   panel.locator("dt", { hasText: label }).locator("xpath=following-sibling::dd");
 
 log("bug button visible", await bug.isVisible());

@@ -2,13 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import {
   altitudeFromZoom,
+  atZoomLimit,
   clampAltitude,
   flatMaxAltitude,
   GLOBE_ALTITUDE,
   pinchAltitude,
+  steppedAltitude,
   trackpadPinchAltitude,
   unitsPerPixel,
   visibleHalfHeight,
+  ZOOM_STEP,
   zoomFromAltitude,
 } from "./zoom";
 
@@ -81,5 +84,32 @@ describe("trackpadPinchAltitude", () => {
   it("caps the jump from ctrl + a mouse-wheel notch", () => {
     expect(trackpadPinchAltitude(2, -120)).toBe(trackpadPinchAltitude(2, -25));
     expect(trackpadPinchAltitude(2, 120)).toBe(trackpadPinchAltitude(2, 25));
+  });
+});
+
+describe("steppedAltitude", () => {
+  const aspect = 16 / 9;
+  it("halves the altitude to zoom in and doubles it to zoom out", () => {
+    expect(steppedAltitude(2, "in", 0, aspect)).toBe(2 / ZOOM_STEP);
+    expect(steppedAltitude(2, "out", 0, aspect)).toBe(2 * ZOOM_STEP);
+  });
+  it("stops at the limits", () => {
+    expect(steppedAltitude(GLOBE_ALTITUDE.min * 1.2, "in", 0, aspect)).toBe(GLOBE_ALTITUDE.min);
+    expect(steppedAltitude(GLOBE_ALTITUDE.max / 1.2, "out", 0, aspect)).toBe(GLOBE_ALTITUDE.max);
+    expect(steppedAltitude(100, "out", 1, aspect)).toBe(flatMaxAltitude(aspect));
+  });
+});
+
+describe("atZoomLimit", () => {
+  const aspect = 16 / 9;
+  it("is true only for the button whose limit the camera is at", () => {
+    expect(atZoomLimit(GLOBE_ALTITUDE.min, "in", 0, aspect)).toBe(true);
+    expect(atZoomLimit(GLOBE_ALTITUDE.min, "out", 0, aspect)).toBe(false);
+    expect(atZoomLimit(GLOBE_ALTITUDE.max, "out", 0, aspect)).toBe(true);
+    expect(atZoomLimit(GLOBE_ALTITUDE.default, "in", 0, aspect)).toBe(false);
+    expect(atZoomLimit(GLOBE_ALTITUDE.default, "out", 0, aspect)).toBe(false);
+  });
+  it("allows for rounding just short of the limit", () => {
+    expect(atZoomLimit(GLOBE_ALTITUDE.min * 1.0001, "in", 0, aspect)).toBe(true);
   });
 });

@@ -1,7 +1,9 @@
 import { lazy, Suspense } from "react";
 
 import { useBackgroundRefresh } from "./hooks/queries/useBackgroundRefresh";
+import { useIdleReset } from "./hooks/useIdleReset";
 import { useLanguageSync } from "./hooks/useLanguageSync";
+import { useNewsDrawerSync } from "./hooks/useNewsDrawer";
 import { useReduceMotionSync } from "./hooks/useReduceMotionSync";
 import { useTouchTracking } from "./hooks/useTouchTracking";
 import { MapScene } from "./scene/MapScene";
@@ -19,6 +21,7 @@ import { NewsPanel } from "./ui/NewsPanel";
 import { SettingsButton } from "./ui/SettingsButton";
 import { SettingsPanel } from "./ui/SettingsPanel";
 import { ViewToggle } from "./ui/ViewToggle";
+import { ZoomButtons } from "./ui/ZoomButtons";
 
 // Debug for dev
 // (__DEBUG_TOOLS__ in vite.config.ts).
@@ -31,7 +34,9 @@ const DebugPanel = __DEBUG_TOOLS__
 
 function App() {
   useBackgroundRefresh();
+  useIdleReset();
   useLanguageSync();
+  useNewsDrawerSync();
   useReduceMotionSync();
   useTouchTracking();
 
@@ -49,6 +54,7 @@ function App() {
       <InfoPanel />
       <NewsPanel />
       <ViewToggle />
+      <ZoomButtons />
       <AccessibilityButton />
       <AccessibilityPanel />
       <SettingsButton />

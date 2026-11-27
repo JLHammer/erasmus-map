@@ -1,7 +1,8 @@
 /*
  * CreditsPanel: who made the site, and where the map's textures, map data, stars,
  * icons and software come from, with their licences. Opened from the © in the
- * bottom-left corner and docked just above it.
+ * bottom-left corner and docked just above it, so beside the news drawer while that's
+ * open (lib/newsDrawer.ts).
  */
 
 import { useId, type PointerEvent } from "react";
@@ -11,7 +12,7 @@ import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { SCREEN_MARGIN_PX } from "../lib/placement";
 import { CloseButton, Content, Panel, Scroller, Title } from "./Panel";
-import { DOCKED_PANEL_BOTTOM_PX, DOCKED_PANEL_TOP_PX } from "./panelStyles";
+import { besideNewsDrawer, DOCKED_PANEL_BOTTOM_PX, DOCKED_PANEL_TOP_PX } from "./panelStyles";
 
 /** For the credits button's aria-controls. */
 export const CREDITS_PANEL_ID = "credits-panel";
@@ -59,7 +60,7 @@ export function CreditsPanel() {
 /** Docked above the button, like the settings panel on the other side. */
 const Box = styled(Panel)`
   position: fixed;
-  left: ${SCREEN_MARGIN_PX}px;
+  left: ${besideNewsDrawer(SCREEN_MARGIN_PX)};
   bottom: ${DOCKED_PANEL_BOTTOM_PX}px;
   /* Stays below the buttons along the top edge. */
   max-height: calc(100dvh - ${DOCKED_PANEL_TOP_PX + DOCKED_PANEL_BOTTOM_PX}px);

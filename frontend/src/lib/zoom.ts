@@ -5,8 +5,8 @@
  * know how zoomed in the user is. Zoom is expressed as altitude: the camera's
  * distance to the surface point at the centre of the screen, in world units. That
  * one number means the same thing on the globe and on the flat map. This file holds
- * the zoom limits for each view, turns pinches and mouse-wheel input into new
- * altitudes, and translates altitude into the web-map zoom levels that
+ * the zoom limits for each view, turns pinches, zoom-button presses and mouse-wheel
+ * input into new altitudes, and translates altitude into the web-map zoom levels that
  * supercluster expects.
  */
 
@@ -78,6 +78,38 @@ export function clampAltitude(altitude: number, morph: number, aspect: number) {
 export function pinchAltitude(startAltitude: number, startSpread: number, spread: number) {
   if (startSpread <= 0 || spread <= 0) return startAltitude;
   return startAltitude * (startSpread / spread);
+}
+
+/** How much one tap of a zoom button (ui/ZoomButtons.tsx) zooms: twice as close, or twice as far. */
+export const ZOOM_STEP = 2;
+
+export type ZoomDirection = "in" | "out";
+
+/** The altitude one zoom-button press heads for, from `altitude`, inside the limits. */
+export function steppedAltitude(
+  altitude: number,
+  direction: ZoomDirection,
+  morph: number,
+  aspect: number,
+) {
+  const next = direction === "in" ? altitude / ZOOM_STEP : altitude * ZOOM_STEP;
+  return clampAltitude(next, morph, aspect);
+}
+
+/** Leeway for "at the limit", so rounding in the camera rig doesn't leave a button half a hair from it. */
+const LIMIT_TOLERANCE = 1e-3;
+
+/** The camera is at the limit a zoom button heads for, so that button has nothing left to do. */
+export function atZoomLimit(
+  altitude: number,
+  direction: ZoomDirection,
+  morph: number,
+  aspect: number,
+) {
+  const { min, max } = altitudeLimits(morph, aspect);
+  return direction === "in"
+    ? altitude <= min * (1 + LIMIT_TOLERANCE)
+    : altitude >= max * (1 - LIMIT_TOLERANCE);
 }
 
 const WHEEL_SPEED = 0.001;

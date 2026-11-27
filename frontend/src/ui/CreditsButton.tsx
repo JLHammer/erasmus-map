@@ -1,6 +1,7 @@
 /*
  * CreditsButton: the round © in the bottom-left corner. It opens and closes the
- * credits panel (CreditsPanel), which opens just above it.
+ * credits panel (CreditsPanel), which opens just above it. It slides out beside the
+ * news drawer while that's open (lib/newsDrawer.ts).
  */
 
 import { Copyright } from "lucide-react";
@@ -10,7 +11,7 @@ import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { SCREEN_MARGIN_PX } from "../lib/placement";
 import { CREDITS_PANEL_ID } from "./CreditsPanel";
-import { roundButton } from "./panelStyles";
+import { besideNewsDrawer, roundButton } from "./panelStyles";
 
 export function CreditsButton() {
   const creditsOpen = useMapStore((s) => s.creditsOpen);
@@ -33,7 +34,7 @@ export function CreditsButton() {
 const Button = styled.button`
   ${roundButton}
   position: fixed;
-  left: ${SCREEN_MARGIN_PX}px;
+  left: ${besideNewsDrawer(SCREEN_MARGIN_PX)};
   bottom: ${SCREEN_MARGIN_PX}px;
   background-color: ${({ theme }) => theme.colors.glass};
   backdrop-filter: blur(8px);

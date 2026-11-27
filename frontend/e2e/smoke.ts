@@ -1,6 +1,6 @@
 // Opens the map, screenshots the globe, switches to 2D (mid-unfold and done), and
 // prints console errors and warnings.
-import { collectErrors, launch, openMap, outDir, switchSlider, viewToggle } from "./common.mjs";
+import { collectErrors, launch, openMap, outDir, switchSlider, viewToggle } from "./common.ts";
 
 const OUT = outDir("smoke");
 const browser = await launch();

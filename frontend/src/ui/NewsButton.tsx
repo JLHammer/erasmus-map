@@ -1,7 +1,9 @@
 /*
- * NewsButton: the round news icon in the top-left corner, just left of the DA/EN
- * slider. It opens and closes the news panel (NewsPanel), which opens just below it.
- * The panel is open from the start, so the button is mostly for opening it again after it's closed.
+ * NewsButton: the round news icon, just left of the DA/EN slider. It opens and closes
+ * the news drawer (NewsPanel), and is lit while it's open. With the drawer shut it sits
+ * in the top-left corner; on a wide screen it slides out beside the drawer's edge as
+ * the drawer opens, so it stays where the finger can find it again. The drawer is
+ * open from the start, so the button is mostly for closing it and opening it again.
  */
 
 import { Newspaper } from "lucide-react";
@@ -12,7 +14,7 @@ import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { SCREEN_MARGIN_PX } from "../lib/placement";
 import { NEWS_PANEL_ID } from "./NewsPanel";
-import { roundButton } from "./panelStyles";
+import { besideNewsDrawer, roundButton } from "./panelStyles";
 
 export function NewsButton() {
   const newsOpen = useMapStore((s) => s.newsOpen);
@@ -39,7 +41,7 @@ const Button = styled.button`
   ${roundButton}
   position: fixed;
   top: ${SCREEN_MARGIN_PX}px;
-  left: ${SCREEN_MARGIN_PX}px;
+  left: ${besideNewsDrawer(SCREEN_MARGIN_PX)};
   background-color: ${({ theme }) => theme.colors.glass};
   backdrop-filter: blur(8px);
 `;

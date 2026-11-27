@@ -9,7 +9,7 @@ import {
   outDir,
   shiftClock,
   waitForSwitch,
-} from "./common.mjs";
+} from "./common.ts";
 
 const OUT = outDir("daynight");
 const browser = await launch();

@@ -1,5 +1,6 @@
 export const theme = {
   colors: {
+    /** Also set inline in index.html to prevent a white flash on load; keep in sync. */
     background: "#0C111E",
     text: "#FFFFFF",
     /** Secondary text, e.g. the facts under a title. */

@@ -31,12 +31,46 @@ import { cpus, release, totalmem, version } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { chromium } from "playwright-core";
+import { chromium, type Browser, type Page } from "playwright-core";
 import { build } from "vite";
 
-import { APP_URL, collectErrors, shiftClock, switchSlider, viewToggle } from "./common.mjs";
+import type { Settings } from "../src/lib/settings.ts";
+import {
+  APP_URL,
+  collectErrors,
+  SAVED,
+  shiftClock,
+  switchSlider,
+  viewToggle,
+  type SavedSettings,
+} from "./common.ts";
 
-const flag = (name) => process.argv.includes(`--${name}`);
+/** What three.js asked WebGL to draw, counted by countDraws. */
+type Draws = { calls: number; triangles: number };
+/** One measurement of a scene: the mean and 99th percentile frame time, and one frame's draws. */
+type Frame = { ms: number; p99: number } & Draws;
+/** A scene's numbers over all rounds, as saved. */
+type Result = Frame & { spread: number };
+/** A saved run, as in e2e/benchmarks/. */
+type SavedRun = {
+  date: string;
+  commit: string;
+  setup: Record<string, string | number>;
+  otherPrograms: { gpu: number; cpu: number } | null;
+  results: Record<string, Result>;
+};
+type Size = { name: string; viewport: { width: number; height: number } };
+/** How openApp starts the app: settings saved before it loads, and a style sheet after. */
+type AppOptions = { settings?: Partial<Settings>; css?: string; settleMs?: number };
+
+declare global {
+  interface Window {
+    /** The running totals of countDraws. */
+    __draws: Draws;
+  }
+}
+
+const flag = (name: string) => process.argv.includes(`--${name}`);
 const QUICK = flag("quick");
 const FORCE = flag("force");
 const SAVE = flag("save");
@@ -69,13 +103,13 @@ const COMFORTABLE_MS = FRAME_BUDGET_MS * 0.75;
 const MAX_OTHER_GPU = 10;
 const MAX_OTHER_CPU = 30;
 
-const SIZES = [
+const SIZES: Size[] = [
   { name: "1080p", viewport: { width: 1920, height: 1080 } },
   { name: "4K", viewport: { width: 3840, height: 2160 } },
 ].slice(0, QUICK ? 1 : undefined);
 
 /** What's switched off, one at a time. The settings are those in lib/settings.ts. */
-const LAYERS = [
+const LAYERS: (AppOptions & { name: string })[] = [
   { name: "coastlines", settings: { coastlines: false } },
   { name: "borders", settings: { borders: false } },
   { name: "labels", settings: { labels: false } },
@@ -84,12 +118,12 @@ const LAYERS = [
   { name: "panel blur", css: "* { backdrop-filter: none !important; }" },
 ];
 
-const median = (values) => {
+const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = sorted.length >> 1;
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 };
-const round = (value) => Math.round(value * 100) / 100;
+const round = (value: number) => Math.round(value * 100) / 100;
 
 /**
  * How much other programs use the busiest graphics card and the processor, in per
@@ -114,25 +148,40 @@ function machineLoad() {
     const out = execFileSync("powershell.exe", ["-NoProfile", "-Command", script], {
       encoding: "utf8",
     });
-    const { gpu, cpu } = JSON.parse(out);
-    return { gpu: Math.round(gpu), cpu: Math.round(cpu) };
+    const load: unknown = JSON.parse(out);
+    if (
+      typeof load !== "object" ||
+      load === null ||
+      !("gpu" in load) ||
+      !("cpu" in load) ||
+      typeof load.gpu !== "number" ||
+      typeof load.cpu !== "number"
+    ) {
+      throw new Error(`not { gpu, cpu } in numbers: ${out.trim()}`);
+    }
+    return { gpu: Math.round(load.gpu), cpu: Math.round(load.cpu) };
   } catch (error) {
-    console.warn(`Couldn't read the machine's load: ${error.message}`);
+    console.warn(
+      `Couldn't read the machine's load: ${error instanceof Error ? error.message : error}`,
+    );
     return null;
   }
 }
 
-const isBusy = (load) => load !== null && (load.gpu > MAX_OTHER_GPU || load.cpu > MAX_OTHER_CPU);
-const describe = (load) =>
+type Load = ReturnType<typeof machineLoad>;
+const isBusy = (load: Load) =>
+  load !== null && (load.gpu > MAX_OTHER_GPU || load.cpu > MAX_OTHER_CPU);
+const describe = (load: Load) =>
   load ? `graphics card ${load.gpu} %, processor ${load.cpu} %` : "unknown (not checked)";
 
 function commit() {
-  const git = (...args) => execFileSync("git", args, { cwd: FRONTEND, encoding: "utf8" }).trim();
+  const git = (...args: string[]) =>
+    execFileSync("git", args, { cwd: FRONTEND, encoding: "utf8" }).trim();
   const changed = git("status", "--porcelain", "--", "src", "public", "package-lock.json");
   return git("rev-parse", "--short", "HEAD") + (changed ? " + uncommitted changes" : "");
 }
 
-const CONTENT_TYPES = {
+const CONTENT_TYPES: Record<string, string> = {
   ".html": "text/html",
   ".js": "text/javascript",
   ".css": "text/css",
@@ -143,7 +192,7 @@ const CONTENT_TYPES = {
 };
 
 /** Answers the page's requests to APP_URL from the build. */
-function serveBuild(page) {
+function serveBuild(page: Page) {
   return page.route(`${APP_URL}**`, async (route) => {
     const { pathname } = new URL(route.request().url());
     const file = resolve(
@@ -157,17 +206,26 @@ function serveBuild(page) {
 
 /** Counts what each frame draws, as three.js calls WebGL. */
 function countDraws() {
-  const counts = { calls: 0, triangles: 0 };
+  const counts: Draws = { calls: 0, triangles: 0 };
   window.__draws = counts;
   const gl = WebGL2RenderingContext.prototype;
-  const wrap = (name, vertices, instances) => {
+  /**
+   * `vertices` and `instances` are where those counts are in the call's arguments. The
+   * draw calls all take only numbers (the mode first, then counts and offsets), so tsc
+   * accepts the wrapper in place of each of them.
+   */
+  const wrap = (
+    name: "drawElements" | "drawArrays" | "drawElementsInstanced" | "drawArraysInstanced",
+    vertices: number,
+    instances?: number,
+  ) => {
     const original = gl[name];
-    gl[name] = function (...args) {
+    gl[name] = function (this: WebGL2RenderingContext, ...args: number[]) {
       counts.calls++;
       if (args[0] === this.TRIANGLES) {
         counts.triangles += (args[vertices] / 3) * (instances ? args[instances] : 1);
       }
-      return original.apply(this, args);
+      Reflect.apply(original, this, args);
     };
   };
   wrap("drawElements", 1);
@@ -177,13 +235,15 @@ function countDraws() {
 }
 
 /** The time between frames for `ms`, and what one frame draws. */
-function measure(page, ms = MEASURE_MS) {
+function measure(page: Page, ms = MEASURE_MS) {
   return page.evaluate(
     (ms) =>
-      new Promise((done) => {
-        const times = [];
-        let start, before, previous;
-        const frame = (now) => {
+      new Promise<Frame>((done) => {
+        const times: number[] = [];
+        let start = 0;
+        let before: Draws = { calls: 0, triangles: 0 };
+        let previous: number | undefined;
+        const frame = (now: number) => {
           // From the first frame, so a wait before it neither shortens the measurement nor
           // counts as draws.
           if (previous === undefined) {
@@ -207,7 +267,11 @@ function measure(page, ms = MEASURE_MS) {
   );
 }
 
-async function openApp(browser, { viewport }, { settings = {}, css, settleMs = SETTLE_MS } = {}) {
+async function openApp(
+  browser: Browser,
+  { viewport }: Size,
+  { settings = {}, css, settleMs = SETTLE_MS }: AppOptions = {},
+) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   const errors = collectErrors(page);
@@ -215,12 +279,13 @@ async function openApp(browser, { viewport }, { settings = {}, css, settleMs = S
   await shiftClock(page, CLOCK);
   await page.addInitScript(countDraws);
   // As settingsStore saves them. What isn't named here starts at its default.
-  await page.addInitScript(
-    (state) => {
-      localStorage.setItem("erasmus-map-settings", JSON.stringify({ state, version: 1 }));
-    },
-    { idleSpin: false, ...settings },
-  );
+  await page.addInitScript(({ key, saved }) => localStorage.setItem(key, JSON.stringify(saved)), {
+    key: SAVED.settings,
+    saved: {
+      state: { idleSpin: false, ...settings },
+      version: SAVED.settingsVersion,
+    } satisfies SavedSettings,
+  });
   await page.goto(APP_URL);
   await page.waitForSelector("canvas", { timeout: 30_000 });
   if (css) await page.addStyleTag({ content: css });
@@ -228,7 +293,7 @@ async function openApp(browser, { viewport }, { settings = {}, css, settleMs = S
   return { page, errors, close: () => context.close() };
 }
 
-async function zoom(page, { viewport }, deltaY) {
+async function zoom(page: Page, { viewport }: Size, deltaY: number) {
   await page.mouse.move(viewport.width / 2, viewport.height / 2);
   for (let i = 0; i < 14; i++) {
     await page.mouse.wheel(0, deltaY);
@@ -237,7 +302,7 @@ async function zoom(page, { viewport }, deltaY) {
   await page.waitForTimeout(800);
 }
 
-async function drag(page, { viewport }, ms) {
+async function drag(page: Page, { viewport }: Size, ms: number) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
     const [x, y] = [viewport.width / 2, viewport.height / 2];
@@ -252,10 +317,14 @@ async function drag(page, { viewport }, ms) {
 }
 
 /** Every scene once, at one size. `add` takes each scene's name and numbers. */
-async function measureScenes(browser, size, add) {
+async function measureScenes(
+  browser: Browser,
+  size: Size,
+  add: (scene: string, numbers: Frame) => void,
+) {
   const app = await openApp(browser, size);
   const { page } = app;
-  const during = async (action) => {
+  const during = async (action: () => Promise<unknown>) => {
     const measured = measure(page);
     await action();
     return measured;
@@ -329,7 +398,7 @@ if (/SwiftShader|Basic Render|undefined/.test(gpu)) {
 }
 
 /** A folder name: "Intel(R) Core(TM) i7-9750H" becomes "intel-core-i7-9750h". */
-const slug = (text) =>
+const slug = (text: string) =>
   text
     .replace(/\((R|TM)\)/gi, "")
     .toLowerCase()
@@ -358,9 +427,10 @@ const deviceDir = join(BENCHMARKS, device);
 console.log(`Device: ${device}`);
 
 /** Every round's numbers, by "1080p home". */
-const samples = new Map();
-const add = (key, numbers) => samples.set(key, [...(samples.get(key) ?? []), numbers]);
-const errors = [];
+const samples = new Map<string, Frame[]>();
+const add = (key: string, numbers: Frame) =>
+  samples.set(key, [...(samples.get(key) ?? []), numbers]);
+const errors: string[] = [];
 
 for (let i = 1; i <= ROUNDS; i++) {
   for (const size of SIZES) {
@@ -398,7 +468,7 @@ if (errors.length > 0) {
 }
 
 const results = Object.fromEntries(
-  [...samples].map(([key, rounds]) => [
+  [...samples].map(([key, rounds]): [string, Result] => [
     key,
     {
       ms: round(median(rounds.map((n) => n.ms))),
@@ -415,7 +485,9 @@ const saved = existsSync(deviceDir)
   ? readdirSync(deviceDir).filter((name) => name.endsWith(".json"))
   : [];
 const lastFile = saved.sort().at(-1);
-const last = lastFile ? JSON.parse(readFileSync(join(deviceDir, lastFile), "utf8")) : null;
+const last: SavedRun | null = lastFile
+  ? JSON.parse(readFileSync(join(deviceDir, lastFile), "utf8"))
+  : null;
 console.log(last ? `\nCompared with ${lastFile}` : "\nNo saved run for this device yet.");
 for (const [name, value] of Object.entries(setup)) {
   if (last && last.setup[name] !== value) {

@@ -3,9 +3,19 @@
 // dock, ui/Dock.tsx, which keeps its switches out of the panel), the
 // Advanced page with another step and back, on the flat map, a reload that keeps the
 // lines and opens on the main page, "Reset to defaults", and taking turns with the
-// information panel and the info box. Debug mode is no longer in it (see debug.mjs). It starts in Danish and switches to
+// information panel and the info box. Debug mode is no longer in it (see debug.ts). It starts in Danish and switches to
 // English half way, so both languages are seen. Saves a screenshot of each.
-import { collectErrors, launch, log, openMap, outDir, waitForSwitch } from "./common.mjs";
+import {
+  collectErrors,
+  forgetSaved,
+  launch,
+  locationWith,
+  log,
+  openMap,
+  outDir,
+  SAVED,
+  waitForSwitch,
+} from "./common.ts";
 
 const OUT = outDir("settings");
 // The real GPU: under software GL a frame takes seconds, so the dock's clicks come too early.
@@ -16,13 +26,10 @@ const page = await (
 const errors = collectErrors(page);
 await openMap(page, 4000);
 // Starts from the defaults in Danish, whatever an earlier run saved.
-await page.evaluate(() => {
-  localStorage.removeItem("erasmus-map-settings");
-  localStorage.removeItem("erasmus-map-language");
-});
+await forgetSaved(page, ["settings", "language"]);
 await openMap(page, 4000);
 
-async function shot(name, settleMs = 800) {
+async function shot(name: string, settleMs = 800) {
   await page.waitForTimeout(settleMs);
   await page.screenshot({ path: `${OUT}/${name}.png` });
   log(name, "saved");
@@ -42,7 +49,10 @@ const advancedRow = panel.getByRole("button", {
 const backButton = panel.getByRole("button", { name: /^(tilbage|back)$/i });
 const heading = () => panel.getByRole("heading", { level: 2 }).textContent();
 const saved = () =>
-  page.evaluate(() => JSON.parse(localStorage.getItem("erasmus-map-settings") ?? "null")?.state);
+  page.evaluate((key) => {
+    const saved: unknown = JSON.parse(localStorage.getItem(key) ?? "null");
+    return typeof saved === "object" && saved !== null && "state" in saved ? saved.state : null;
+  }, SAVED.settings);
 
 // The lines switch is in the right dock, which is folded until it is opened. The
 // settings panel covers it, so it's switched from the keyboard.
@@ -111,10 +121,11 @@ log("info box closes it", !(await panel.isVisible()));
 // A location with one activity opens its info box by itself, in the panel's place.
 await page.evaluate(() => window.__store.getState().selectActivity(null));
 await gear.click();
-await page.evaluate(() => {
-  const { _id, position } = window.__locations[0];
-  window.__store.getState().expandLocation(_id, { ...position }, true);
-});
+const one = await locationWith(page, 1);
+await page.evaluate(
+  ({ id, position }) => window.__store.getState().expandLocation(id, position, true),
+  one,
+);
 log("a one-activity location closes it", !(await panel.isVisible()));
 await gear.click();
 log("and it closes the location", {

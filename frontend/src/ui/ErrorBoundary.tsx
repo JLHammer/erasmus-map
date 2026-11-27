@@ -1,5 +1,10 @@
 /*
- * SceneErrorBoundary: catches a crash anywhere in the 3D scene and reloads the page.
+ * ErrorBoundary: catches a render crash anywhere below it, shows nothing in its place
+ * and reloads the page (lib/reload.ts).
+ *
+ * One wraps the whole app (main.tsx), so a crash leaves the dark page background
+ * (index.html) and a reload instead of a white page. Another wraps the 3D scene
+ * (scene/MapScene.tsx), so the panels stay up until the reload when only the map fails.
  */
 
 import { Component, type ReactNode } from "react";
@@ -14,7 +19,7 @@ interface State {
   failed: boolean;
 }
 
-export class SceneErrorBoundary extends Component<Props, State> {
+export class ErrorBoundary extends Component<Props, State> {
   state: State = { failed: false };
   private cancelReload?: () => void;
 

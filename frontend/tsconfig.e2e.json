@@ -1,0 +1,33 @@
+{
+  // The browser scripts in e2e/. Node runs them as they are (it strips the types),
+  // so this only checks them, as part of tsc -b. They import the app's own types
+  // (the stores on window), so it resolves imports like the app does; Node still
+  // needs the ".ts" on each relative import between the scripts.
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.e2e.tsbuildinfo",
+    "target": "es2023",
+    // DOM for the code inside page.evaluate, which runs in the page.
+    "lib": ["ES2023", "DOM"],
+    "module": "esnext",
+    "types": ["node", "vite/client"],
+    "allowArbitraryExtensions": true,
+    "skipLibCheck": true,
+
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    // Code inside page.evaluate imports from the dev server's root ("/e2e/app.ts"),
+    // so tsc finds the same file there and checks the path.
+    "paths": { "/e2e/*": ["./e2e/*"], "/src/*": ["./src/*"] },
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* Linting */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["e2e/**/*.ts", "src/env.d.ts", "src/styles/styled.d.ts"]
+}

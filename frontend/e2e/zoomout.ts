@@ -11,14 +11,14 @@ import {
   switchSlider,
   viewToggle,
   waitForSwitch,
-} from "./common.mjs";
+} from "./common.ts";
 
 const OUT = outDir("zoomout");
 const browser = await launch();
 for (const [name, width, height] of [
   ["16x9", 1920, 1080],
   ["wide", 1920, 800],
-]) {
+] as const) {
   const page = await (await browser.newContext({ viewport: { width, height } })).newPage();
   const errors = collectErrors(page);
   await openMap(page, 4000);

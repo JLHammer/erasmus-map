@@ -1,5 +1,12 @@
 import { createGlobalStyle } from "styled-components";
 
+import {
+  NEWS_DRAWER_EASING,
+  NEWS_DRAWER_MIN_SCREEN_PX,
+  NEWS_DRAWER_PUSH_PX,
+  NEWS_DRAWER_SECONDS,
+} from "../lib/newsDrawer";
+
 export const GlobalStyle = createGlobalStyle`
   :root {
     color-scheme: dark;
@@ -15,6 +22,40 @@ export const GlobalStyle = createGlobalStyle`
 
   html {
     -webkit-text-size-adjust: 100%;
+  }
+
+  /*
+   * The news drawer (lib/newsDrawer.ts): --news-progress runs from 0 (shut) to 1
+   * (open), and the drawer and the things beside it (besideNewsDrawer in
+   * ui/panelStyles.ts) are placed from it, so they all slide as one. Registered, so
+   * it can be animated. --news-push is how far the things beside it move: nothing on
+   * a narrow screen, where the panel opens over the map instead.
+   */
+  @property --news-progress {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+
+  html {
+    --news-progress: 0;
+    --news-push: 0px;
+    --news-seconds: ${NEWS_DRAWER_SECONDS}s;
+    transition: --news-progress var(--news-seconds) ${NEWS_DRAWER_EASING};
+  }
+
+  html[data-news-open] {
+    --news-progress: 1;
+  }
+
+  @media (min-width: ${NEWS_DRAWER_MIN_SCREEN_PX}px) {
+    html {
+      --news-push: ${NEWS_DRAWER_PUSH_PX}px;
+    }
+  }
+
+  html[data-reduce-motion] {
+    --news-seconds: 0s;
   }
 
   html,

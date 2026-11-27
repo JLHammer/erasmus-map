@@ -1,5 +1,6 @@
 /*
- * CameraRig: Camera movement.
+ * CameraRig: Camera movement. It also moves the map over to make room for the news
+ * drawer (lib/newsDrawer.ts), in step with the page's slide.
  */
 
 import { useRef } from "react";
@@ -13,6 +14,7 @@ import { FADE_IN_SECONDS, FADE_OUT_SECONDS, fadeToward } from "../lib/fade";
 import { toFrame } from "../lib/geo";
 import { idleSpinSpeed, maySpin, spinCenter, spinLatitude, spinStartsAt } from "../lib/idleSpin";
 import { easedMorph, isMorphing, placeCamera } from "../lib/morph";
+import { applyViewShift, mapAspect, followNewsDrawer, viewShiftPx } from "../lib/newsDrawer";
 import { stepViewSwitch } from "../lib/viewSwitch";
 import type { Flight } from "../types/map";
 
@@ -22,7 +24,12 @@ const MAX_DT = 0.1;
 /** Negative: runs before the default 0 without taking over rendering, which positive priorities do. */
 const PRIORITY = -1;
 
-export function CameraRig() {
+interface CameraRigProps {
+  /** The news drawer is open (see useNewsDrawerOpen), so the map makes room for it. */
+  newsDrawerOpen: boolean;
+}
+
+export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
   // The view switch's current flight. Only this component steps it, so it lives here, not in the store.
   const flight = useRef<Flight | null>(null);
   // The idle spin's switch as of the last frame, and when it was last switched on,
@@ -34,13 +41,19 @@ export function CameraRig() {
   const spunFor = useRef(0);
   // How visible the map is (0–1), for the fade round a reduced-motion cut.
   const cutFade = useRef(1);
+  // The news drawer's progress as the page last had it, 0 = shut, 1 = open; NaN until
+  // the first frame reads it (followNewsDrawer).
+  const drawer = useRef(Number.NaN);
 
   useFrame(({ camera, gl, size }, delta) => {
     const dt = Math.min(delta, MAX_DT);
-    const aspect = size.width / size.height;
     const s = useMapStore.getState();
     const now = performance.now();
     const { idleSpin: spinOn, reduceMotion, endlessMap } = useSettingsStore.getState();
+    drawer.current = followNewsDrawer(drawer.current, newsDrawerOpen);
+    const viewShift = viewShiftPx(drawer.current, size.width);
+    // The space beside the drawer, which the zoom and pan limits keep the map inside.
+    const aspect = mapAspect(size.width, size.height, viewShift);
     if (spinOn && !spinWasOn.current) spinSwitchedOnAt.current = now;
     spinWasOn.current = spinOn;
 
@@ -105,6 +118,7 @@ export function CameraRig() {
       altitude !== s.altitude ||
       flickVelocity !== s.flickVelocity ||
       returnTo !== s.returnTo ||
+      viewShift !== s.viewShiftPx ||
       center.lat !== s.center.lat ||
       center.lng !== s.center.lng;
     if (changed) {
@@ -118,8 +132,11 @@ export function CameraRig() {
         lastSwitchPath,
         flickVelocity,
         returnTo,
+        viewShiftPx: viewShift,
       });
     }
+
+    applyViewShift(camera, size.width, size.height, viewShift);
 
     // The scene is laid out in the projection frame (see toFrame), so the camera is too.
     placeCamera(

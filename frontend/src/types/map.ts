@@ -48,6 +48,11 @@ export interface CameraState {
    * switch, home on an idle reset, or an expanded location. null when nothing is running.
    */
   returnTo: CameraSpot | null;
+  /**
+   * How far right the map's middle sits, in CSS pixels, to make room for the news
+   * drawer (see lib/newsDrawer.ts). 0 with it shut, or on a narrow screen.
+   */
+  viewShiftPx: number;
 }
 
 /**

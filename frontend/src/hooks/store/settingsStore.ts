@@ -32,7 +32,7 @@ export const SETTINGS_STORAGE_KEY = "erasmus-map-settings";
  * Raise it when a saved setting changes meaning (not when one is added or removed:
  * savedSettings already skips what doesn't fit). A save with another version is dropped.
  */
-const SETTINGS_VERSION = 1;
+export const SETTINGS_VERSION = 1;
 
 /** Read once at start-up, so "Reset to defaults" and what's saved agree on it. */
 const SYSTEM_REDUCES_MOTION = systemReducesMotion();

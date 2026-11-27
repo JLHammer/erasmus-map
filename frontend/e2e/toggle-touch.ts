@@ -1,6 +1,7 @@
 // The 2D/3D slider with touch: a tap, a quick double tap that reverses mid-switch, a tap
 // on the side that's already on, dragging the knob, and the slider's label. Prints the store's state after each step and saves screenshots.
 import {
+  boxOf,
   collectErrors,
   launch,
   log,
@@ -9,7 +10,8 @@ import {
   switchSlider,
   viewToggle,
   waitForSwitch,
-} from "./common.mjs";
+  type TouchType,
+} from "./common.ts";
 
 const OUT = outDir("toggle-touch");
 const browser = await launch();
@@ -32,7 +34,7 @@ await page.screenshot({ path: `${OUT}/t1-globe.png` });
 
 // Expand a location first, to check that tapping the button doesn't count as a
 // tap on the empty map.
-const first = await page.evaluate(() => window.__locations[0]._id);
+const first = await page.evaluate(() => window.__locations[0].id);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), first);
 log("expanded", (await state()).expanded);
 await switchSlider(button, { touch: true });
@@ -59,7 +61,7 @@ log("label", await button.getAttribute("aria-label"));
 await page.screenshot({ path: `${OUT}/t3-globe-again.png` });
 
 // A tap on the side that's already on (3D, on the right) does nothing.
-const box = await button.boundingBox();
+const box = await boxOf(button);
 await button.tap({ position: { x: box.width * 0.75, y: box.height / 2 } });
 log("tap on 3D, already on", (await state()).view);
 
@@ -67,10 +69,11 @@ log("tap on 3D, already on", (await state()).view);
 // should only switch when the finger lets go.
 const cdp = await page.context().newCDPSession(page);
 const knobX = () =>
-  button.evaluate((el) =>
-    Math.round(new DOMMatrix(getComputedStyle(el.firstElementChild).transform).e),
-  );
-const touch = (type, fraction) =>
+  button.evaluate((el) => {
+    if (!el.firstElementChild) throw new Error("No knob in the 2D/3D slider");
+    return Math.round(new DOMMatrix(getComputedStyle(el.firstElementChild).transform).e);
+  });
+const touch = (type: TouchType, fraction?: number) =>
   cdp.send("Input.dispatchTouchEvent", {
     type,
     touchPoints:
@@ -78,9 +81,9 @@ const touch = (type, fraction) =>
         ? []
         : [{ x: box.x + box.width * fraction, y: box.y + box.height / 2 }],
   });
-async function drag(name, from, ...stops) {
+async function drag(name: string, from: number, ...stops: number[]) {
   await touch("touchStart", from);
-  const seen = [];
+  const seen: { at: number; knob: number; view: string }[] = [];
   for (const stop of stops) {
     await touch("touchMove", stop);
     await page.waitForTimeout(400);

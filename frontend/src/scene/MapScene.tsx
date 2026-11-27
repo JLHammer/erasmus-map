@@ -3,9 +3,11 @@ import { Canvas } from "@react-three/fiber";
 
 import { useMapLocations } from "../hooks/queries/useActivities";
 import { useSettingsStore } from "../hooks/store/settingsStore";
+import { useNewsDrawerOpen } from "../hooks/useNewsDrawer";
 import { CAMERA_FOV } from "../lib/zoom";
 import { theme } from "../styles/theme";
 import { ActivityChips } from "../ui/ActivityChips";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { InfoBox } from "../ui/InfoBox";
 import { BackgroundTap } from "./BackgroundTap";
 import { CameraRig } from "./CameraRig";
@@ -19,19 +21,21 @@ import { Graticule } from "./Graticule";
 import { Labels } from "./Labels";
 import { Pins } from "./Pins";
 import { ReloadOnContextLoss } from "./ReloadOnContextLoss";
-import { SceneErrorBoundary } from "./SceneErrorBoundary";
 import { TouchControls } from "./TouchControls";
 
 /** No locations yet: still loading, or Sanity unreachable at startup. */
 const NO_LOCATIONS: never[] = [];
 
-/** Natural Earth 1:50m lines, prepared for the map (see README, Credits). */
-const COASTLINES_URL = "/geo/coastlines.json";
-const BORDERS_URL = "/geo/borders.json";
+/**
+ * Natural Earth 1:50m lines, prepared for the map (see README, Credits): simplified
+ * for most zooms, and in full for close ones (lib/lineDetail.ts).
+ */
+const COASTLINES = { url: "/geo/coastlines-low.json", detailUrl: "/geo/coastlines.json" };
+const BORDERS = { url: "/geo/borders-low.json", detailUrl: "/geo/borders.json" };
 
 // Starts the downloads when this file is imported, before the Canvas first renders.
-GeoLines.preload(COASTLINES_URL);
-GeoLines.preload(BORDERS_URL);
+GeoLines.preload(COASTLINES.url, COASTLINES.detailUrl);
+GeoLines.preload(BORDERS.url, BORDERS.detailUrl);
 
 /**
  * The debug tools in the scene (scene/debug/), loaded only in builds that have them
@@ -47,9 +51,10 @@ export function MapScene() {
   // Two of the dock's switches (lib/settings.ts). The other layers read their own.
   const showBorders = useSettingsStore((s) => s.borders);
   const showCoastlines = useSettingsStore((s) => s.coastlines);
+  const newsDrawerOpen = useNewsDrawerOpen();
 
   return (
-    <SceneErrorBoundary>
+    <ErrorBoundary>
       <Canvas
         // CameraRig places the camera every frame, so no starting position here.
         camera={{ fov: CAMERA_FOV, near: 0.01, far: 100 }}
@@ -75,14 +80,14 @@ export function MapScene() {
           {/* Before the coastlines, so it sits under them. */}
           <Graticule />
           <GeoLines
-            url={COASTLINES_URL}
+            {...COASTLINES}
             color={theme.colors.coastline}
             opacity={0.5}
             lineWidth={1}
             visible={showCoastlines}
           />
           <GeoLines
-            url={BORDERS_URL}
+            {...BORDERS}
             color={theme.colors.border}
             opacity={0.6}
             lineWidth={1}
@@ -93,7 +98,7 @@ export function MapScene() {
         </Suspense>
         {/* A tap that hits no pin collapses the expanded location (instead of onPointerMissed). */}
         <BackgroundTap />
-        <CameraRig />
+        <CameraRig newsDrawerOpen={newsDrawerOpen} />
         {/* HTML overlays for the expanded location (see HtmlOverlay). */}
         <ActivityChips locations={locations} />
         <InfoBox locations={locations} />
@@ -106,6 +111,6 @@ export function MapScene() {
           </Suspense>
         )}
       </Canvas>
-    </SceneErrorBoundary>
+    </ErrorBoundary>
   );
 }

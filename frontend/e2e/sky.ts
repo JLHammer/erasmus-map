@@ -4,6 +4,10 @@
 // that they're gone on the flat map, and lets the idle spin ease to the latitude that
 // shows the sun (spinLatitude in lib/idleSpin.ts). Pass a folder as the first argument
 // to save the screenshots elsewhere.
+import type { Page } from "playwright-core";
+
+import type { KeyOfKind } from "../src/lib/settings.ts";
+import type { LatLng } from "../src/types/geo.ts";
 import {
   collectErrors,
   launch,
@@ -12,22 +16,32 @@ import {
   outDir,
   shiftClock,
   waitForSwitch,
-} from "./common.mjs";
+} from "./common.ts";
+
+type Body = "sun" | "moon";
+
+declare global {
+  interface Window {
+    /** Where on the earth the sun or the moon is right overhead (lib/sun.ts, lib/moon.ts). */
+    __pointBelow: Record<Body, (date: Date) => LatLng>;
+    /** Turns the globe so the sun or the moon stands `above` degrees above it, `aside` to the side. */
+    __lookAt: (body: Body, above?: number, aside?: number) => void;
+  }
+}
 
 const OUT = outDir("sky");
 const browser = await launch({ gpu: true });
 
 /** Opens the map with the clock shifted to `time`. */
-async function openAt(time) {
+async function openAt(time: string) {
   const page = await (
     await browser.newContext({ viewport: { width: 1920, height: 1080 } })
   ).newPage();
   const errors = collectErrors(page);
   await shiftClock(page, time);
   await openMap(page, 4000, { spin: true });
-  await page.evaluate(async () => {
-    const { subsolarPoint } = await import("/src/lib/sun.ts");
-    const { sublunarPoint } = await import("/src/lib/moon.ts");
+  await page.evaluate(() => {
+    const { subsolarPoint, sublunarPoint } = window.__app;
     window.__pointBelow = { sun: subsolarPoint, moon: sublunarPoint };
     // Turns the globe so the sun or moon stands `above` degrees above its middle, or
     // with `aside`, that many degrees of longitude to the side.
@@ -40,7 +54,7 @@ async function openAt(time) {
   return { page, errors };
 }
 
-const shot = (page, name) => page.screenshot({ path: `${OUT}/${name}.png` });
+const shot = (page: Page, name: string) => page.screenshot({ path: `${OUT}/${name}.png` });
 
 const VIEWS = [
   ["sun-december", "2026-12-21T12:00:00Z", "sun"],
@@ -49,7 +63,7 @@ const VIEWS = [
   ["moon-full", "2026-11-24T15:00:00Z", "moon"],
   ["moon-half", "2026-12-17T06:00:00Z", "moon"],
   ["moon-crescent", "2026-12-12T18:00:00Z", "moon"],
-];
+] as const;
 for (const [name, time, body] of VIEWS) {
   const { page, errors } = await openAt(time);
   await page.evaluate((body) => window.__lookAt(body), body);
@@ -64,21 +78,15 @@ for (const [name, time, body] of VIEWS) {
 
 // Side by side with the globe: the sun, its settings, and the flat map.
 const { page, errors } = await openAt("2027-03-20T12:00:00Z");
-const setting = (key, on) =>
-  page.evaluate(
-    async ([key, on]) => {
-      const url = performance
-        .getEntriesByType("resource")
-        .map((e) => e.name)
-        .find((n) => new URL(n).pathname === "/src/hooks/store/settingsStore.ts");
-      (await import(url)).useSettingsStore.getState().setSetting(key, on);
-    },
-    [key, on],
-  );
+const setting = (key: KeyOfKind<"switch">, on: boolean) =>
+  page.evaluate(([key, on]) => window.__settings.getState().setSetting(key, on), [
+    key,
+    on,
+  ] as const);
 // How many pixels differ clearly between two screenshots. A few always do a little,
 // as the clock ticks and the sky turns.
 const picture = async () => (await page.screenshot()).toString("base64");
-const changed = (a, b) =>
+const changed = (a: string, b: string) =>
   page.evaluate(
     async (pngs) => {
       const [p, q] = await Promise.all(
@@ -86,6 +94,7 @@ const changed = (a, b) =>
           const blob = await (await fetch(`data:image/png;base64,${png}`)).blob();
           const bitmap = await createImageBitmap(blob);
           const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+          if (!context) throw new Error("No 2D canvas to compare the screenshots on");
           context.drawImage(bitmap, 0, 0);
           return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
         }),
@@ -97,7 +106,7 @@ const changed = (a, b) =>
     [a, b],
   );
 /** Pixels changed by waiting (the control), by hiding the settings, and by showing them again. */
-async function hide(keys) {
+async function hide(keys: KeyOfKind<"switch">[]) {
   const before = await picture();
   await page.waitForTimeout(300);
   const control = await picture();
@@ -115,7 +124,7 @@ async function hide(keys) {
 }
 // The globe has to hold still.
 await setting("idleSpin", false);
-for (const body of ["sun", "moon"]) {
+for (const body of ["sun", "moon"] as const) {
   await page.evaluate((body) => window.__lookAt(body), body);
   await page.waitForTimeout(500);
   log(`${body}: pixels changed`, await hide([body]));

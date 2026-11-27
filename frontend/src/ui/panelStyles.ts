@@ -6,10 +6,10 @@
 
 import { css } from "styled-components";
 
-import { SCREEN_MARGIN_PX } from "../lib/placement";
+import { PANEL_WIDTH_PX, SCREEN_MARGIN_PX } from "../lib/placement";
 
 /** A panel's width, and a photo's size inside it, in CSS pixels. Photos are fetched at twice that, for a high-DPI screen. */
-export const PANEL_WIDTH_PX = 400;
+export { PANEL_WIDTH_PX };
 export const PHOTO_HEIGHT_PX = 225;
 
 /** Round icon buttons: big enough for a finger. */
@@ -17,6 +17,15 @@ export const ROUND_BUTTON_SIZE_PX = 44;
 
 /** Space between buttons that sit side by side along the screen's top edge. */
 export const BUTTON_GAP_PX = 12;
+
+/**
+ * A `left` for something on the left-hand side that moves out with the news drawer
+ * (lib/newsDrawer.ts): `px` from the screen edge with the drawer closed, the same
+ * distance from the drawer's edge with it open. It slides along with the drawer, as
+ * both follow --news-progress (GlobalStyle). On a narrow screen it stays put.
+ */
+export const besideNewsDrawer = (px: number) =>
+  `calc(${px}px + var(--news-progress) * var(--news-push))`;
 
 /** The top of a panel docked below the buttons along the screen's top edge (the news, information and settings panels). */
 export const DOCKED_PANEL_TOP_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
@@ -30,7 +39,7 @@ export const DOCKED_PANEL_BOTTOM_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + 
 /** The two-sided sliders (Slider.tsx: DA/EN and 2D/3D): one side's width, and the space round the knob. */
 export const SLIDER_OPTION_WIDTH_PX = 44;
 export const SLIDER_KNOB_INSET_PX = 4;
-/** The DA/EN slider sits just right of the news button (or in the corner when there's no news). */
+/** The DA/EN slider sits just right of the news button (or in the corner when there's no news), measured with the news drawer closed. */
 export const LANGUAGE_TOGGLE_LEFT_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
 
 /** A round icon button that lights up and presses in under the finger, and stays lit while its panel is open. The caller sets its background. */

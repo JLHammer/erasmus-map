@@ -45,6 +45,7 @@ import {
 } from "../lib/dock";
 import { SCREEN_MARGIN_PX } from "../lib/placement";
 import { dockKeys, isMotionOnly, type DockKey, type DockSide } from "../lib/settings";
+import { besideNewsDrawer } from "./panelStyles";
 
 /** A dock unfolds out of its icon: growing from the middle of its edge against the screen's. */
 const UNFOLD = { duration: 0.2, ease: "easeOut" as const };
@@ -335,12 +336,15 @@ function DockItem({ side, settingKey, index, pointer, active, onClick }: DockIte
 
 /**
  * Holds the dock centred on its edge where its icon was, so it grows evenly up and down
- * and its middle stays put.
+ * and its middle stays put. The left one sits beside the news drawer while that's open.
  */
 const Anchor = styled.div<{ $side: DockSide }>`
   position: fixed;
   top: 50%;
-  ${({ $side }) => $side}: ${SCREEN_MARGIN_PX}px;
+  ${({ $side }) =>
+    $side === "left"
+      ? `left: ${besideNewsDrawer(SCREEN_MARGIN_PX)};`
+      : `right: ${SCREEN_MARGIN_PX}px;`}
   transform: translateY(-50%);
 `;
 

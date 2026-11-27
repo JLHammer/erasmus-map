@@ -155,7 +155,6 @@ export type Location = {
     | "AL"
     | "DZ"
     | "AS"
-    | "UM"
     | "AD"
     | "AO"
     | "AI"
@@ -177,10 +176,12 @@ export type Location = {
     | "BM"
     | "BT"
     | "BO"
+    | "BQ"
     | "BA"
     | "BW"
     | "BV"
     | "BR"
+    | "IO"
     | "BN"
     | "BG"
     | "BF"
@@ -193,8 +194,6 @@ export type Location = {
     | "CC"
     | "CO"
     | "KM"
-    | "CG"
-    | "CD"
     | "CK"
     | "CR"
     | "CU"
@@ -204,12 +203,10 @@ export type Location = {
     | "VI"
     | "VG"
     | "AE"
-    | "TF"
     | "PS"
-    | "BQ"
     | "CF"
+    | "CD"
     | "DO"
-    | "IO"
     | "DJ"
     | "DM"
     | "EC"
@@ -227,6 +224,7 @@ export type Location = {
     | "FR"
     | "GF"
     | "PF"
+    | "TF"
     | "FO"
     | "GA"
     | "GM"
@@ -326,15 +324,14 @@ export type Location = {
     | "PT"
     | "PR"
     | "QA"
+    | "CG"
     | "RE"
     | "RO"
     | "RU"
     | "RW"
-    | "BL"
     | "KN"
     | "LC"
     | "MF"
-    | "PM"
     | "VC"
     | "SB"
     | "WS"
@@ -350,19 +347,21 @@ export type Location = {
     | "SL"
     | "SG"
     | "SX"
+    | "BL"
+    | "SH"
+    | "PM"
     | "SK"
     | "SI"
     | "SO"
-    | "GS"
     | "ES"
     | "LK"
-    | "SH"
     | "GB"
     | "SD"
     | "SR"
     | "SJ"
     | "SE"
     | "ZA"
+    | "GS"
     | "KR"
     | "SS"
     | "SY"
@@ -371,7 +370,6 @@ export type Location = {
     | "TZ"
     | "TD"
     | "TH"
-    | "TL"
     | "CZ"
     | "TG"
     | "TK"
@@ -388,6 +386,7 @@ export type Location = {
     | "HU"
     | "UY"
     | "US"
+    | "UM"
     | "UZ"
     | "VU"
     | "VA"
@@ -400,6 +399,7 @@ export type Location = {
     | "ZW"
     | "GQ"
     | "AT"
+    | "TL"
     | "AX";
   position: Geopoint;
 };
@@ -426,6 +426,44 @@ export type InternationalizedArrayText = Array<
     _key: string;
   } & InternationalizedArrayTextValue
 >;
+
+export type SanityReleaseMetadata = {
+  _type: "sanity.releaseMetadata";
+  title?: string;
+  description?: string;
+  releaseType: "asap" | "scheduled" | "undecided";
+  intendedPublishAt?: string;
+  cardinality?: "many" | "one";
+};
+
+export type SystemRelease = {
+  _id: string;
+  _type: "system.release";
+  _createdAt: string;
+  _updatedAt: string;
+  _rev: string;
+  name?: string;
+  state?:
+    | "active"
+    | "archiving"
+    | "unarchiving"
+    | "archived"
+    | "published"
+    | "publishing"
+    | "scheduled"
+    | "scheduling";
+  error?: {
+    message?: string;
+  };
+  publishAt?: string;
+  publishedAt?: string;
+  metadata?: SanityReleaseMetadata;
+  finalDocumentStates?: Array<{
+    id?: string;
+    _key: string;
+  }>;
+  userId?: string;
+};
 
 export type InternationalizedArrayRichTextValue = {
   _type: "internationalizedArrayRichTextValue";
@@ -558,6 +596,8 @@ export type AllSanitySchemaTypes =
   | Geopoint
   | Education
   | InternationalizedArrayText
+  | SanityReleaseMetadata
+  | SystemRelease
   | InternationalizedArrayRichTextValue
   | InternationalizedArrayTextValue
   | InternationalizedArrayStringValue
@@ -866,7 +906,7 @@ export type InformationQueryResult =
   | {
       content: RichText | null;
       image: {
-        asset: SanityImageAssetReference | null;
+        asset: SanityImageAssetReference;
         hotspot: SanityImageHotspot | null;
         crop: SanityImageCrop | null;
         title: string | null;

@@ -15,6 +15,8 @@ import type { ScreenPoint, ScreenSize } from "../types/screen";
 
 /** Space kept free between the screen edges and the overlay UI (the info box, the view toggle). */
 export const SCREEN_MARGIN_PX = 16;
+/** A panel's width (ui/Panel.tsx), here for the news drawer's room on the map (newsDrawer.ts). */
+export const PANEL_WIDTH_PX = 400;
 /** Space between a pin's centre line and the chips beside it, clear of the expanded pin's halo. */
 export const PIN_GAP_PX = 32;
 

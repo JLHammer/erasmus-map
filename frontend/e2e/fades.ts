@@ -4,7 +4,23 @@
 // switch tapped again halfway, the pins with an expanded location (its chips or info box
 // fade along, can't be tapped at once, and it collapses after the fade), and the
 // "Reduce motion" setting, which cuts.
-import { collectErrors, launch, log, openMap } from "./common.mjs";
+import type { KeyOfKind } from "../src/lib/settings.ts";
+import { collectErrors, launch, log, openMap } from "./common.ts";
+
+type SwitchKey = KeyOfKind<"switch">;
+/** One change for __sample: `at` ms after the start, the switch `key` turned `on` or off. */
+type Change = readonly [at: number, key: SwitchKey, on: boolean];
+/** How much the whole picture changed, and [ms, share of that] for every frame sampled. */
+type Sample = { whole: number; curve: [ms: number, changed: number][] };
+
+declare global {
+  interface Window {
+    /** Turns a switch setting on or off. */
+    __set: (key: SwitchKey, on: boolean) => void;
+    /** Runs `changes`, and samples the picture every frame for `ms`. */
+    __sample: (changes: readonly Change[], ms: number) => Promise<Sample>;
+  }
+}
 
 // The real GPU: under software GL the map draws about one frame a second.
 const browser = await launch({ gpu: true });
@@ -16,19 +32,16 @@ async function open() {
   const errors = collectErrors(page);
   await openMap(page, 4000);
   await page.evaluate(async () => {
-    const url = performance
-      .getEntriesByType("resource")
-      .map((e) => e.name)
-      .find((n) => new URL(n).pathname === "/src/hooks/store/settingsStore.ts");
-    const { useSettingsStore } = await import(url);
-    useSettingsStore.getState().resetSettings();
-    window.__set = (key, on) => useSettingsStore.getState().setSetting(key, on);
+    window.__settings.getState().resetSettings();
+    window.__set = (key, on) => window.__settings.getState().setSetting(key, on);
     window.__set("idleSpin", false);
     window.__set("graticule", true);
 
     const canvas = document.querySelector("canvas");
+    if (!canvas) throw new Error("No map canvas");
     const copy = new OffscreenCanvas(canvas.width, canvas.height);
     const context = copy.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("No 2D canvas to copy the map onto");
     const read = () => {
       context.drawImage(canvas, 0, 0);
       return context.getImageData(0, 0, copy.width, copy.height).data;
@@ -36,10 +49,10 @@ async function open() {
     // After the map has drawn this frame: asked for in between frames, so it runs after
     // R3F's own callback, while the picture is still there to read.
     const nextFrame = () =>
-      new Promise((resolve) =>
+      new Promise<{ now: number; data: Uint8ClampedArray }>((resolve) =>
         setTimeout(() => requestAnimationFrame((now) => resolve({ now, data: read() }))),
       );
-    const difference = (a, b) => {
+    const difference = (a: Uint8ClampedArray, b: Uint8ClampedArray) => {
       let sum = 0;
       for (let i = 0; i < a.length; i += 4) sum += Math.abs(a[i] - b[i]);
       return sum;
@@ -49,13 +62,15 @@ async function open() {
       const before = (await nextFrame()).data;
       const start = performance.now();
       for (const [at, key, on] of changes) setTimeout(() => window.__set(key, on), at);
-      const frames = [];
+      const frames: { now: number; data: Uint8ClampedArray }[] = [];
       while (performance.now() - start < ms) frames.push(await nextFrame());
-      const after = frames.at(-1).data;
+      const last = frames.at(-1);
+      if (!last) throw new Error(`No frame within ${ms} ms`);
+      const after = last.data;
       const whole = difference(before, after);
       return {
         whole,
-        curve: frames.map(({ now, data }) => [
+        curve: frames.map(({ now, data }): Sample["curve"][number] => [
           Math.round(now - start),
           Math.round((difference(before, data) / Math.max(1, whole)) * 100) / 100,
         ]),
@@ -67,7 +82,7 @@ async function open() {
 }
 
 /** When it first changed and when it was done, with the steps in between. */
-function summary({ whole, curve }) {
+function summary({ whole, curve }: Sample) {
   const between = curve.filter(([, d]) => d > 0.03 && d < 0.97);
   return {
     whole,
@@ -77,16 +92,14 @@ function summary({ whole, curve }) {
 }
 
 const { page, errors } = await open();
-const sample = (changes, ms = 600) =>
-  page.evaluate(([changes, ms]) => window.__sample(changes, ms), [changes, ms]);
+const sample = (changes: Change[], ms = 600) =>
+  page.evaluate(([changes, ms]) => window.__sample(changes, ms), [changes, ms] as const);
 
 // Looking at the far side from the sun, so it and the moon aren't behind the globe.
-const turnTo = (body) =>
-  page.evaluate(async (body) => {
-    const point =
-      body === "sun"
-        ? (await import("/src/lib/sun.ts")).subsolarPoint(new Date())
-        : (await import("/src/lib/moon.ts")).sublunarPoint(new Date());
+const turnTo = (body: "sun" | "moon") =>
+  page.evaluate((body) => {
+    const { subsolarPoint, sublunarPoint } = window.__app;
+    const point = (body === "sun" ? subsolarPoint : sublunarPoint)(new Date());
     window.__store.setState({
       center: { lat: 20 - point.lat, lng: ((point.lng + 360) % 360) - 180 },
     });
@@ -102,7 +115,7 @@ for (const key of [
   "stars",
   "sun",
   "moon",
-]) {
+] as const) {
   if (key === "sun" || key === "moon") await turnTo(key);
   await page.waitForTimeout(500);
   log(`${key} off`, summary(await sample([[0, key, false]])));
@@ -122,7 +135,7 @@ log(
 );
 
 // An expanded location: its overlays fade, and it collapses only when they have.
-const id = await page.evaluate(() => window.__locations[0]._id);
+const id = await page.evaluate(() => window.__locations[0].id);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), id);
 await page.waitForTimeout(800);
 log(
@@ -133,7 +146,7 @@ log(
     );
     if (!overlay) return "no overlay";
     window.__set("pins", false);
-    const steps = [];
+    const steps: [string, string, number, boolean][] = [];
     const start = performance.now();
     while (performance.now() - start < 400) {
       await new Promise(requestAnimationFrame);
@@ -145,7 +158,7 @@ log(
         overlay.isConnected,
       ]);
     }
-    const seen = new Set();
+    const seen = new Set<string>();
     return steps.map(String).filter((s) => !seen.has(s) && seen.add(s));
   }),
 );

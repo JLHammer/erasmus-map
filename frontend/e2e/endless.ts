@@ -12,7 +12,14 @@ import {
   switchSlider,
   viewToggle,
   waitForSwitch,
-} from "./common.mjs";
+} from "./common.ts";
+
+declare global {
+  interface Window {
+    /** The drag being measured by dragEast: degrees gone east, and each frame's time in ms. */
+    __trip: { degrees: number; frames: number[]; lng: number; on: boolean };
+  }
+}
 
 const OUT = outDir("endless");
 // The real GPU, for the frame times.
@@ -22,7 +29,7 @@ const errors = collectErrors(page);
 await openMap(page, 5000);
 await page.evaluate(() => window.__store.getState().setNewsOpen(false));
 
-const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png` });
+const shot = (name: string) => page.screenshot({ path: `${OUT}/${name}.png` });
 const state = () =>
   page.evaluate(() => {
     const { center, altitude, centralMeridian, view } = window.__store.getState();
@@ -40,12 +47,17 @@ async function openAdvanced() {
 }
 
 /** Drags the map to the left `times` times, and returns how many degrees east it went, and the frame times. */
-async function dragEast(times) {
+async function dragEast(times: number) {
   await page.evaluate(() => {
-    const trip = { degrees: 0, frames: [], lng: window.__store.getState().center.lng, on: true };
+    const trip: Window["__trip"] = {
+      degrees: 0,
+      frames: [],
+      lng: window.__store.getState().center.lng,
+      on: true,
+    };
     window.__trip = trip;
     let last = performance.now();
-    const step = (now) => {
+    const step = (now: number) => {
       if (!trip.on) return;
       const { lng } = window.__store.getState().center;
       trip.degrees += ((((lng - trip.lng + 180) % 360) + 360) % 360) - 180;
@@ -69,13 +81,13 @@ async function dragEast(times) {
     const { degrees, frames } = window.__trip;
     window.__trip.on = false;
     const sorted = frames.slice(2).sort((a, b) => a - b);
-    const at = (share) => Math.round(sorted[Math.floor(sorted.length * share)] * 10) / 10;
+    const at = (share: number) => Math.round(sorted[Math.floor(sorted.length * share)] * 10) / 10;
     return { degrees: Math.round(degrees), medianMs: at(0.5), p95Ms: at(0.95) };
   });
 }
 
 /** The share of the map's pixels (left of the panel) that differ between two screenshots. */
-async function difference(a, b) {
+async function difference(a: Buffer, b: Buffer) {
   return page.evaluate(
     async (images) => {
       const pixels = await Promise.all(
@@ -83,6 +95,7 @@ async function difference(a, b) {
           const blob = await (await fetch(`data:image/png;base64,${base64}`)).blob();
           const bitmap = await createImageBitmap(blob);
           const ctx = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d");
+          if (!ctx) throw new Error("No 2D canvas to compare the screenshots on");
           ctx.drawImage(bitmap, 0, 0);
           return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
         }),
@@ -136,7 +149,8 @@ await shot("4-europe-at-the-edge");
 const id = await page.evaluate(() => {
   window.__store.setState((s) => ({ center: { lat: 30, lng: 170 }, altitude: s.altitude / 3 }));
   const location = window.__locations.find((l) => l.position.lng > -30 && l.position.lng < 0);
-  window.__store.getState().expandLocation(location._id, {
+  if (!location) throw new Error("No location between 30° W and 0°");
+  window.__store.getState().expandLocation(location.id, {
     lat: location.position.lat,
     lng: location.position.lng,
   });
@@ -198,14 +212,7 @@ await panel
 log("off after the reset", (await endlessSwitch.getAttribute("aria-checked")) === "false");
 await endlessSwitch.click();
 await gear.click();
-await page.evaluate(async () => {
-  const url = performance
-    .getEntriesByType("resource")
-    .map((e) => e.name)
-    .find((name) => new URL(name).pathname === "/src/hooks/store/settingsStore.ts");
-  const { useSettingsStore } = await import(url);
-  useSettingsStore.getState().setSetting("reduceMotion", true);
-});
+await page.evaluate(() => window.__settings.getState().setSetting("reduceMotion", true));
 await page.evaluate(() => window.__store.getState().setNewsOpen(false));
 await switchSlider(viewToggle(page));
 await waitForSwitch(page);

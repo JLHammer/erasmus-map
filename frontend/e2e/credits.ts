@@ -1,8 +1,8 @@
 // The credits panel (ui/CreditsPanel.tsx): closed at start, opened from the © in
-// the bottom-left corner (which closes the news panel), in English, the news button
-// taking the side back, and the idle reset closing it. Also checks the info panel
+// the bottom-left corner beside the open news drawer, in English, the news button
+// shutting the drawer and leaving the credits open, and the idle reset closing it. Also checks the info panel
 // no longer holds the developer credit. Saves a screenshot of each.
-import { collectErrors, launch, log, openMap, outDir } from "./common.mjs";
+import { collectErrors, forgetSaved, launch, log, openMap, outDir } from "./common.ts";
 
 const OUT = outDir("credits");
 const browser = await launch();
@@ -12,10 +12,10 @@ const page = await (
 const errors = collectErrors(page);
 await openMap(page, 4000);
 // Starts in Danish, whatever an earlier run saved.
-await page.evaluate(() => localStorage.removeItem("erasmus-map-language"));
+await forgetSaved(page, ["language"]);
 await openMap(page, 4000);
 
-async function shot(name, settleMs = 800) {
+async function shot(name: string, settleMs = 800) {
   await page.waitForTimeout(settleMs);
   await page.screenshot({ path: `${OUT}/${name}.png` });
   log(name, "saved");
@@ -29,7 +29,7 @@ const button = page.getByRole("button", { name: /^(kreditering|credits)$/i });
 log("closed at start", !(await panel.isVisible()));
 await button.click();
 log("open", await panel.isVisible());
-log("news panel closed", !(await newsPanel.isVisible()));
+log("news drawer left open", await newsPanel.isVisible());
 log("items", await panel.locator("dt").count());
 await shot("1-danish");
 
@@ -38,9 +38,10 @@ log("heading in English", await panel.getByRole("heading", { level: 2 }).textCon
 await shot("2-english");
 
 await page.getByRole("button", { name: /^(nyheder|news)$/i }).click();
-log("news takes the side back", !(await panel.isVisible()) && (await newsPanel.isVisible()));
+await page.waitForTimeout(800);
+log("news shut, credits still open", !(await newsPanel.isVisible()) && (await panel.isVisible()));
+await shot("3-news-shut");
 
-await button.click();
 await panel.getByRole("button", { name: /^(luk|close)$/i }).click();
 log("closed by its close button", !(await panel.isVisible()));
 

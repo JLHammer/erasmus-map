@@ -418,17 +418,18 @@ describe("credits panel", () => {
     expect(useMapStore.getState().creditsOpen).toBe(false);
   });
 
-  it("takes turns with the news panel, as they share the left-hand side", () => {
+  it("opens beside the news drawer, leaving it as it is", () => {
     const s = useMapStore.getState();
     s.openNewsItem("news-1");
     s.setCreditsOpen(true);
     expect(useMapStore.getState()).toMatchObject({
       creditsOpen: true,
-      newsOpen: false,
-      newsItemId: null,
+      newsOpen: true,
+      newsItemId: "news-1",
     });
+    s.setNewsOpen(false);
     s.setNewsOpen(true);
-    expect(useMapStore.getState()).toMatchObject({ creditsOpen: false, newsOpen: true });
+    expect(useMapStore.getState()).toMatchObject({ creditsOpen: true, newsOpen: true });
   });
 
   it("stays open beside the information and settings panels", () => {
@@ -460,11 +461,11 @@ describe("news panel", () => {
     expect(useMapStore.getState().newsItemId).toBeNull();
   });
 
-  it("toggles closed and open again at the list", () => {
+  it("toggles closed, keeping the item while it slides shut, and open again at the list", () => {
     const s = useMapStore.getState();
     s.openNewsItem("news-1");
     s.toggleNews();
-    expect(useMapStore.getState()).toMatchObject({ newsOpen: false, newsItemId: null });
+    expect(useMapStore.getState()).toMatchObject({ newsOpen: false, newsItemId: "news-1" });
     s.toggleNews();
     expect(useMapStore.getState()).toMatchObject({ newsOpen: true, newsItemId: null });
   });

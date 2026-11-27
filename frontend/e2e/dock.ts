@@ -14,7 +14,21 @@
 // taps on the docks' other switches and their icons. Last, a dock staying open while a
 // finger is held on it or a mouse rests on it, and closing on its own when left alone.
 // Saves a screenshot of each.
-import { collectErrors, launch, log, openMap, outDir, waitForSwitch } from "./common.mjs";
+import type { Locator } from "playwright-core";
+
+import type { DockSide } from "../src/lib/settings.ts";
+import {
+  boxOf,
+  collectErrors,
+  forgetSaved,
+  launch,
+  locationWith,
+  log,
+  openMap,
+  outDir,
+  waitForSwitch,
+  type TouchType,
+} from "./common.ts";
 
 const OUT = outDir("dock");
 // The real GPU: under software GL the map draws about one frame a second, and the
@@ -26,15 +40,13 @@ const page = await (
 const errors = collectErrors(page);
 await openMap(page, 4000, { spin: true });
 // Starts from the defaults in Danish, whatever an earlier run saved.
-await page.evaluate(() => {
-  localStorage.removeItem("erasmus-map-settings");
-  localStorage.removeItem("erasmus-map-language");
-});
+await forgetSaved(page, ["settings", "language"]);
 await openMap(page, 4000, { spin: true });
-// The news panel opens by default and covers the left dock.
+// The news drawer opens by default and pushes the left dock out; shut it to start from the corner.
 await page.evaluate(() => window.__store.getState().setNewsOpen(false));
+await page.waitForTimeout(700);
 
-async function shot(name, settleMs = 800) {
+async function shot(name: string, settleMs = 800) {
   await page.waitForTimeout(settleMs);
   await page.screenshot({ path: `${OUT}/${name}.png` });
   log(name, "saved");
@@ -45,14 +57,14 @@ const left = page.locator("#dock-left");
 const layersButton = page.getByRole("button", { name: /^(kortets visning|map display)$/i });
 const moveButton = page.getByRole("button", { name: /^(kortets bevægelse|map movement)$/i });
 const docksOpen = () => page.evaluate(() => window.__store.getState().docksOpen);
-const isOpen = async (side) => (await docksOpen())[side];
+const isOpen = async (side: DockSide) => (await docksOpen())[side];
 // Closes them without a touch, which would count as using the screen.
 const closeQuietly = async () => {
   await page.evaluate(() => window.__store.getState().closeDocks());
   await layersButton.waitFor();
   await page.waitForTimeout(300);
 };
-const openDock = async (side) => {
+const openDock = async (side: DockSide) => {
   // The store, not the dock: a dock that was just closed is still folding away.
   if (await isOpen(side)) return;
   await (side === "right" ? layersButton : moveButton).tap();
@@ -60,7 +72,7 @@ const openDock = async (side) => {
   await page.waitForTimeout(300);
 };
 const switches = right.getByRole("switch");
-const sw = (name) => page.getByRole("switch", { name });
+const sw = (name: RegExp) => page.getByRole("switch", { name });
 const spin = sw(/^drej langsomt/i);
 const lines = sw(/^vis længde- og breddegrader$/i);
 const pins = sw(/^vis aktivitetsnåle$/i);
@@ -78,12 +90,12 @@ const checked = async () =>
     ),
   );
 const sizes = async () =>
-  Promise.all((await switches.all()).map(async (s) => Math.round((await s.boundingBox()).width)));
+  Promise.all((await switches.all()).map(async (s) => Math.round((await boxOf(s)).width)));
 // How far each right-dock tile's right edge is from the screen's: the same for all while magnified.
 const rightGaps = async () =>
   Promise.all(
     (await switches.all()).map(async (s) => {
-      const box = await s.boundingBox();
+      const box = await boxOf(s);
       return Math.round(1920 - box.x - box.width);
     }),
   );
@@ -96,11 +108,11 @@ const colours = () =>
       })
       .join("|"),
   );
-const centreOf = async (locator) => {
-  const box = await locator.boundingBox();
+const centreOf = async (locator: Locator) => {
+  const box = await boxOf(locator);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
-const rounded = (box) =>
+const rounded = (box: Record<string, number>) =>
   Object.fromEntries(Object.entries(box).map(([k, v]) => [k, Math.round(v)]));
 // The action names beside the icons that are showing, and where.
 const shownName = () =>
@@ -113,15 +125,15 @@ const shownName = () =>
     );
 
 log("closed at start", await docksOpen());
-log("layers icon, centred on the right edge", rounded(await layersButton.boundingBox()));
-log("move icon, centred on the left edge", rounded(await moveButton.boundingBox()));
+log("layers icon, centred on the right edge", rounded(await boxOf(layersButton)));
+log("move icon, centred on the left edge", rounded(await boxOf(moveButton)));
 await shot("0-closed");
 await layersButton.tap();
 await right.waitFor();
 await page.waitForTimeout(300);
 log("opened by its icon", await docksOpen());
 log("the icon gives way to the dock", !(await layersButton.count()));
-log("right dock, centred on the right edge", rounded(await right.boundingBox()));
+log("right dock, centred on the right edge", rounded(await boxOf(right)));
 
 log("right switches", await switches.count());
 log("defaults", await checked());
@@ -135,7 +147,7 @@ await moveButton.tap();
 await left.waitFor();
 await page.waitForTimeout(300);
 log("both open", await docksOpen());
-log("left dock, centred on the left edge", rounded(await left.boundingBox()));
+log("left dock, centred on the left edge", rounded(await boxOf(left)));
 log("left switches", await left.getByRole("switch").count());
 await spin.tap();
 await lines.tap();
@@ -164,16 +176,17 @@ await page.evaluate(() => {
   window.__store.getState().setNewsOpen(true);
 });
 log("news panel closes the left dock only", await docksOpen());
-await page.waitForTimeout(400);
+await page.waitForTimeout(700);
 const leftIconAt = await centreOf(moveButton);
+log("the left icon moves out beside the news drawer", leftIconAt.x > 400);
 log(
-  "the news panel covers the left icon",
+  "and stays in reach",
   await page.evaluate(
-    ({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-dock]") === null,
+    ({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-dock]") !== null,
     leftIconAt,
   ),
 );
-await shot("1c-news-over-left-icon", 600);
+await shot("1c-left-icon-beside-news", 0);
 await page.evaluate(() => window.__store.getState().setNewsOpen(false));
 await closeQuietly();
 await openDock("right");
@@ -188,6 +201,7 @@ log("gaps to the edge, magnified", await rightGaps());
 log("magnifying keeps the colours", (await colours()) === coloursAtRest);
 log("name shown", await shownName());
 const pinsName = await pins.evaluate((b) => {
+  if (!b.previousElementSibling) throw new Error("No name beside the pins switch");
   const name = b.previousElementSibling.getBoundingClientRect();
   return {
     nameRight: Math.round(name.right),
@@ -202,7 +216,7 @@ log("sizes after the mouse leaves", await sizes());
 
 // Touch: press on the lines icon, slide down to the names, lift. Only the names switch.
 const cdp = await page.context().newCDPSession(page);
-const touch = (type, points) =>
+const touch = (type: TouchType, points: { x: number; y: number }[]) =>
   cdp.send("Input.dispatchTouchEvent", {
     type,
     touchPoints: points.map(({ x, y }) => ({ x, y })),
@@ -250,7 +264,9 @@ await labels.tap();
 await stars.tap();
 
 // An activity's info box opens in the right column, over the dock.
-const id = await page.evaluate(() => window.__locations[0]._id);
+// Only a place with one activity opens its info box by itself. A tap on its pin
+// would also close the right dock; leaving that out keeps the dock there to be covered.
+const { id } = await locationWith(page, 1);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), id);
 await page.waitForTimeout(800);
 const rightAt = await centreOf(right);
@@ -264,7 +280,7 @@ log(
 await shot("5b-info-box-over-dock", 0);
 // Several locations at once (a cluster that can't be split) show chips, not an info box.
 await page.evaluate(() =>
-  window.__store.getState().expandLocations(window.__locations.slice(0, 4).map((l) => l._id)),
+  window.__store.getState().expandLocations(window.__locations.slice(0, 4).map((l) => l.id)),
 );
 await page.waitForTimeout(400);
 await pins.tap();
@@ -422,7 +438,7 @@ const pretendQuiet = () =>
     window.__store.setState({ lastTouchAt: performance.now() - 40_000 });
   });
 await openDock("right");
-const barBox = await right.boundingBox();
+const barBox = await boxOf(right);
 const padding = { x: barBox.x + barBox.width - 3, y: barBox.y + barBox.height / 2 };
 await touch("touchStart", [padding]);
 await pretendQuiet();
@@ -431,7 +447,7 @@ log("held finger keeps it open past 30 s", await isOpen("right"));
 await touch("touchEnd", []);
 // By key: the page is in English by now.
 await openDock("left");
-const spinBox = await left.locator('[data-dock-key="idleSpin"]').boundingBox();
+const spinBox = await boxOf(left.locator('[data-dock-key="idleSpin"]'));
 await page.mouse.move(spinBox.x + spinBox.width / 2, spinBox.y + spinBox.height / 2);
 await pretendQuiet();
 await page.waitForTimeout(32_000);

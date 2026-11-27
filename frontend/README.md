@@ -23,7 +23,7 @@ To measure the TV, run `npm run build:profile` and `npm run preview:profile`, th
 
 ## Performance check
 
-`npm run perf` ([`e2e/perf.mjs`](e2e/perf.mjs)) is a development tool and never part of the app. It builds the app as it is deployed, opens it in its own headless Chrome on the real graphics card, and measures fixed scenes at 1080p and 4K, then 1080p again with each layer off in turn. The result is compared with the last run saved on the same device. Each device has its own folder in `e2e/benchmarks/`, with one file per saved run, and the check says so if the graphics driver, Chrome, the system or the hardware has changed since.
+`npm run perf` ([`e2e/perf.ts`](e2e/perf.ts)) is a development tool and never part of the app. It builds the app as it is deployed, opens it in its own headless Chrome on the real graphics card, and measures fixed scenes at 1080p and 4K, then 1080p again with each layer off in turn. The result is compared with the last run saved on the same device. Each device has its own folder in `e2e/benchmarks/`, with one file per saved run, and the check says so if the graphics driver, Chrome, the system or the hardware has changed since.
 
 Close the map's browser tabs and stop other scripts first: the check refuses to start while other programs use the graphics card or the processor (Windows only). A full run takes about 10 minutes.
 

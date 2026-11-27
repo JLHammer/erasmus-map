@@ -56,9 +56,10 @@ export interface MapState extends CameraState {
    */
   infoOpen: boolean;
   /**
-   * The news panel is open. It opens by default, so passers-by see the news without
-   * touching anything, and comes back with the idle reset. Expanding a location closes
-   * it, as the location's chips open on the left, where it sits.
+   * The news panel (the drawer down the left-hand side, see lib/newsDrawer.ts) is open.
+   * It opens by default, so passers-by see the news without touching anything, and
+   * comes back with the idle reset. Expanding a location closes it, as the location's
+   * chips open on the left, where it sits.
    */
   newsOpen: boolean;
   /** The news item open in the news panel, or null for the list. */
@@ -79,8 +80,8 @@ export interface MapState extends CameraState {
   /**
    * The credits panel (who made the site, and the sources of the textures and map
    * data) is open. Like the information panel, opening it collapses the map and
-   * expanding a location closes it. It and the news panel share the left-hand side,
-   * so opening one closes the other, and the idle reset closes it.
+   * expanding a location closes it, and the idle reset closes it. It opens beside the
+   * news drawer, above the ©, so the two can be open at once.
    */
   creditsOpen: boolean;
   /**
@@ -134,7 +135,10 @@ export interface MapState extends CameraState {
   /** Opens or closes the information panel. Opening it collapses the expanded location and closes the settings and accessibility panels. */
   setInfoOpen: (open: boolean) => void;
   toggleInfo: () => void;
-  /** Opens or closes the news panel, at the list. Opening it collapses the expanded location and closes the credits panel. */
+  /**
+   * Opens or closes the news panel. Opening it starts at the list and collapses the
+   * expanded location. Closing it leaves the item it showed, so that stays while it slides shut.
+   */
   setNewsOpen: (open: boolean) => void;
   toggleNews: () => void;
   /** Opens a news item in the news panel. null goes back to the list. */
@@ -145,7 +149,7 @@ export interface MapState extends CameraState {
   /** Opens or closes the accessibility panel. Opening it closes the others on the right, as with the settings panel. */
   setAccessibilityOpen: (open: boolean) => void;
   toggleAccessibility: () => void;
-  /** Opens or closes the credits panel. Opening it collapses the expanded location and closes the news panel. */
+  /** Opens or closes the credits panel. Opening it collapses the expanded location. */
   setCreditsOpen: (open: boolean) => void;
   toggleCredits: () => void;
   setDockOpen: (side: DockSide, open: boolean) => void;
@@ -175,7 +179,7 @@ export interface MapState extends CameraState {
   /**
    * Idle reset: closes the info box, the information, settings, accessibility and credits panels and the docks, collapses the location, opens
    * the news list and flies back to the default globe view, unfolding from the flat map first
-   * if needed.
+   * if needed. hooks/useIdleReset.ts calls it a minute after the last touch.
    */
   resetView: () => void;
 }
@@ -206,6 +210,7 @@ const initialCamera = (): CameraState => ({
   lastSwitchPath: null,
   flickVelocity: STILL,
   returnTo: null,
+  viewShiftPx: 0,
 });
 
 export const useMapStore = create<MapState>()((set, get) => ({
@@ -302,11 +307,10 @@ export const useMapStore = create<MapState>()((set, get) => ({
             newsOpen,
             ...closeDock(s, "left"),
             newsItemId: null,
-            creditsOpen: false,
             expandedLocationIds: NONE,
             selectedActivityId: null,
           }
-        : { newsOpen, newsItemId: null },
+        : { newsOpen },
     ),
   toggleNews: () => get().setNewsOpen(!get().newsOpen),
   openNewsItem: (newsItemId) => set({ newsItemId }),
@@ -344,8 +348,6 @@ export const useMapStore = create<MapState>()((set, get) => ({
         ? {
             creditsOpen,
             ...closeDock(s, "left"),
-            newsOpen: false,
-            newsItemId: null,
             expandedLocationIds: NONE,
             selectedActivityId: null,
           }

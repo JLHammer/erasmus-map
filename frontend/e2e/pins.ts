@@ -1,7 +1,11 @@
 // Pin taps on the globe and the flat map: tap a pin, tap empty space, a drag that
 // ends on a pin, a pin on the back of the globe, and pin size zoomed out on the flat map.
 // Prints the store's state after each step and saves screenshots.
-import { collectErrors, launch, log, openMap, outDir, waitForSwitch } from "./common.mjs";
+import type { MapState } from "../src/hooks/store/mapStore.ts";
+import { collectErrors, launch, log, openMap, outDir, waitForSwitch } from "./common.ts";
+
+/** An RGB colour, 0 to 255 each. */
+type Rgb = readonly [number, number, number];
 
 const OUT = outDir("pins");
 const browser = await launch();
@@ -21,7 +25,7 @@ const state = () =>
     };
   });
 /** Moves the camera straight to a spot, stopping any flick or flight. */
-const moveCamera = (camera) =>
+const moveCamera = (camera: Partial<Pick<MapState, "center" | "altitude">>) =>
   page.evaluate(
     (camera) =>
       window.__store.setState({ ...camera, flickVelocity: { x: 0, y: 0 }, returnTo: null }),
@@ -29,7 +33,7 @@ const moveCamera = (camera) =>
   );
 
 // Finds pin dots by colour in a screenshot. Returns cluster centres.
-async function findPins(color) {
+async function findPins(color: Rgb) {
   const png = (await page.screenshot()).toString("base64");
   return page.evaluate(
     async ({ png, color }) => {
@@ -40,9 +44,10 @@ async function findPins(color) {
       c.width = img.width;
       c.height = img.height;
       const ctx = c.getContext("2d");
+      if (!ctx) throw new Error("No 2D canvas to read the screenshot on");
       ctx.drawImage(img, 0, 0);
       const d = ctx.getImageData(0, 0, c.width, c.height).data;
-      const clusters = [];
+      const clusters: { x: number; y: number; n: number }[] = [];
       for (let y = 0; y < c.height; y += 2)
         for (let x = 0; x < c.width; x += 2) {
           const i = (y * c.width + x) * 4;
@@ -67,8 +72,8 @@ async function findPins(color) {
   );
 }
 // theme.colors.pin and theme.colors.pinExpanded in src/styles/theme.ts.
-const PIN = [0xf2, 0xa5, 0x41];
-const EXPANDED = [0xe4, 0x57, 0x2e];
+const PIN: Rgb = [0xf2, 0xa5, 0x41];
+const EXPANDED: Rgb = [0xe4, 0x57, 0x2e];
 
 await page.screenshot({ path: `${OUT}/1-globe.png` });
 const globePins = await findPins(PIN);
@@ -99,7 +104,7 @@ log("drag ending on pin ->", (await state()).expanded);
 // sits right behind the globe there, expand another location, and tap the centre.
 // The back-side pin must not be hit.
 const [behind, other] = await page.evaluate(() => window.__locations);
-await page.evaluate((id) => window.__store.getState().expandLocation(id), other._id);
+await page.evaluate((id) => window.__store.getState().expandLocation(id), other.id);
 await moveCamera({
   center: {
     lat: -behind.position.lat,
@@ -109,7 +114,7 @@ await moveCamera({
 await page.waitForTimeout(300);
 await page.mouse.click(640, 400);
 await page.waitForTimeout(200);
-log(`tap over back-side ${behind._id} ->`, (await state()).expanded);
+log(`tap over back-side ${behind.id} ->`, (await state()).expanded);
 await page.screenshot({ path: `${OUT}/3-back-side.png` });
 
 // Switch to the flat map.

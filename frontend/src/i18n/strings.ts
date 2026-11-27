@@ -19,6 +19,10 @@ export interface Strings {
   /** The 2D/3D slider's label (for screen readers), which names the view it switches to. */
   switchToFlat: string;
   switchToGlobe: string;
+  /** The zoom buttons (ui/ZoomButtons.tsx): the pair's label and each button's. */
+  zoom: string;
+  zoomIn: string;
+  zoomOut: string;
   /**
    * The language button, which names the language it switches to, in that language
    * (so a visitor who doesn't read the current one still finds it).
@@ -124,6 +128,9 @@ const da: Strings = {
   pageTitle: "Kort over Erasmus+-aktiviteter",
   switchToFlat: "Skift til 2D-visning",
   switchToGlobe: "Skift til 3D-visning",
+  zoom: "Zoom",
+  zoomIn: "Zoom ind",
+  zoomOut: "Zoom ud",
   otherLanguage: { language: "en", short: "EN", label: "Switch to English" },
   info: "Information",
   infoTitle: "Globaliseringskontoret og Erasmus+",
@@ -235,6 +242,9 @@ const en: Strings = {
   pageTitle: "Map of Erasmus+ activities",
   switchToFlat: "Switch to 2D view",
   switchToGlobe: "Switch to 3D view",
+  zoom: "Zoom",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
   otherLanguage: { language: "da", short: "DA", label: "Skift til dansk" },
   info: "Information",
   infoTitle: "The Globalisation Office and Erasmus+",

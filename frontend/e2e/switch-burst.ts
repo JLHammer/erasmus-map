@@ -1,6 +1,15 @@
 // Burst screenshots of the 2D/3D switch, on the real GPU: from Aalborg, the north
 // limit, the equator, a panned flat map, and with the "Reduce motion" setting (a cut).
-import { collectErrors, launch, openMap, outDir, switchSlider, viewToggle } from "./common.mjs";
+import type { Settings } from "../src/lib/settings.ts";
+import {
+  collectErrors,
+  launch,
+  openMap,
+  outDir,
+  SAVED,
+  switchSlider,
+  viewToggle,
+} from "./common.ts";
 
 const OUT = outDir("switch-burst");
 const browser = await launch({ gpu: true });
@@ -12,14 +21,14 @@ console.log(
   await page.evaluate(() => {
     const gl = document.createElement("canvas").getContext("webgl2");
     const ext = gl?.getExtension("WEBGL_debug_renderer_info");
-    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "no debug info";
+    return gl && ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "no debug info";
   }),
 );
 
-const shot = (name) => page.screenshot({ path: `${OUT}/${name}.png` });
+const shot = (name: string) => page.screenshot({ path: `${OUT}/${name}.png` });
 
 /** A slow drag with a pause before release, so it doesn't flick. */
-async function drag(dx, dy) {
+async function drag(dx: number, dy: number) {
   const x = 800,
     y = 450;
   await page.mouse.move(x, y);
@@ -33,7 +42,7 @@ async function drag(dx, dy) {
 }
 
 /** Presses the toggle and screenshots as fast as possible until the switch is over. */
-async function burst(name, seconds = 3.2) {
+async function burst(name: string, seconds = 3.2) {
   const t0 = Date.now();
   await switchSlider(viewToggle(page));
   let i = 0;
@@ -64,12 +73,19 @@ await shot("i-flat-panned-rest");
 await burst("j-flat-panned-to3d");
 
 // Reduced motion: a fresh page with the setting saved on.
-await page.evaluate(() => {
-  const key = "erasmus-map-settings";
-  const saved = JSON.parse(localStorage.getItem(key));
-  saved.state.reduceMotion = true;
+await page.evaluate((key) => {
+  const json = localStorage.getItem(key);
+  if (!json) throw new Error("The settings weren't saved");
+  const saved: unknown = JSON.parse(json);
+  if (typeof saved !== "object" || saved === null || !("state" in saved)) {
+    throw new Error(`The saved settings aren't { state, version }: ${json}`);
+  }
+  if (typeof saved.state !== "object" || saved.state === null) {
+    throw new Error(`The saved settings' state isn't an object: ${json}`);
+  }
+  Object.assign(saved.state, { reduceMotion: true } satisfies Partial<Settings>);
   localStorage.setItem(key, JSON.stringify(saved));
-});
+}, SAVED.settings);
 await openMap(page, 5000);
 await shot("k-reduced-rest");
 await burst("l-reduced-to2d", 1.2);

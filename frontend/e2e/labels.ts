@@ -2,6 +2,7 @@
 // side, the flat map and English, and the default globe on the two screen sizes we
 // expect, where the captions under the markers depend on how the pins cluster. Saves
 // a screenshot of each to compare by eye.
+import type { MapState } from "../src/hooks/store/mapStore.ts";
 import {
   collectErrors,
   launch,
@@ -10,7 +11,7 @@ import {
   outDir,
   switchSlider,
   waitForSwitch,
-} from "./common.mjs";
+} from "./common.ts";
 
 const OUT = outDir("labels");
 // The real GPU: under software GL the switch to the flat map takes over 30 s.
@@ -19,15 +20,18 @@ const page = await (await browser.newContext({ viewport: { width: 1280, height: 
 const errors = collectErrors(page);
 await openMap(page, 4000);
 
+/** Where the camera is: what each shot moves it to. */
+type Camera = Pick<MapState, "center" | "altitude">;
+
 /** Moves the camera straight to a spot, stopping any flick or flight. */
-const moveCamera = (camera) =>
+const moveCamera = (camera: Camera) =>
   page.evaluate(
     (camera) =>
       window.__store.setState({ ...camera, flickVelocity: { x: 0, y: 0 }, returnTo: null }),
     camera,
   );
 
-async function shot(name, camera, settleMs = 1500) {
+async function shot(name: string, camera?: Camera | null, settleMs = 1500) {
   if (camera) await moveCamera(camera);
   await page.waitForTimeout(settleMs);
   await page.screenshot({ path: `${OUT}/${name}.png` });
@@ -53,7 +57,11 @@ await shot("flat-europe-en", null, 2500);
 // Back to the globe, still in English, then in Danish.
 await page.evaluate(() => window.__store.getState().toggleView());
 await waitForSwitch(page).catch(() => log("switch", "timed out"));
-const home = { center: { lat: 57.05, lng: 9.92 }, altitude: 2 };
+// Where the map starts, and how far out it zooms, as the app has them.
+const { home, farthest } = await page.evaluate(() => ({
+  home: { center: { ...window.__app.HOME }, altitude: window.__app.GLOBE_ALTITUDE.default },
+  farthest: window.__app.GLOBE_ALTITUDE.max,
+}));
 for (const language of ["en", "da"]) {
   if (language === "da") {
     const button = page.getByRole("button", { name: /dansk/i });
@@ -68,7 +76,7 @@ for (const language of ["en", "da"]) {
   }
 }
 await page.setViewportSize({ width: 1280, height: 720 });
-await shot("globe-720-zoomed-out", { ...home, altitude: 4 });
+await shot("globe-720-zoomed-out", { ...home, altitude: farthest });
 
 log("console errors", errors);
 console.log(`Screenshots in ${OUT}`);
