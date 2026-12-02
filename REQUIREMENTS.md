@@ -32,7 +32,7 @@ What the assignment itself asks for. The project doesn't meet the brief unless a
 - More than one user can be given admin access to the CMS
 - The Globalisation Office can create, read, update and delete (CRUD) news in the CMS
 - The Globalisation Office can create, read, update and delete (CRUD) activities in the CMS
-- The Globalisation Office can create, read, update and delete (CRUD) Erasmus+ office information in the CMS
+- The Globalisation Office can manage (edit, and show or hide) the Erasmus+ office information in the CMS. The brief says "administrere", and there is one office text, so it's a singleton that can't be created twice or deleted (see [`studio/README.md`](studio/README.md))
 
 ### To solve
 
