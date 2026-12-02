@@ -33,7 +33,8 @@
     "e2e:reduce-motion": "node e2e/reduce-motion.ts",
     "e2e:idle-reset": "node e2e/idle-reset.ts",
     "e2e:recovery": "node e2e/recovery.ts",
-    "e2e:zoom-buttons": "node e2e/zoom-buttons.ts"
+    "e2e:zoom-buttons": "node e2e/zoom-buttons.ts",
+    "e2e:content-status": "node e2e/content-status.ts"
   },
   "dependencies": {
     "@portabletext/react": "^8.0.1",

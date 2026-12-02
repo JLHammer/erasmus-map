@@ -11,6 +11,7 @@
 
 import type { DockKey, MotionOnlyKey, SettingKey } from "../lib/settings";
 import { LOCALES, type Language } from "../sanity/languages";
+import type { ContentStatus } from "../types/content";
 import type { DebugTool, NameBox, SeamLine } from "../types/debug";
 import type { DockSide, SettingGroup } from "../types/settings";
 
@@ -43,6 +44,11 @@ export interface Strings {
   weeks: (count: number) => string;
   activities: (count: number) => string;
   places: (count: number) => string;
+  /**
+   * What the map says when it has no pins (ui/MapStatus.tsx): the activities couldn't
+   * be loaded, or there are none right now (lib/contentStatus.ts).
+   */
+  contentStatus: Record<ContentStatus, string>;
   /** The settings panel (ui/SettingsPanel.tsx): its heading, also the gear button's label. */
   settings: string;
   resetSettings: string;
@@ -153,6 +159,10 @@ const da: Strings = {
   weeks: counted("da", "uge", "uger"),
   activities: counted("da", "aktivitet", "aktiviteter"),
   places: counted("da", "sted", "steder"),
+  contentStatus: {
+    error: "Kunne ikke hente indholdet. Prøver igen…",
+    empty: "Ingen aktiviteter lige nu",
+  },
   settings: "Indstillinger",
   resetSettings: "Nulstil til standard",
   advancedSettings: "Avancerede indstillinger",
@@ -284,6 +294,10 @@ const en: Strings = {
   weeks: counted("en", "week", "weeks"),
   activities: counted("en", "activity", "activities"),
   places: counted("en", "place", "places"),
+  contentStatus: {
+    error: "Couldn't load the content. Trying again…",
+    empty: "No activities right now",
+  },
   settings: "Settings",
   resetSettings: "Reset to defaults",
   advancedSettings: "Advanced settings",

@@ -10,4 +10,7 @@ export const sanityClient = createClient({
   apiVersion: "2026-11-17",
   useCdn: true,
   perspective: "published",
+  // React Query does the retrying (queryClient.ts). The client's own retries (5 by
+  // default) came on top of each of its tries, so a failure took about 6 s to show.
+  maxRetries: 0,
 });

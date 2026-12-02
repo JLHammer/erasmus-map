@@ -16,6 +16,7 @@ import { DockButton } from "./ui/DockButton";
 import { InfoButton } from "./ui/InfoButton";
 import { InfoPanel } from "./ui/InfoPanel";
 import { LanguageToggle } from "./ui/LanguageToggle";
+import { MapStatus } from "./ui/MapStatus";
 import { NewsButton } from "./ui/NewsButton";
 import { NewsPanel } from "./ui/NewsPanel";
 import { SettingsButton } from "./ui/SettingsButton";
@@ -55,6 +56,7 @@ function App() {
       <NewsPanel />
       <ViewToggle />
       <ZoomButtons />
+      <MapStatus />
       <AccessibilityButton />
       <AccessibilityPanel />
       <SettingsButton />
