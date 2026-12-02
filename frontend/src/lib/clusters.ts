@@ -12,15 +12,27 @@
 
 import Supercluster from "supercluster";
 
-import type {
-  ClusterFrame,
-  ClusterIndex,
-  ClusterInput,
-  ClusterPointProps,
-  MapMarkerItem,
-} from "../types/clusters";
+import type { ClusterFrame, MapMarkerItem } from "../types/clusters";
+import type { LatLng, LngLat } from "../types/geo";
 import { fromClusterSpace, toClusterSpace } from "./clusterProjection";
 import { TILE_SIZE } from "./zoom";
+
+/** A place to cluster. */
+export interface ClusterInput {
+  locationId: string;
+  position: LatLng;
+}
+
+export interface ClusterPointProps {
+  locationId: string;
+}
+
+/** A built index, with what's needed to turn its results back into places. */
+export interface ClusterIndex {
+  index: Supercluster<ClusterPointProps>;
+  frame: ClusterFrame;
+  positions: ReadonlyMap<string, LatLng>;
+}
 
 /** Pins closer than this on screen are grouped. About two pin heads side by side. */
 export const CLUSTER_RADIUS_PX = 40;
@@ -85,7 +97,8 @@ export function markersAt(
     return {
       kind: "cluster",
       key: `cluster:${locationIds.join(",")}`,
-      position: fromClusterSpace(feature.geometry.coordinates, frame),
+      // A GeoJSON position, so it has at least two numbers (see LngLat).
+      position: fromClusterSpace(feature.geometry.coordinates as LngLat, frame),
       locationIds,
       expansionZoom: index.getClusterExpansionZoom(clusterId),
     };

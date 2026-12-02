@@ -29,83 +29,14 @@ import { HOME } from "../../lib/geo";
 import { isMorphing } from "../../lib/morph";
 import { GLOBE_ALTITUDE } from "../../lib/zoom";
 import type { LatLng } from "../../types/geo";
-import type { CameraSpot, CameraState, MapView } from "../../types/map";
+import type { CameraSpot, CameraState, MapUiState, MapView } from "../../types/map";
 import type { DockSide } from "../../types/settings";
 
-export interface MapState extends CameraState {
-  view: MapView;
-  /**
-   * The expanded locations: their activities show as chips. Usually one (one pin is
-   * one location, which can hold several activities), several for a cluster that
-   * can't be split. Empty when nothing is expanded. Expanded locations are left out
-   * of clustering, so their pins stay visible.
-   */
-  expandedLocationIds: readonly string[];
-  /**
-   * What was last expanded holds only one activity, so its activity panel opens by itself
-   * (see ui/ActivityPanel.tsx), on the right. Expanding it closes the panels there, and
-   * opening one of them collapses it, as it has no chips to leave open.
-   */
-  expandedHasOneActivity: boolean;
-  /** The activity open in the activity panel, which always shows exactly one activity. */
-  selectedActivityId: string | null;
-  /**
-   * The information panel (Globalisation Office / Erasmus+) is open.
-   * Only one panel shows at a time: opening it collapses the map, and expanding a
-   * location closes it.
-   */
-  infoOpen: boolean;
-  /**
-   * The news panel (the drawer down the left-hand side, see lib/newsDrawer.ts) is open.
-   * It opens by default, so passers-by see the news without touching anything, and
-   * comes back with the idle reset. Expanding a location closes it, as the location's
-   * chips open on the left, where it sits.
-   */
-  newsOpen: boolean;
-  /** The news item open in the news panel, or null for the list. */
-  newsItemId: string | null;
-  /**
-   * The settings panel is open. It leaves the map as it is, so the effect of a
-   * setting can be watched, and the idle reset closes it. It shares the right-hand
-   * side with the information panel and the activity panel, so opening one closes the
-   * others. An expanded location stays expanded, as its chips are on the left, unless
-   * it has only one activity (see expandedHasOneActivity).
-   */
-  settingsOpen: boolean;
-  /**
-   * The accessibility panel is open. Like the settings panel it leaves the map as it is,
-   * and it takes turns with the others on the right-hand side.
-   */
-  accessibilityOpen: boolean;
-  /**
-   * The credits panel (who made the site, and the sources of the textures and map
-   * data) is open. Like the information panel, opening it collapses the map and
-   * expanding a location closes it, and the idle reset closes it. It opens beside the
-   * news drawer, above the ©, so the two can be open at once.
-   */
-  creditsOpen: boolean;
-  /**
-   * Which docks (ui/Dock.tsx) are open in place of their icons, on the left and right
-   * edges. Both can be open at once. A touch outside both closes them (see Dock), as
-   * does the idle reset, and they close on their own when left alone. The panels on
-   * a dock's side cover it, so opening one closes that dock.
-   */
-  docksOpen: Readonly<Record<DockSide, boolean>>;
-  /** A finger (or mouse button) is down. Background refetches wait until it lifts. */
-  isTouching: boolean;
-  /**
-   * performance.now() of the last touch start or end on the screen (the map, a panel
-   * or a button, not the dock: see useTouchTracking), for the idle reset and the idle spin.
-   */
-  lastTouchAt: number;
-  /**
-   * The last touch to start closed the docks (a touch outside them while one was
-   * open). It still does whatever it touched, but doesn't count as using the screen,
-   * so a visitor folding a dock away doesn't stop the idle spin: the next touch does.
-   * Unless it turns into a drag or a pinch on the map (see claimTouch).
-   */
-  closingTouch: boolean;
-
+/**
+ * The whole store: the camera state, the UI state (both in types/map.ts) and the
+ * actions that change them.
+ */
+export interface MapState extends CameraState, MapUiState {
   /**
    * Switches view, remembering the current centre and zoom to fly back to after
    * the unfold. Switching again mid-way keeps the original spot, so it still ends

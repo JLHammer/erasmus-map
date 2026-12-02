@@ -14,7 +14,6 @@ import {
   FileLoader,
   Matrix3,
   type Points,
-  type ShaderMaterial,
 } from "three";
 
 import { useMapStore } from "../../hooks/store/mapStore";
@@ -22,13 +21,13 @@ import { useSkyFade } from "../../hooks/useSkyFade";
 import { noRaycast } from "../../lib/noRaycast";
 import { RENDER_ORDER } from "../../lib/renderOrder";
 import { buildStars, skyRotation } from "../../lib/stars";
+import type { ShaderMaterialWith } from "../../types/shaders";
 import { starsFragmentShader, starsVertexShader } from "../shaders/stars";
 
 const STARS_URL = "/sky/stars.json";
 
 export function Stars() {
   const pointsRef = useRef<Points>(null);
-  const materialRef = useRef<ShaderMaterial>(null);
 
   // FileLoader returns text unless it's given another responseType.
   const text = useLoader(FileLoader, STARS_URL) as string;
@@ -48,6 +47,7 @@ export function Stars() {
     () => ({ uSky: { value: new Matrix3() }, uFade: { value: 1 }, uPixelRatio: { value: 1 } }),
     [],
   );
+  const materialRef = useRef<ShaderMaterialWith<typeof uniforms>>(null);
 
   const skyFade = useSkyFade("stars");
 

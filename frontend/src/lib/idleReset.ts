@@ -22,9 +22,27 @@
  * hooks/useIdleReset.ts runs both.
  */
 
-import type { ResetState } from "../types/map";
+import type { CameraState, MapUiState } from "../types/map";
 import { isMorphing } from "./morph";
 import { GLOBE_ALTITUDE } from "./zoom";
+
+/** The parts of the map's state the idle reset looks at. */
+export interface ResetState
+  extends
+    Pick<CameraState, "altitude" | "morphProgress" | "returnTo" | "switchPath" | "flickVelocity">,
+    Pick<
+      MapUiState,
+      | "view"
+      | "expandedLocationIds"
+      | "selectedActivityId"
+      | "infoOpen"
+      | "newsOpen"
+      | "newsItemId"
+      | "settingsOpen"
+      | "accessibilityOpen"
+      | "creditsOpen"
+      | "docksOpen"
+    > {}
 
 /**
  * How long nobody may touch the screen before it resets. Long enough to read a long

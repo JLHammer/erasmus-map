@@ -42,3 +42,12 @@ export function danish(rows: TranslatedRow[] | undefined): string | undefined {
   const value = rows?.find((row) => row.language === DEFAULT_LANGUAGE)?.value;
   return typeof value === "string" ? value : undefined;
 }
+
+/**
+ * A document preview's title, in Danish. Left out when there's none, so the studio
+ * shows its own "Untitled" (a preview's title may be missing, not undefined).
+ */
+export function danishTitle(rows: TranslatedRow[] | undefined): { title?: string } {
+  const title = danish(rows);
+  return title === undefined ? {} : { title };
+}

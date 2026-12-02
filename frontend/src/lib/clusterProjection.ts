@@ -26,7 +26,7 @@
 import { MathUtils, Vector3 } from "three";
 
 import type { ClusterFrame } from "../types/clusters";
-import type { LatLng } from "../types/geo";
+import type { LatLng, LngLat } from "../types/geo";
 import { directionToLatLng, HOME, latLngToDirection, relativeLng, wrapLng } from "./geo";
 
 const { DEG2RAD, RAD2DEG, clamp } = MathUtils;
@@ -99,7 +99,7 @@ function fromPlane([x, y]: [number, number], frame: ClusterFrame): LatLng {
  * it at our plane position: x = lng / 360 + 0.5 is linear already, and for y,
  * Mercator's ln((1 + sin φ) / (1 − sin φ)) / 2 equals the plane's y when sin φ = tanh(y).
  */
-export function toClusterSpace(p: LatLng, frame: ClusterFrame): [number, number] {
+export function toClusterSpace(p: LatLng, frame: ClusterFrame): LngLat {
   const [x, y] = toPlane(p, frame);
   return [x * RAD2DEG, Math.asin(Math.tanh(y)) * RAD2DEG];
 }
@@ -108,6 +108,6 @@ export function toClusterSpace(p: LatLng, frame: ClusterFrame): [number, number]
  * Inverse of toClusterSpace: a position supercluster returns (e.g. a cluster's middle) as
  * a real lat/lng.
  */
-export function fromClusterSpace([lng, lat]: readonly number[], frame: ClusterFrame): LatLng {
+export function fromClusterSpace([lng, lat]: LngLat, frame: ClusterFrame): LatLng {
   return fromPlane([lng * DEG2RAD, Math.atanh(Math.sin(lat * DEG2RAD))], frame);
 }

@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { ContentQueryState } from "../types/content";
-import { contentStatus } from "./contentStatus";
+import { contentStatus, type ContentQueryState } from "./contentStatus";
 
 /** The first fetch, before anything has come back. */
 const loading: ContentQueryState = {

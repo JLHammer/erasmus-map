@@ -23,7 +23,7 @@ describe("parseCountryLabels", () => {
       ["DE", 50.96, 9.68, 1.7, 2],
     ]);
     expect(labels.map((l) => l.code)).toEqual(["DE", "DK", "MT"]);
-    expect(labels[1].position).toEqual({ lat: 55.97, lng: 9.02 });
+    expect(labels[1]!.position).toEqual({ lat: 55.97, lng: 9.02 });
   });
 
   it("shows a country earlier the lower its Natural Earth zoom", () => {
@@ -31,9 +31,9 @@ describe("parseCountryLabels", () => {
       ["DE", 50.96, 9.68, 1.7, 2],
       ["MT", 35.9, 14.4, 4, 2],
     ]);
-    expect(big.minZoom).toBeLessThan(small.minZoom);
+    expect(big!.minZoom).toBeLessThan(small!.minZoom);
     // Natural Earth's levels are for 256 px tiles: ours (512 px) are about one lower.
-    expect(small.minZoom).toBeLessThan(4);
+    expect(small!.minZoom).toBeLessThan(4);
   });
 
   it("skips broken rows instead of crashing", () => {

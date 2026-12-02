@@ -70,7 +70,7 @@ for (const language of ["en", "da"]) {
   for (const [width, height] of [
     [1280, 720],
     [1920, 1080],
-  ]) {
+  ] as const) {
     await page.setViewportSize({ width, height });
     await shot(`globe-${height}-${language}`, home, 2500);
   }

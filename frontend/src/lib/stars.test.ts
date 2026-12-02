@@ -37,7 +37,7 @@ describe("skyRotation", () => {
       [279.23, 38.78],
       [10, 80],
       [200, -60],
-    ]) {
+    ] as const) {
       const turned = latLngToDirection(dec, ra).applyMatrix3(rotation);
       expect(turned.distanceTo(skyDirectionInFrame(ra, dec, date, frame))).toBeCloseTo(0, 5);
     }
@@ -78,6 +78,6 @@ describe("buildStars", () => {
     const stars = buildStars([101.29, -16.72, -1.46, 0, 279.23, 38.78, 0.03, 0]);
     expect(stars.count).toBe(2);
     expect(stars.directions).toHaveLength(6);
-    expect(stars.sizes[0]).toBeGreaterThan(stars.sizes[1]);
+    expect(stars.sizes[0]).toBeGreaterThan(stars.sizes[1]!);
   });
 });

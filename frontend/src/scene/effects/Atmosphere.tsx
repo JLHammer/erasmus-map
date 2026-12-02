@@ -7,24 +7,25 @@
 
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, BackSide, Vector3, type Mesh, type ShaderMaterial } from "three";
+import { AdditiveBlending, BackSide, Vector3, type Mesh } from "three";
 
 import { useMapStore } from "../../hooks/store/mapStore";
 import { ATMOSPHERE_RADIUS, atmosphereFade } from "../../lib/atmosphere";
 import { easedMorph } from "../../lib/morph";
 import { noRaycast } from "../../lib/noRaycast";
 import { sunDirectionInFrame } from "../../lib/sun";
+import type { ShaderMaterialWith } from "../../types/shaders";
 import { haloFragmentShader, haloVertexShader } from "../shaders/atmosphere";
 
 export function Atmosphere() {
   const meshRef = useRef<Mesh>(null);
-  const materialRef = useRef<ShaderMaterial>(null);
 
   // Created once. R3F copies this object, so later updates go through materialRef.
   const uniforms = useMemo(
     () => ({ uSunDirection: { value: new Vector3() }, uFade: { value: 1 } }),
     [],
   );
+  const materialRef = useRef<ShaderMaterialWith<typeof uniforms>>(null);
 
   /*
    * Update the sun's direction and the fade on every frame.

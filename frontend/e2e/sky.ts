@@ -102,8 +102,9 @@ const changed = (a: string, b: string) =>
           return context.getImageData(0, 0, bitmap.width, bitmap.height).data;
         }),
       );
+      if (!p || !q) throw new Error("Two screenshots to compare");
       let count = 0;
-      for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - q[i]) > 12) count++;
+      for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i]! - q[i]!) > 12) count++; // same size
       return count;
     },
     [a, b],

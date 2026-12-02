@@ -6,12 +6,13 @@
 import { useMemo, useRef } from "react";
 import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { RepeatWrapping, SRGBColorSpace, Vector3, type ShaderMaterial, type Texture } from "three";
+import { RepeatWrapping, SRGBColorSpace, Vector3, type Texture } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { atmosphereFade } from "../lib/atmosphere";
 import { GLOBE_RADIUS } from "../lib/geo";
 import { sunDirection } from "../lib/sun";
+import type { ShaderMaterialWith } from "../types/shaders";
 import { writeFrameUniforms } from "./shaders/geo";
 import { globeFragmentShader, globeVertexShader } from "./shaders/globe";
 
@@ -43,7 +44,6 @@ const setUpTexture = (t: Texture) => {
 };
 
 export function Globe() {
-  const materialRef = useRef<ShaderMaterial>(null);
   const [dayTexture, nightTexture] = useTexture([DAY_TEXTURE_URL, NIGHT_TEXTURE_URL], (ts) =>
     ts.forEach(setUpTexture),
   );
@@ -65,6 +65,7 @@ export function Globe() {
     }),
     [dayTexture, nightTexture],
   );
+  const materialRef = useRef<ShaderMaterialWith<typeof uniforms>>(null);
 
   useFrame(() => {
     const mat = materialRef.current;

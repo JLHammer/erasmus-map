@@ -1,20 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import type { GeoLineCollection } from "../types/geo";
 import { AXIAL_TILT_DEG } from "./geo";
-import { graticuleLines, specialLines } from "./graticule";
+import { graticuleLines, specialLines, type GeoLineCollection } from "./graticule";
 
 const lines = (c: GeoLineCollection) => c.features.map((f) => f.geometry.coordinates);
 /** The latitude of each line of latitude: the ones whose points all share it. */
 const lats = (c: GeoLineCollection) =>
   lines(c)
-    .filter((line) => line[0][1] === line[1][1])
-    .map((line) => line[0][1]);
+    .filter((line) => line[0]![1] === line[1]![1])
+    .map((line) => line[0]![1]!);
 /** The longitude of each line of longitude. */
 const lngs = (c: GeoLineCollection) =>
   lines(c)
-    .filter((line) => line[0][0] === line[1][0])
-    .map((line) => line[0][0]);
+    .filter((line) => line[0]![0] === line[1]![0])
+    .map((line) => line[0]![0]!);
 
 describe("graticuleLines", () => {
   it("has lines of latitude between the poles, leaving the poles out", () => {
@@ -27,10 +26,10 @@ describe("graticuleLines", () => {
   });
 
   it("runs lines of latitude all the way round, in steps short enough to go the right way", () => {
-    const [line] = lines(graticuleLines(30));
-    expect(line[0][0]).toBe(-180);
+    const line = lines(graticuleLines(30))[0]!;
+    expect(line[0]![0]).toBe(-180);
     expect(line.at(-1)![0]).toBe(180);
-    for (let i = 1; i < line.length; i++) expect(line[i][0] - line[i - 1][0]).toBeLessThan(180);
+    for (let i = 1; i < line.length; i++) expect(line[i]![0]! - line[i - 1]![0]!).toBeLessThan(180);
   });
 
   it("runs lines of longitude from pole to pole", () => {

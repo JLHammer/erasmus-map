@@ -2,7 +2,7 @@ import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { defineField, defineType } from "sanity";
 
 import { imagesField, isActiveField, previewSubtitle } from "../lib/fields";
-import { danish, requireDanish } from "../lib/languages";
+import { danishTitle, requireDanish } from "../lib/languages";
 
 const dateFormat = new Intl.DateTimeFormat("da", {
   day: "numeric",
@@ -61,7 +61,7 @@ export const news = defineType({
   preview: {
     select: { title: "title", startDate: "startDate", isActive: "isActive" },
     prepare: ({ title, startDate, isActive }) => ({
-      title: danish(title),
+      ...danishTitle(title),
       subtitle: previewSubtitle(
         isActive,
         startDate ? dateFormat.format(new Date(startDate)) : undefined,

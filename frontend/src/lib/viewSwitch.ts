@@ -40,7 +40,7 @@
 
 import { MathUtils } from "three";
 
-import type { CameraSpot, Flight, Goal, SwitchPath, SwitchState, SwitchStep } from "../types/map";
+import type { CameraSpot, CameraState, Flight, Goal, MapUiState, SwitchPath } from "../types/map";
 import { clampSpot, GLOBE_MAX_LAT } from "./controls";
 import { easeInOutCubic } from "./easing";
 import { GLOBE_RADIUS, relativeLng, wrapLng } from "./geo";
@@ -52,6 +52,31 @@ import {
   GLOBE_ALTITUDE,
   visibleHalfHeight,
 } from "./zoom";
+
+/** The camera fields a view switch reads and writes each frame. */
+type SwitchCameraKey =
+  | "center"
+  | "altitude"
+  | "morphProgress"
+  | "centralMeridian"
+  | "originLat"
+  | "switchPath"
+  | "lastSwitchPath"
+  | "returnTo";
+
+/** What stepViewSwitch reads from the store each frame. */
+export interface SwitchState extends Pick<CameraState, SwitchCameraKey>, Pick<MapUiState, "view"> {}
+
+/** What stepViewSwitch returns for one frame. */
+export interface SwitchStep extends Pick<CameraState, SwitchCameraKey> {
+  /**
+   * The camera is on the switch's path: the rig must not apply the pan limits, or it
+   * would move off it.
+   */
+  followsPath: boolean;
+  /** The flight to pass into the next frame. */
+  flight: Flight | null;
+}
 
 const { DEG2RAD, clamp, lerp, smoothstep } = MathUtils;
 
@@ -342,7 +367,8 @@ export function stepViewSwitch(
     target = onPath;
   }
 
-  const goal: Goal = morphing ? "path" : (s.returnTo as CameraSpot);
+  // Not morphing, isSwitching held because returnTo is set, so anchor is returnTo itself.
+  const goal: Goal = morphing ? "path" : anchor;
   const morph = easedMorph(s);
 
   // A new goal (e.g. the toggle pressed during a flight) starts a fresh flight from where

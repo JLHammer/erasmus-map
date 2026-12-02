@@ -26,7 +26,7 @@ export function groupByLocation<A extends LocatedActivity>(activities: readonly 
     if (!position) continue;
     byId.set(location._id, {
       id: location._id,
-      location: location as NonNullable<A["location"]>,
+      location,
       position,
       activities: [activity],
     });

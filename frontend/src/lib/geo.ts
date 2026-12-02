@@ -122,7 +122,7 @@ export function parseLatLng(
  * latitude and longitude. Longitudes are averaged relative to the first point, so
  * points either side of the antimeridian don't average out to the other side of the world.
  */
-export function centroid(points: readonly LatLng[]): LatLng {
+export function centroid(points: readonly [LatLng, ...LatLng[]]): LatLng {
   const [first] = points;
   let lat = 0;
   let dLng = 0;
@@ -201,11 +201,12 @@ export function writePositions(
   frame: ProjectionFrame = PLAIN_FRAME,
   out: Float32Array = new Float32Array(coords.length),
 ) {
+  // A GeoBuffer holds whole triples, so i + 2 is always in it.
   for (let i = 0; i < coords.length; i += 3) {
-    const { lat, lng } = toFrame(coords[i], coords[i + 1], frame);
+    const { lat, lng } = toFrame(coords[i]!, coords[i + 1]!, frame);
     latLngToPosition(lat, lng, morph, _point);
     surfaceNormal(lat, lng, morph, _normal);
-    _point.addScaledVector(_normal, coords[i + 2]);
+    _point.addScaledVector(_normal, coords[i + 2]!);
     out[i] = _point.x;
     out[i + 1] = _point.y;
     out[i + 2] = _point.z;

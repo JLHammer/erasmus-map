@@ -12,8 +12,12 @@
 
 import type { Position } from "geojson";
 
-import type { GeoLineCollection } from "../types/geo";
 import { AXIAL_TILT_DEG } from "./geo";
+
+/** The lines this file makes, one feature per line, in the shape geoLineSegments reads. */
+export interface GeoLineCollection {
+  features: { geometry: { type: "LineString"; coordinates: Position[] } }[];
+}
 
 /** Latitudes of the lines with names. The equator is 0. */
 export const SPECIAL_LATITUDES = [

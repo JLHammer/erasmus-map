@@ -29,10 +29,13 @@ const SAMPLE_MS = 500;
 const MAX_PENDING_QUERIES = 4;
 
 /** Chrome's own, not in TypeScript's types. */
-type PerformanceWithMemory = Performance & {
+interface PerformanceWithMemory extends Performance {
   memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number };
-};
-type NavigatorWithMemory = Navigator & { deviceMemory?: number };
+}
+/** Chrome's own, not in TypeScript's types. */
+interface NavigatorWithMemory extends Navigator {
+  deviceMemory?: number;
+}
 
 export function SpecsProbe() {
   const gl = useThree((s) => s.gl);
@@ -165,8 +168,7 @@ function createGpuTimer(context: WebGL2RenderingContext) {
     collect(out: number[]) {
       // Something like a clock change spoils the timings in flight: dropped, not shown.
       const disjoint = context.getParameter(ext.GPU_DISJOINT_EXT);
-      while (pending.length > 0) {
-        const query = pending[0];
+      for (const query of [...pending]) {
         if (!context.getQueryParameter(query, context.QUERY_RESULT_AVAILABLE)) break;
         pending.shift();
         if (!disjoint) out.push(context.getQueryParameter(query, context.QUERY_RESULT) / 1e6);

@@ -4,7 +4,10 @@
  * second at a time, and these turn it into the numbers shown.
  */
 
-import type { FrameSummary } from "../types/debug";
+import type { FrameSpecs } from "../types/debug";
+
+/** The part of FrameSpecs worked out from the times between frames (lib/specs.ts). */
+export type FrameSummary = Pick<FrameSpecs, "fps" | "frameMs" | "worstFrameMs" | "slowFrames">;
 
 /** A frame slower than this is a visible stutter: below 30 frames per second. */
 export const SLOW_FRAME_MS = 1000 / 30;

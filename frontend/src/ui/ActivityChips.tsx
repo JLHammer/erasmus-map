@@ -34,10 +34,11 @@ export function ActivityChips({ locations }: ActivityChipsProps) {
   const { t } = useLanguage();
 
   const expanded = locations.filter((l) => expandedIds.includes(l.id));
+  const [first, ...rest] = expanded;
   const activityCount = expanded.reduce((n, l) => n + l.activities.length, 0);
-  if (activityCount < 2) return null;
+  if (!first || activityCount < 2) return null;
   const grouped = expanded.length > 1;
-  const anchor = centroid(expanded.map((l) => l.position));
+  const anchor = centroid([first.position, ...rest.map((l) => l.position)]);
   const { lat, lng } = anchor;
 
   const place = (size: ScreenSize, screen: ScreenSize, camera: Camera) => {
@@ -66,7 +67,7 @@ export function ActivityChips({ locations }: ActivityChipsProps) {
     </li>
   );
 
-  const title = grouped ? t.places(expanded.length) : expanded[0].location.name;
+  const title = grouped ? t.places(expanded.length) : first.location.name;
 
   return (
     // Keyed by what's expanded, so another stack starts scrolled to the top.
@@ -86,7 +87,7 @@ export function ActivityChips({ locations }: ActivityChipsProps) {
                   </Group>
                 </li>
               ))
-            : expanded[0].activities.map(chip)}
+            : first.activities.map(chip)}
         </Chips>
       </Stack>
     </HtmlOverlay>

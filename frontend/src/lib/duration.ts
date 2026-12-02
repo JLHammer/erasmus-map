@@ -9,7 +9,12 @@
  * entered duration doesn't match the dates. Keep the two in step.
  */
 
-import type { ActivityDates } from "../types/dates";
+/** The fields activityDurationInWeeks reads: the dates and the optional entered duration. */
+export interface ActivityDates {
+  startDate: string;
+  stopDate: string;
+  durationInWeeks?: number | null;
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

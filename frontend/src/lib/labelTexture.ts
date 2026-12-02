@@ -17,9 +17,12 @@
  */
 
 import { theme } from "../styles/theme";
-import type { LabelImage, LabelKind } from "../types/labels";
+import type { LabelImage } from "../types/labels";
 import { drawTexture } from "./canvasTexture";
 import { wrapLabel } from "./labels";
+
+/** Which kind of name a label is: they're drawn in different sizes and colours. */
+export type LabelKind = "country" | "city";
 
 /** Drawn at 3x: sharp on high-DPI screens, and still small enough for a couple of hundred names. */
 const RESOLUTION = 3;

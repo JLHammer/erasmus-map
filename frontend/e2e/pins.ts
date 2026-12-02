@@ -52,9 +52,10 @@ async function findPins(color: Rgb) {
         for (let x = 0; x < c.width; x += 2) {
           const i = (y * c.width + x) * 4;
           if (
-            Math.abs(d[i] - color[0]) < 12 &&
-            Math.abs(d[i + 1] - color[1]) < 12 &&
-            Math.abs(d[i + 2] - color[2]) < 12
+            // i is a pixel's first byte, so its colour's three are in range.
+            Math.abs(d[i]! - color[0]) < 12 &&
+            Math.abs(d[i + 1]! - color[1]) < 12 &&
+            Math.abs(d[i + 2]! - color[2]) < 12
           ) {
             const k = clusters.find((q) => Math.hypot(q.x / q.n - x, q.y / q.n - y) < 20);
             if (k) {
@@ -78,9 +79,10 @@ const EXPANDED: Rgb = [0xe4, 0x57, 0x2e];
 await page.screenshot({ path: `${OUT}/1-globe.png` });
 const globePins = await findPins(PIN);
 log("globe: pins found", globePins);
-if (globePins.length < 2) throw new Error("Fewer than two pins found on the globe");
+const [p1, p2] = globePins;
+if (!p1 || !p2) throw new Error("Fewer than two pins found on the globe");
 
-await page.mouse.click(globePins[0].x, globePins[0].y);
+await page.mouse.click(p1.x, p1.y);
 await page.waitForTimeout(200);
 log("tap pin ->", await state());
 log("expanded-colour pins", await findPins(EXPANDED));
@@ -91,7 +93,6 @@ await page.waitForTimeout(200);
 log("tap empty space ->", (await state()).expanded);
 
 // A drag that starts and ends on a pin must not expand it.
-const p2 = globePins[1];
 await page.mouse.move(p2.x, p2.y);
 await page.mouse.down();
 await page.mouse.move(p2.x + 60, p2.y, { steps: 6 });
@@ -104,6 +105,7 @@ log("drag ending on pin ->", (await state()).expanded);
 // sits right behind the globe there, expand another location, and tap the centre.
 // The back-side pin must not be hit.
 const [behind, other] = await page.evaluate(() => window.__locations);
+if (!behind || !other) throw new Error("Fewer than two locations to test with");
 await page.evaluate((id) => window.__store.getState().expandLocation(id), other.id);
 await moveCamera({
   center: {
@@ -130,8 +132,9 @@ await page.screenshot({ path: `${OUT}/5-flat.png` });
 const flatPins = await findPins(PIN);
 log("flat: state", await state());
 log("flat: pins found", flatPins);
-if (flatPins.length) {
-  await page.mouse.click(flatPins[0].x, flatPins[0].y);
+const [flatPin] = flatPins;
+if (flatPin) {
+  await page.mouse.click(flatPin.x, flatPin.y);
   await page.waitForTimeout(200);
   log("flat: tap pin ->", (await state()).expanded);
 }

@@ -13,10 +13,10 @@
  * geoToFrame turns a plain lat/lng into it, geoFromFrame turns it back.
  */
 
-import { MathUtils, type ShaderMaterial } from "three";
+import { MathUtils } from "three";
 
 import { easedMorph } from "../../lib/morph";
-import type { CameraState } from "../../types/map";
+import type { CameraState, ProjectionFrame } from "../../types/map";
 
 /** The uniforms geoGlsl's callers read each frame: the morph and the projection frame. */
 export interface FrameUniforms {
@@ -33,15 +33,13 @@ export interface FrameUniforms {
  * in the frame, so these are the values the camera used.
  */
 export function writeFrameUniforms(
-  uniforms: FrameUniforms | ShaderMaterial["uniforms"],
-  s: Pick<CameraState, "morphProgress" | "centralMeridian" | "originLat">,
+  uniforms: FrameUniforms,
+  s: Pick<CameraState, "morphProgress" | keyof ProjectionFrame>,
 ) {
-  // A ShaderMaterial's uniforms are typed loosely; the shaders that call this declare these.
-  const u = uniforms as FrameUniforms;
   const morph = easedMorph(s);
-  u.uMorph.value = morph;
-  u.uCentralMeridian.value = s.centralMeridian * MathUtils.DEG2RAD;
-  u.uOriginLat.value = s.originLat * MathUtils.DEG2RAD;
+  uniforms.uMorph.value = morph;
+  uniforms.uCentralMeridian.value = s.centralMeridian * MathUtils.DEG2RAD;
+  uniforms.uOriginLat.value = s.originLat * MathUtils.DEG2RAD;
   return morph;
 }
 

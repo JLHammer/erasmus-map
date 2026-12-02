@@ -46,22 +46,41 @@ import {
 } from "./common.ts";
 
 /** What three.js asked WebGL to draw, counted by countDraws. */
-type Draws = { calls: number; triangles: number };
+interface Draws {
+  calls: number;
+  triangles: number;
+}
 /** One measurement of a scene: the mean and 99th percentile frame time, and one frame's draws. */
-type Frame = { ms: number; p99: number } & Draws;
+interface Frame extends Draws {
+  ms: number;
+  p99: number;
+}
 /** A scene's numbers over all rounds, as saved. */
-type Result = Frame & { spread: number };
+interface Result extends Frame {
+  spread: number;
+}
 /** A saved run, as in e2e/benchmarks/. */
-type SavedRun = {
+interface SavedRun {
   date: string;
   commit: string;
   setup: Record<string, string | number>;
   otherPrograms: { gpu: number; cpu: number } | null;
   results: Record<string, Result>;
-};
-type Size = { name: string; viewport: { width: number; height: number } };
+}
+interface Size {
+  name: string;
+  viewport: { width: number; height: number };
+}
 /** How openApp starts the app: settings saved before it loads, and a style sheet after. */
-type AppOptions = { settings?: Partial<Settings>; css?: string; settleMs?: number };
+interface AppOptions {
+  settings?: Partial<Settings>;
+  css?: string;
+  settleMs?: number;
+}
+/** A layer switched off for one measurement, named for the results. */
+interface Layer extends AppOptions {
+  name: string;
+}
 
 declare global {
   interface Window {
@@ -103,13 +122,14 @@ const COMFORTABLE_MS = FRAME_BUDGET_MS * 0.75;
 const MAX_OTHER_GPU = 10;
 const MAX_OTHER_CPU = 30;
 
-const SIZES: Size[] = [
-  { name: "1080p", viewport: { width: 1920, height: 1080 } },
-  { name: "4K", viewport: { width: 3840, height: 2160 } },
-].slice(0, QUICK ? 1 : undefined);
+/** The size the layers are measured at. */
+const FULL_HD: Size = { name: "1080p", viewport: { width: 1920, height: 1080 } };
+const SIZES: Size[] = QUICK
+  ? [FULL_HD]
+  : [FULL_HD, { name: "4K", viewport: { width: 3840, height: 2160 } }];
 
 /** What's switched off, one at a time. The settings are those in lib/settings.ts. */
-const LAYERS: (AppOptions & { name: string })[] = [
+const LAYERS: Layer[] = [
   { name: "coastlines", settings: { coastlines: false } },
   { name: "borders", settings: { borders: false } },
   { name: "labels", settings: { labels: false } },
@@ -121,7 +141,8 @@ const LAYERS: (AppOptions & { name: string })[] = [
 const median = (values: number[]) => {
   const sorted = [...values].sort((a, b) => a - b);
   const middle = sorted.length >> 1;
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+  // Only ever called with values, so `middle` (and middle - 1, for an even count) is in range.
+  return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 };
 const round = (value: number) => Math.round(value * 100) / 100;
 
@@ -200,7 +221,10 @@ function serveBuild(page: Page) {
       `.${pathname === "/" ? "/index.html" : decodeURIComponent(pathname)}`,
     );
     if (!file.startsWith(DIST + sep) || !existsSync(file)) return route.fulfill({ status: 404 });
-    await route.fulfill({ body: await readFile(file), contentType: CONTENT_TYPES[extname(file)] });
+    await route.fulfill({
+      body: await readFile(file),
+      contentType: CONTENT_TYPES[extname(file)] ?? "application/octet-stream",
+    });
   });
 }
 
@@ -223,7 +247,8 @@ function countDraws() {
     gl[name] = function (this: WebGL2RenderingContext, ...args: number[]) {
       counts.calls++;
       if (args[0] === this.TRIANGLES) {
-        counts.triangles += (args[vertices] / 3) * (instances ? args[instances] : 1);
+        // The draw call's own arguments, so both indexes are in range.
+        counts.triangles += (args[vertices]! / 3) * (instances ? args[instances]! : 1);
       }
       Reflect.apply(original, this, args);
     };
@@ -256,7 +281,7 @@ function measure(page: Page, ms = MEASURE_MS) {
           const total = times.reduce((sum, t) => sum + t, 0);
           done({
             ms: total / times.length,
-            p99: sorted[Math.floor(sorted.length * 0.99)],
+            p99: sorted[Math.floor(sorted.length * 0.99)]!, // a run has frames
             calls: Math.round((window.__draws.calls - before.calls) / times.length),
             triangles: Math.round((window.__draws.triangles - before.triangles) / times.length),
           });
@@ -443,11 +468,10 @@ for (let i = 1; i <= ROUNDS; i++) {
 }
 
 if (!QUICK) {
-  const [size] = SIZES;
   for (let i = 1; i <= LAYER_ROUNDS; i++) {
     console.log(`Layers, round ${i} of ${LAYER_ROUNDS}`);
     for (const layer of [{ name: "nothing" }, ...LAYERS]) {
-      const app = await openApp(browser, size, layer);
+      const app = await openApp(browser, FULL_HD, layer);
       add(`without ${layer.name}`, await measure(app.page));
       errors.push(...app.errors);
       await app.close();
@@ -502,10 +526,11 @@ let slower = 0;
 console.log(
   `\n${"scene".padEnd(22)}${"ms".padStart(8)}${"fps".padStart(6)}${"p99".padStart(8)}${"spread".padStart(8)}${"calls".padStart(7)}${"triangles".padStart(11)}`,
 );
+const baseline = results["without nothing"];
 for (const [key, r] of Object.entries(results)) {
   let note = r.ms > FRAME_BUDGET_MS ? "over 60 fps budget" : r.ms > COMFORTABLE_MS ? "tight" : "";
-  if (key.startsWith("without ") && key !== "without nothing") {
-    note = `saves ${round(results["without nothing"].ms - r.ms)} ms`;
+  if (baseline && key.startsWith("without ") && key !== "without nothing") {
+    note = `saves ${round(baseline.ms - r.ms)} ms`;
   }
   const old = last?.results[key];
   if (old) {

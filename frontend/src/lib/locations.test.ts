@@ -15,8 +15,8 @@ describe("groupByLocation", () => {
       activity("c", valencia),
     ]);
     expect(result.map((l) => l.id)).toEqual(["loc-valencia", "loc-dublin"]);
-    expect(result[0].activities.map((a) => a.id)).toEqual(["a", "c"]);
-    expect(result[0].position).toEqual({ lat: 39.47, lng: -0.38 });
+    expect(result[0]!.activities.map((a) => a.id)).toEqual(["a", "c"]);
+    expect(result[0]!.position).toEqual({ lat: 39.47, lng: -0.38 });
   });
 
   it("skips activities without a location", () => {

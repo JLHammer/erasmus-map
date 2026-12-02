@@ -24,9 +24,15 @@
  */
 
 import type { LatLng } from "../types/geo";
-import type { SpinState } from "../types/map";
+import type { CameraState, MapUiState } from "../types/map";
 import { wrapLng } from "./geo";
 import { subsolarPoint } from "./sun";
+
+/** The parts of the map's state that decide whether it may spin. */
+export interface SpinState
+  extends
+    Pick<CameraState, "morphProgress" | "returnTo" | "flickVelocity">,
+    Pick<MapUiState, "view" | "isTouching" | "closingTouch" | "expandedLocationIds"> {}
 
 /**
  * How long nobody may touch the screen before the globe starts turning. Short, so the

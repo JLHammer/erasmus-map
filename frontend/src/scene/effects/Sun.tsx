@@ -7,7 +7,7 @@
 
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
-import { AdditiveBlending, Vector3, type Mesh, type ShaderMaterial } from "three";
+import { AdditiveBlending, Vector3, type Mesh } from "three";
 
 import { useMapStore } from "../../hooks/store/mapStore";
 import { useSkyFade } from "../../hooks/useSkyFade";
@@ -15,6 +15,7 @@ import { DISC_SIZE, SUN_GLOW_RADII } from "../../lib/celestial";
 import { noRaycast } from "../../lib/noRaycast";
 import { RENDER_ORDER } from "../../lib/renderOrder";
 import { sunDirectionInFrame } from "../../lib/sun";
+import type { ShaderMaterialWith } from "../../types/shaders";
 import { celestialVertexShader } from "../shaders/celestial";
 import { sunFragmentShader } from "../shaders/sun";
 
@@ -22,13 +23,13 @@ const SIZE = DISC_SIZE * SUN_GLOW_RADII;
 
 export function Sun() {
   const meshRef = useRef<Mesh>(null);
-  const materialRef = useRef<ShaderMaterial>(null);
 
   // Created once. R3F copies this object, so later updates go through materialRef.
   const uniforms = useMemo(
     () => ({ uDirection: { value: new Vector3() }, uSize: { value: SIZE }, uFade: { value: 1 } }),
     [],
   );
+  const materialRef = useRef<ShaderMaterialWith<typeof uniforms>>(null);
 
   const skyFade = useSkyFade("sun");
 

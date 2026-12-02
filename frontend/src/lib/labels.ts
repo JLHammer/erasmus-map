@@ -27,9 +27,27 @@
  */
 
 import type { MapMarkerItem } from "../types/clusters";
-import type { CountryCaption, CountryLabel } from "../types/labels";
+import type { LatLng } from "../types/geo";
 import type { ScreenBox, ScreenPoint } from "../types/screen";
 import { fadeToward } from "./fade";
+
+/** A country's label, as stored in public/geo/country-labels.json. */
+export interface CountryLabel {
+  /** ISO 3166-1 alpha-2, e.g. "DK". */
+  code: string;
+  position: LatLng;
+  /** The web-map zoom level (see zoomFromAltitude) from which the name shows. */
+  minZoom: number;
+  /** Natural Earth's label rank: 1 for the most important countries, higher for smaller ones. */
+  rank: number;
+}
+
+/** A country's name to write under one of its markers. */
+export interface CountryCaption {
+  /** ISO 3166-1 alpha-2, e.g. "ES". */
+  code: string;
+  marker: MapMarkerItem;
+}
 
 /**
  * Natural Earth's MIN_LABEL counts zoom levels for 256 px map tiles. Our zoom levels
@@ -73,18 +91,20 @@ export function countryCaptions(
   markers: readonly MapMarkerItem[],
   countryOf: (locationId: string) => string | null | undefined,
 ): CountryCaption[] {
-  const best = new Map<string, { marker: MapMarkerItem; ids: readonly string[] }>();
+  const best = new Map<string, { marker: MapMarkerItem; ids: readonly string[]; first: string }>();
   for (const marker of markers) {
     const ids = markerLocationIds(marker);
-    const code = countryOf(ids[0]);
+    const [first] = ids;
+    if (first === undefined) continue;
+    const code = countryOf(first);
     if (!code || ids.some((id) => countryOf(id) !== code)) continue;
     const current = best.get(code);
     // On a tie always the same one, so the caption stays put when the clusters are rebuilt.
     const better =
       !current ||
       ids.length > current.ids.length ||
-      (ids.length === current.ids.length && ids[0] < current.ids[0]);
-    if (better) best.set(code, { marker, ids });
+      (ids.length === current.ids.length && first < current.first);
+    if (better) best.set(code, { marker, ids, first });
   }
   return [...best].map(([code, { marker }]) => ({ code, marker }));
 }

@@ -91,7 +91,7 @@ await shot("8-flat", 3000);
 await page.evaluate(() => window.__store.getState().setView("globe"));
 await page.waitForTimeout(2500);
 
-const locationId = await page.evaluate(() => window.__locations[0].id);
+const locationId = await page.evaluate(() => window.__locations[0]!.id);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), locationId);
 log("closed by a location expanding", !(await newsOpen()));
 

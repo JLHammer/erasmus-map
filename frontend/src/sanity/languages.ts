@@ -16,6 +16,9 @@ export const LOCALES: Record<Language, string> = { da: "da-DK", en: "en-GB" };
 /**
  * A GROQ expression for a translated field.
  *
- * Sanity TypeGen evaluates this file to read the queries. */
+ * Sanity TypeGen evaluates this file to read the queries. TypeScript can't: to it a
+ * query built with this is just a string, so the client's typed overloads never match
+ * it. Each fetch names its result type instead, e.g. fetch<NewsQueryResult>(…).
+ */
 export const translated = (field: string) =>
   `coalesce(${field}[language == $lang][0].value, ${field}[language == "${DEFAULT_LANGUAGE}"][0].value)`;

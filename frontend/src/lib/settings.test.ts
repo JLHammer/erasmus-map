@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { SliderSetting } from "../types/settings";
 import {
   ACCESSIBILITY_KEYS,
   defaultSettings,
   DOCK_KEYS,
   dockKeys,
   formatSettingValue,
+  isKeyOfKind,
   isMotionOnly,
   savedSettings,
   SETTING_KEYS,
@@ -15,6 +15,7 @@ import {
   settingsToSave,
   snapToSlider,
   validValue,
+  type SliderSetting,
 } from "./settings";
 
 const slider: SliderSetting = {
@@ -93,6 +94,16 @@ describe("the settings list", () => {
     const defaults = defaultSettings();
     for (const key of SETTING_KEYS) {
       expect(validValue(SETTINGS[key], defaults[key]), key).toBe(SETTINGS[key].default);
+    }
+  });
+});
+
+describe("isKeyOfKind", () => {
+  it("is true exactly for the settings of that kind", () => {
+    for (const key of SETTING_KEYS) {
+      for (const kind of ["switch", "slider", "choice"] as const) {
+        expect(isKeyOfKind(key, kind)).toBe(SETTINGS[key].kind === kind);
+      }
     }
   });
 });

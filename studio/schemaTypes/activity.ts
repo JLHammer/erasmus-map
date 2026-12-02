@@ -3,7 +3,7 @@ import { defineField, defineType } from "sanity";
 
 import { daysInclusive, weeksFromDates } from "../lib/duration";
 import { imagesField, isActiveField, previewSubtitle } from "../lib/fields";
-import { danish, requireDanish } from "../lib/languages";
+import { danishTitle, requireDanish } from "../lib/languages";
 
 const dateFormat = new Intl.DateTimeFormat("da", {
   day: "numeric",
@@ -106,7 +106,7 @@ export const activity = defineType({
       isActive: "isActive",
     },
     prepare: ({ title, location, startDate, stopDate, isActive }) => ({
-      title: danish(title),
+      ...danishTitle(title),
       subtitle: previewSubtitle(
         isActive,
         location,

@@ -76,8 +76,8 @@ export function HtmlOverlay({
   const measure = useCallback((element: HTMLDivElement) => {
     elementRef.current = element;
     const observer = new ResizeObserver(([entry]) => {
-      const [{ inlineSize, blockSize }] = entry.borderBoxSize;
-      size.current = { width: inlineSize, height: blockSize };
+      const box = entry?.borderBoxSize[0];
+      if (box) size.current = { width: box.inlineSize, height: box.blockSize };
     });
     observer.observe(element);
     return () => {

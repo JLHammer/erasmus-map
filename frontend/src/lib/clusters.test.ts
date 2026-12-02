@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import type { ClusterFrame, ClusterInput } from "../types/clusters";
+import type { ClusterFrame } from "../types/clusters";
 import type { LatLng } from "../types/geo";
 import { clusterCenter, fromClusterSpace, toClusterSpace } from "./clusterProjection";
-import { buildClusterIndex, clusterLevel, clusterSplitZoom, markersAt } from "./clusters";
+import {
+  buildClusterIndex,
+  clusterLevel,
+  clusterSplitZoom,
+  markersAt,
+  type ClusterInput,
+} from "./clusters";
 import { HOME } from "./geo";
 import { FLAT_MIN_ALTITUDE, GLOBE_ALTITUDE, zoomFromAltitude } from "./zoom";
 
@@ -132,7 +138,7 @@ describe("markersAt", () => {
       locationIds: ["a", "b"],
       expansionZoom: 5,
     });
-    if (marker.kind !== "cluster") throw new Error("expected a cluster");
+    if (marker?.kind !== "cluster") throw new Error("expected a cluster");
     expect(marker.position.lat).toBeCloseTo(0, 6);
     expect(marker.position.lng).toBeCloseTo(10 + arc / 2, 6);
   });

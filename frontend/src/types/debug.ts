@@ -42,9 +42,6 @@ export interface FrameSpecs {
   bufferHeight: number;
 }
 
-/** The part of FrameSpecs worked out from the times between frames (lib/specs.ts). */
-export type FrameSummary = Pick<FrameSpecs, "fps" | "frameMs" | "worstFrameMs" | "slowFrames">;
-
 /** What the screen and the graphics card are, read once when the probe starts. */
 export interface DeviceSpecs {
   gpu: string;

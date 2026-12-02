@@ -102,7 +102,6 @@ export function NameBoxes() {
 
     const positions = drawn.attributes.position as BufferAttribute;
     const vertexColors = drawn.attributes.color as BufferAttribute;
-    const count = Math.min(boxes.length, MAX_BOXES);
     let point = 0;
     const add = (x: number, y: number, color: Color) => {
       // Canvas pixels, from the top-left corner, to the plane's units from its middle (y up).
@@ -110,21 +109,18 @@ export function NameBoxes() {
       vertexColors.setXYZ(point, color.r, color.g, color.b);
       point++;
     };
-    for (let i = 0; i < count; i++) {
-      const { kind, box } = boxes[i];
+    for (const { kind, box } of boxes.slice(0, MAX_BOXES)) {
       const color = KIND_COLORS[kind];
       const { left, top, right, bottom } = box;
-      const corners: [number, number][] = [
-        [left, top],
-        [right, top],
-        [right, bottom],
-        [left, bottom],
-      ];
-      corners.forEach(([x, y], c) => {
-        const [nextX, nextY] = corners[(c + 1) % 4];
-        add(x, y, color);
-        add(nextX, nextY, color);
-      });
+      // The four sides, clockwise from the top-left corner.
+      const side = (x0: number, y0: number, x1: number, y1: number) => {
+        add(x0, y0, color);
+        add(x1, y1, color);
+      };
+      side(left, top, right, top);
+      side(right, top, right, bottom);
+      side(right, bottom, left, bottom);
+      side(left, bottom, left, top);
     }
     positions.needsUpdate = true;
     vertexColors.needsUpdate = true;

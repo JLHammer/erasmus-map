@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { CameraSpot, Flight, MapView, SwitchState } from "../types/map";
+import type { CameraSpot, Flight, MapView } from "../types/map";
 import { clampCenter } from "./controls";
 import { relativeLng, toFrame } from "./geo";
 import { easedMorph, MORPH_SECONDS, targetProgress } from "./morph";
@@ -14,6 +14,7 @@ import {
   MAX_SWITCH_ZOOM_OUT,
   overviewAltitude,
   stepViewSwitch,
+  type SwitchState,
 } from "./viewSwitch";
 import { CAMERA_FOV, clampAltitude, flatMaxAltitude, GLOBE_ALTITUDE } from "./zoom";
 
@@ -91,10 +92,9 @@ function simulate(
   let flight: Flight | null = null;
   const frames: SwitchState[] = [];
   for (let i = 0; i < 1000; i++) {
-    if (events[i]) {
-      const view = events[i];
+    const view = events[i];
+    if (view)
       s = { ...s, view, returnTo: s.returnTo ?? { center: s.center, altitude: s.altitude } };
-    }
     const step = stepViewSwitch(s, flight, 1 / 60, aspect, reducedMotion);
     if (!step) return frames;
     flight = step.flight;
@@ -155,14 +155,14 @@ describe("stepViewSwitch", () => {
 
   it("starts unfolding at once, with the cut right behind the user", () => {
     const frames = simulate(globeAt(AALBORG));
-    expect(frames[0].morphProgress).toBeGreaterThan(0);
+    expect(frames[0]!.morphProgress).toBeGreaterThan(0);
     for (const f of frames) expect(f.centralMeridian).toBeCloseTo(AALBORG.center.lng);
   });
 
   it("unfolds around the user's spot, so the globe opens from behind them", () => {
     const frames = simulate(globeAt(AALBORG));
-    expect(frames[0].originLat).toBeCloseTo(AALBORG.center.lat, 0);
-    const first = toFrame(AALBORG.center.lat, AALBORG.center.lng, frames[0]);
+    expect(frames[0]!.originLat).toBeCloseTo(AALBORG.center.lat, 0);
+    const first = toFrame(AALBORG.center.lat, AALBORG.center.lng, frames[0]!);
     expect(first.lat).toBeCloseTo(0, 0);
     expect(first.lng).toBeCloseTo(0);
     expect(rest(frames).originLat).toBe(0);
@@ -335,7 +335,7 @@ describe("stepViewSwitch", () => {
       returnTo: home,
       switchPath: { flat: lisbon, globe: home },
     });
-    expect(frames[0].morphProgress).toBeLessThan(1); // no flight first
+    expect(frames[0]!.morphProgress).toBeLessThan(1); // no flight first
     const end = rest(frames);
     expect(end.morphProgress).toBe(0);
     expect(end.center.lat).toBeCloseTo(lisbon.center.lat);
@@ -353,7 +353,7 @@ describe("stepViewSwitch", () => {
       centralMeridian: 0,
       returnTo: AALBORG,
     });
-    expect(frames[0].morphProgress).toBe(1); // flying first
+    expect(frames[0]!.morphProgress).toBe(1); // flying first
     const end = rest(frames);
     expect(end.morphProgress).toBe(0);
     expect(end.center.lat).toBeCloseTo(AALBORG.center.lat);

@@ -1,7 +1,7 @@
 import { BookIcon } from "@sanity/icons/Book";
 import { defineField, defineType } from "sanity";
 
-import { danish, requireDanish } from "../lib/languages";
+import { danishTitle, requireDanish } from "../lib/languages";
 
 /** A study programme at Techcollege (uddannelse), e.g. Webudvikler. Each activity belongs to one. */
 export const education = defineType({
@@ -24,6 +24,6 @@ export const education = defineType({
   ],
   preview: {
     select: { name: "name" },
-    prepare: ({ name }) => ({ title: danish(name) }),
+    prepare: ({ name }) => danishTitle(name),
   },
 });

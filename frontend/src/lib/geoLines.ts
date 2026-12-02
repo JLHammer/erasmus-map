@@ -17,10 +17,10 @@
  * The gaps are cut here, so the line shader draws them like any other line.
  */
 
-import type { Feature, GeoJsonProperties, Geometry, Position } from "geojson";
+import type { Feature, GeoJsonProperties, Geometry } from "geojson";
 import { MathUtils } from "three";
 
-import type { GeoBuffer } from "../types/geo";
+import type { GeoBuffer, LngLat } from "../types/geo";
 import { wrapLng } from "./geo";
 
 /** Max length of one drawn segment, in degrees. Smaller = smoother curves, more vertices. */
@@ -35,16 +35,18 @@ export const GEO_LINE_HEIGHT = 0.001;
  */
 const DASH_PERIOD_DEG = 0.25;
 
+/** The part of a GeoJSON Feature this file reads: its geometry, and its properties if it has any. */
+interface FeatureLike extends Pick<Feature<Geometry | null>, "geometry"> {
+  properties?: GeoJsonProperties;
+}
+
 /**
- * The part of a GeoJSON FeatureCollection this file reads: each feature's geometry, and
- * its properties if it has any. A full FeatureCollection fits, and so does a bare
- * { features: [{ geometry }] }.
+ * The part of a GeoJSON FeatureCollection this file reads. A full FeatureCollection fits,
+ * and so does a bare { features: [{ geometry }] }.
  */
-type GeometryCollectionLike = {
-  features: readonly (Pick<Feature<Geometry | null>, "geometry"> & {
-    properties?: GeoJsonProperties;
-  })[];
-};
+interface GeometryCollectionLike {
+  features: readonly FeatureLike[];
+}
 
 /**
  * True for a border Natural Earth doesn't class as an international boundary: disputed,
@@ -56,27 +58,40 @@ function isUnsettled(properties: GeoJsonProperties | undefined) {
 }
 
 /** Distance between two nearby [lng, lat] points, in degrees of arc. */
-function arcDegrees([lng0, lat0]: Position, [lng1, lat1]: Position) {
+function arcDegrees([lng0, lat0]: LngLat, [lng1, lat1]: LngLat) {
   const dLng = wrapLng(lng1 - lng0) * Math.cos(((lat0 + lat1) / 2) * MathUtils.DEG2RAD);
   return Math.hypot(dLng, lat1 - lat0);
 }
 
+/** A line's steps: each point with the one after it. */
+function stepsOf(line: readonly LngLat[]) {
+  const steps: [from: LngLat, to: LngLat][] = [];
+  for (const [i, to] of line.entries()) {
+    const from = line[i - 1];
+    if (from) steps.push([from, to]);
+  }
+  return steps;
+}
+
 /** Cuts a line into dashes of equal length, with one at each end. */
-function dashes(line: Position[]): Position[][] {
-  const lengths = line.slice(1).map((point, i) => arcDegrees(line[i], point));
-  const total = lengths.reduce((sum, length) => sum + length, 0);
+function dashes(line: readonly LngLat[]): LngLat[][] {
+  const steps = stepsOf(line).map(([from, to]) => ({ from, to, length: arcDegrees(from, to) }));
+  const total = steps.reduce((sum, step) => sum + step.length, 0);
   const count = Math.max(2, Math.round(total / DASH_PERIOD_DEG));
   // Dashes and the gaps between them take turns: one gap fewer than dashes.
   const part = total / (2 * count - 1);
 
-  const out: Position[][] = Array.from({ length: count }, () => []);
+  const out: LngLat[][] = Array.from({ length: count }, () => []);
   let start = 0; // how far along the line the current piece starts
-  for (const [i, length] of lengths.entries()) {
+  for (const {
+    from: [lng0, lat0],
+    to: [lng1, lat1],
+    length,
+  } of steps) {
     const end = start + length;
-    const [lng0, lat0] = line[i];
-    const dLng = wrapLng(line[i + 1][0] - lng0);
-    const dLat = line[i + 1][1] - lat0;
-    const pointAt = (distance: number): Position => {
+    const dLng = wrapLng(lng1 - lng0);
+    const dLat = lat1 - lat0;
+    const pointAt = (distance: number): LngLat => {
       const t = (distance - start) / length;
       return [lng0 + dLng * t, lat0 + dLat * t];
     };
@@ -96,16 +111,17 @@ function dashes(line: Position[]): Position[][] {
  * Every line (ring or line string) in a geometry, as lists of [lng, lat].
  * Points and geometry collections have no lines to draw, so they give none.
  */
-function linesOf(geometry: Geometry | null): Position[][] {
+function linesOf(geometry: Geometry | null): LngLat[][] {
   if (!geometry) return [];
+  // Each `as` only says what LngLat does: GeoJSON positions have at least two numbers.
   switch (geometry.type) {
     case "LineString":
-      return [geometry.coordinates];
+      return [geometry.coordinates as LngLat[]];
     case "MultiLineString":
     case "Polygon":
-      return geometry.coordinates;
+      return geometry.coordinates as LngLat[][];
     case "MultiPolygon":
-      return geometry.coordinates.flat();
+      return geometry.coordinates.flat() as LngLat[][];
     default:
       return [];
   }
@@ -128,9 +144,7 @@ export function geoLineSegments(
     const whole = linesOf(feature.geometry);
     const lines = isUnsettled(feature.properties) ? whole.flatMap(dashes) : whole;
     for (const line of lines) {
-      for (let i = 1; i < line.length; i++) {
-        const [lng0, lat0] = line[i - 1];
-        const [rawLng1, lat1] = line[i];
+      for (const [[lng0, lat0], [rawLng1, lat1]] of stepsOf(line)) {
         // Across the antimeridian, go the short way: 179° to -179° becomes 179° to 181°.
         const lng1 = lng0 + wrapLng(rawLng1 - lng0);
 

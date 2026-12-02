@@ -11,7 +11,10 @@ type SwitchKey = KeyOfKind<"switch">;
 /** One change for __sample: `at` ms after the start, the switch `key` turned `on` or off. */
 type Change = readonly [at: number, key: SwitchKey, on: boolean];
 /** How much the whole picture changed, and [ms, share of that] for every frame sampled. */
-type Sample = { whole: number; curve: [ms: number, changed: number][] };
+interface Sample {
+  whole: number;
+  curve: [ms: number, changed: number][];
+}
 
 declare global {
   interface Window {
@@ -54,7 +57,7 @@ async function open() {
       );
     const difference = (a: Uint8ClampedArray, b: Uint8ClampedArray) => {
       let sum = 0;
-      for (let i = 0; i < a.length; i += 4) sum += Math.abs(a[i] - b[i]);
+      for (let i = 0; i < a.length; i += 4) sum += Math.abs(a[i]! - b[i]!); // same size
       return sum;
     };
     /**
@@ -138,7 +141,7 @@ log(
 );
 
 // An expanded location: its overlays fade, and it collapses only when they have.
-const id = await page.evaluate(() => window.__locations[0].id);
+const id = await page.evaluate(() => window.__locations[0]!.id);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), id);
 await page.waitForTimeout(800);
 log(

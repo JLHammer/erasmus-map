@@ -7,14 +7,7 @@
 import { useMemo, useRef } from "react";
 import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import {
-  MathUtils,
-  SRGBColorSpace,
-  Vector3,
-  type Mesh,
-  type ShaderMaterial,
-  type Texture,
-} from "three";
+import { MathUtils, SRGBColorSpace, Vector3, type Mesh, type Texture } from "three";
 
 import { useMapStore } from "../../hooks/store/mapStore";
 import { useSkyFade } from "../../hooks/useSkyFade";
@@ -23,6 +16,7 @@ import { moonDirectionInFrame, moonNorthInFrame } from "../../lib/moon";
 import { noRaycast } from "../../lib/noRaycast";
 import { RENDER_ORDER } from "../../lib/renderOrder";
 import { sunDirectionInFrame } from "../../lib/sun";
+import type { ShaderMaterialWith } from "../../types/shaders";
 import { celestialVertexShader } from "../shaders/celestial";
 import { moonFragmentShader } from "../shaders/moon";
 
@@ -38,7 +32,6 @@ const setUpTexture = (t: Texture) => {
 
 export function Moon() {
   const meshRef = useRef<Mesh>(null);
-  const materialRef = useRef<ShaderMaterial>(null);
   const texture = useTexture(MOON_TEXTURE_URL, setUpTexture);
 
   // Created once. R3F copies this object, so later updates go through materialRef.
@@ -53,6 +46,7 @@ export function Moon() {
     }),
     [texture],
   );
+  const materialRef = useRef<ShaderMaterialWith<typeof uniforms>>(null);
 
   const skyFade = useSkyFade("moon");
 

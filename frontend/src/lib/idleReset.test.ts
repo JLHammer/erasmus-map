@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { ResetState } from "../types/map";
 import { STILL } from "./controls";
-import { idleResetAction, nextNightlyReload } from "./idleReset";
+import { idleResetAction, nextNightlyReload, type ResetState } from "./idleReset";
 import { GLOBE_ALTITUDE } from "./zoom";
 
 /** How the screen starts. */
@@ -50,7 +49,17 @@ describe("idleResetAction", () => {
 
   it.each<[string, Partial<ResetState>]>([
     ["a flight", { returnTo: { center: { lat: 0, lng: 0 }, altitude: 1 } }],
-    ["a view switch", { view: "flat", morphProgress: 0.4, switchPath: {} }],
+    [
+      "a view switch",
+      {
+        view: "flat",
+        morphProgress: 0.4,
+        switchPath: {
+          globe: { center: { lat: 0, lng: 0 }, altitude: 2 },
+          flat: { center: { lat: 0, lng: 0 }, altitude: 2 },
+        },
+      },
+    ],
     ["a glide", { flickVelocity: { x: 10, y: 0 } }],
     ["an open dock", { docksOpen: { left: false, right: true }, settingsOpen: true }],
   ])("waits for %s", (_, change) => {

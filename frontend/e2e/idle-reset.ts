@@ -43,7 +43,7 @@ const snapshot = () =>
       settings: s.settingsOpen,
       docks: s.docksOpen,
       spin: window.__settings.getState().idleSpin,
-      center: [+s.center.lat.toFixed(2), +s.center.lng.toFixed(2)],
+      center: [+s.center.lat.toFixed(2), +s.center.lng.toFixed(2)] as const,
       altitude: +s.altitude.toFixed(3),
     };
   });

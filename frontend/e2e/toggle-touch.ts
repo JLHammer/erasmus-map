@@ -35,7 +35,7 @@ await page.screenshot({ path: `${OUT}/t1-globe.png` });
 
 // Expand a location first, to check that tapping the button doesn't count as a
 // tap on the empty map.
-const first = await page.evaluate(() => window.__locations[0].id);
+const first = await page.evaluate(() => window.__locations[0]!.id);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), first);
 log("expanded", (await state()).expanded);
 await switchToggle(button, { touch: true });

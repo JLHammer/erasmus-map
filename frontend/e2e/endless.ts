@@ -84,7 +84,7 @@ async function dragEast(times: number) {
     const { degrees, frames } = window.__trip;
     window.__trip.on = false;
     const sorted = frames.slice(2).sort((a, b) => a - b);
-    const at = (share: number) => Math.round(sorted[Math.floor(sorted.length * share)] * 10) / 10;
+    const at = (share: number) => Math.round(sorted[Math.floor(sorted.length * share)]! * 10) / 10;
     return { degrees: Math.round(degrees), medianMs: at(0.5), p95Ms: at(0.95) };
   });
 }
@@ -103,12 +103,14 @@ async function difference(a: Buffer, b: Buffer) {
           return ctx.getImageData(0, 0, bitmap.width, bitmap.height).data;
         }),
       );
+      const [a, b] = pixels;
+      if (!a || !b) throw new Error("Two screenshots to compare");
       let different = 0;
-      for (let i = 0; i < pixels[0].length; i += 4) {
-        const d = [0, 1, 2].map((c) => Math.abs(pixels[0][i + c] - pixels[1][i + c]));
+      for (let i = 0; i < a.length; i += 4) {
+        const d = [0, 1, 2].map((c) => Math.abs(a[i + c]! - b[i + c]!)); // same size
         if (Math.max(...d) > 8) different++;
       }
-      return different / (pixels[0].length / 4);
+      return different / (a.length / 4);
     },
     [a, b].map((buffer) => buffer.toString("base64")),
   );

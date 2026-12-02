@@ -15,7 +15,20 @@
  * (hooks/queries/useActivities.ts), so it says nothing: the map still works.
  */
 
-import type { ContentQueryState, ContentStatus } from "../types/content";
+import type { QueryObserverBaseResult } from "@tanstack/react-query";
+
+import type { ContentStatus } from "../types/content";
+
+/**
+ * The parts of the activities query's state (React Query's useQuery result) it reads.
+ * failureCount counts the failed tries in the fetch going on now, and a new fetch
+ * starts it at 0 again. errorUpdateCount counts the fetches that ended in an error,
+ * retries and all, and never goes back to 0.
+ */
+export type ContentQueryState = Pick<
+  QueryObserverBaseResult<readonly unknown[]>,
+  "data" | "failureCount" | "errorUpdateCount" | "fetchStatus"
+>;
 
 /** What the map should say about the activities, or null when there's nothing to say. */
 export function contentStatus({

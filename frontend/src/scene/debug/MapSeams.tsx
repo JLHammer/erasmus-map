@@ -268,9 +268,11 @@ export function MapSeams() {
       const points = Array.from({ length: STEPS + 1 }, (_, i) => toScene(-90 + (180 * i) / STEPS));
       const onScreen = points.map((p) => latLngToScreen(p.lat, p.lng, morph, camera, size));
       const stepLength = (180 / STEPS) * MathUtils.DEG2RAD;
-      for (let i = 1; i < points.length; i++) {
+      for (const [i, to] of points.entries()) {
         const from = points[i - 1];
-        const to = points[i];
+        const fromScreen = onScreen[i - 1];
+        const toScreen = onScreen[i];
+        if (!from || !fromScreen || !toScreen) continue; // the first point starts the first step
         // There's only a cut to cross once the globe has started to unfold.
         if (morph > 0 && Math.abs(to.lng - from.lng) > MAX_STEP_LNG) continue;
         const part = inFront(to) ? front : hidden;
@@ -278,7 +280,7 @@ export function MapSeams() {
         latLngToPosition(to.lat, to.lng, morph, _b);
         part.positions.push(_a.x, _a.y, _a.z, _b.x, _b.y, _b.z);
         part.distances.push((i - 1) * stepLength, i * stepLength);
-        part.screen.push({ from: onScreen[i - 1], to: onScreen[i] });
+        part.screen.push({ from: fromScreen, to: toScreen });
       }
       return { front, hidden };
     };

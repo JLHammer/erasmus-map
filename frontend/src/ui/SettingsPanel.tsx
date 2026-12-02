@@ -15,6 +15,7 @@ import { panelTouchHandlers } from "../lib/panelTouch";
 import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
 import {
   formatSettingValue,
+  isKeyOfKind,
   settingGroups,
   SETTINGS,
   snapToSlider,
@@ -87,16 +88,10 @@ function Groups({ groups }: { groups: ReturnType<typeof settingGroups> }) {
   ));
 }
 
-// Checking the kind doesn't narrow the key's type, hence the casts.
 function Setting({ settingKey }: { settingKey: SettingKey }) {
-  switch (SETTINGS[settingKey].kind) {
-    case "switch":
-      return <SettingSwitch settingKey={settingKey as KeyOfKind<"switch">} />;
-    case "slider":
-      return <SliderControl settingKey={settingKey as KeyOfKind<"slider">} />;
-    case "choice":
-      return <ChoiceControl settingKey={settingKey as KeyOfKind<"choice">} />;
-  }
+  if (isKeyOfKind(settingKey, "switch")) return <SettingSwitch settingKey={settingKey} />;
+  if (isKeyOfKind(settingKey, "slider")) return <SliderControl settingKey={settingKey} />;
+  return <ChoiceControl settingKey={settingKey} />;
 }
 
 function SliderControl({ settingKey }: { settingKey: KeyOfKind<"slider"> }) {

@@ -64,38 +64,37 @@ function replaceOnce(source: string, search: string, replacement: string) {
   return source.replace(search, () => replacement);
 }
 
-/** The uniforms the patched line shader reads. Set every frame with writeFrameUniforms. */
-export type GeoLineUniforms = FrameUniforms;
-
 /**
  * Turns a <Line>'s LineMaterial into one that reads (lat, lng, height) points.
  * Returns its uniforms. Calling it again on the same material returns the same
  * uniforms (React runs effects twice in dev).
  */
-export function makeGeoLineMaterial(material: ShaderMaterial): GeoLineUniforms {
-  if (!material.uniforms.uMorph) {
-    let shader = material.vertexShader;
-    shader = replaceOnce(shader, MAIN, `${geoLinePars}\n${MAIN}`);
-    shader = replaceOnce(
-      shader,
-      START,
-      START.replace("instanceStart", "geoLinePoint( instanceStart )"),
-    );
-    shader = replaceOnce(shader, END, END.replace("instanceEnd", "geoLinePoint( instanceEnd )"));
-    // Outside the clip volume on every corner, so the segment's quad is dropped.
-    shader = replaceOnce(
-      shader,
-      OUTPUT,
-      `${OUTPUT}\n if ( uMorph > 0.0 && geoCrossesAntimeridian( instanceStart, instanceEnd ) ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );`,
-    );
-
-    material.uniforms.uMorph = { value: 0 };
-    material.uniforms.uCentralMeridian = { value: 0 };
-    material.uniforms.uOriginLat = { value: 0 };
-    material.uniforms.uRadius = { value: GLOBE_RADIUS };
-    material.vertexShader = shader;
-    material.needsUpdate = true;
-  }
+export function makeGeoLineMaterial(material: ShaderMaterial): FrameUniforms {
   const { uMorph, uCentralMeridian, uOriginLat } = material.uniforms;
-  return { uMorph, uCentralMeridian, uOriginLat };
+  if (uMorph && uCentralMeridian && uOriginLat) return { uMorph, uCentralMeridian, uOriginLat };
+
+  let shader = material.vertexShader;
+  shader = replaceOnce(shader, MAIN, `${geoLinePars}\n${MAIN}`);
+  shader = replaceOnce(
+    shader,
+    START,
+    START.replace("instanceStart", "geoLinePoint( instanceStart )"),
+  );
+  shader = replaceOnce(shader, END, END.replace("instanceEnd", "geoLinePoint( instanceEnd )"));
+  // Outside the clip volume on every corner, so the segment's quad is dropped.
+  shader = replaceOnce(
+    shader,
+    OUTPUT,
+    `${OUTPUT}\n if ( uMorph > 0.0 && geoCrossesAntimeridian( instanceStart, instanceEnd ) ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );`,
+  );
+
+  const uniforms: FrameUniforms = {
+    uMorph: { value: 0 },
+    uCentralMeridian: { value: 0 },
+    uOriginLat: { value: 0 },
+  };
+  Object.assign(material.uniforms, uniforms, { uRadius: { value: GLOBE_RADIUS } });
+  material.vertexShader = shader;
+  material.needsUpdate = true;
+  return uniforms;
 }

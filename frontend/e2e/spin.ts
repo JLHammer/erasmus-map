@@ -55,7 +55,7 @@ log(
 await page.waitForTimeout(1500);
 log(`turns after ${(TIMING.idleSpinMs + 500) / 1000} s`, await turns());
 
-const id = await page.evaluate(() => window.__locations[0].id);
+const id = await page.evaluate(() => window.__locations[0]!.id);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), id);
 await leaveAlone();
 log("turns with a location expanded", await turns(3000));

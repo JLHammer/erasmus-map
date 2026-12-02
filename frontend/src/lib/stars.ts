@@ -73,7 +73,13 @@ export function buildStars(flat: readonly number[]) {
   const direction = new Vector3();
   const color = new Color();
   for (let i = 0; i < count; i++) {
-    const [ra, dec, magnitude, bv] = flat.slice(i * 4, i * 4 + 4);
+    // Four numbers a star, and i < count keeps all four in the list.
+    const [ra, dec, magnitude, bv] = flat.slice(i * 4, i * 4 + 4) as [
+      number,
+      number,
+      number,
+      number,
+    ];
     // On the sky, right ascension works like longitude and declination like latitude.
     latLngToDirection(dec, ra, direction).toArray(directions, i * 3);
     starColor(bv, color)

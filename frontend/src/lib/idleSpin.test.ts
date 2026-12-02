@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import type { SpinState } from "../types/map";
 import { STILL } from "./controls";
 import {
   IDLE_SPIN_DEG_PER_SECOND,
@@ -10,6 +9,7 @@ import {
   spinCenter,
   spinLatitude,
   spinStartsAt,
+  type SpinState,
 } from "./idleSpin";
 
 const resting: SpinState = {

@@ -51,6 +51,10 @@ export function activitiesQueryOptions(language: Language) {
     queryKey: ["activities", language],
     // Today is read on every fetch, so an activity drops off the day after it ends.
     queryFn: ({ signal }) =>
-      sanityClient.fetch(activitiesQuery, { today: localDate(), lang: language }, { signal }),
+      sanityClient.fetch<ActivitiesQueryResult>(
+        activitiesQuery,
+        { today: localDate(), lang: language },
+        { signal },
+      ),
   });
 }

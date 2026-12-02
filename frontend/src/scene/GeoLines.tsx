@@ -34,8 +34,8 @@ import { geoLineSegments } from "../lib/geoLines";
 import { wantsDetail } from "../lib/lineDetail";
 import { zoomFromAltitude } from "../lib/zoom";
 import type { GeoBuffer } from "../types/geo";
-import { writeFrameUniforms } from "./shaders/geo";
-import { makeGeoLineMaterial, type GeoLineUniforms } from "./shaders/geoLine";
+import { writeFrameUniforms, type FrameUniforms } from "./shaders/geo";
+import { makeGeoLineMaterial } from "./shaders/geoLine";
 
 interface LineStyle {
   color: string;
@@ -64,8 +64,8 @@ function useSegments(text: string) {
 }
 
 export function GeoLines({ url, detailUrl, ...style }: GeoLinesProps) {
-  // FileLoader returns text unless it's given another responseType.
-  const [lowText, detailText] = useLoader(FileLoader, [url, detailUrl]) as string[];
+  // FileLoader returns text unless it's given another responseType: one per URL.
+  const [lowText, detailText] = useLoader(FileLoader, [url, detailUrl]) as [string, string];
   const low = useSegments(lowText);
   const detail = useSegments(detailText);
 
@@ -108,7 +108,7 @@ export function GeoLineLayer({
   // <Line> takes a plain number array. It copies it into its own buffer once.
   const points = useMemo(() => Array.from(segments), [segments]);
   const lineRef = useRef<ComponentRef<typeof Line>>(null);
-  const uniforms = useRef<GeoLineUniforms | null>(null);
+  const uniforms = useRef<FrameUniforms | null>(null);
 
   // Runs after drei's <Line> has created its material, before the first frame draws it.
   useLayoutEffect(() => {

@@ -29,6 +29,7 @@ export const informationQuery = defineQuery(`
 export function informationQueryOptions(language: Language) {
   return queryOptions({
     queryKey: ["information", language],
-    queryFn: ({ signal }) => sanityClient.fetch(informationQuery, { lang: language }, { signal }),
+    queryFn: ({ signal }) =>
+      sanityClient.fetch<InformationQueryResult>(informationQuery, { lang: language }, { signal }),
   });
 }
