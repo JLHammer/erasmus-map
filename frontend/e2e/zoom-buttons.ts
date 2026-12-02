@@ -1,13 +1,13 @@
 // The + and − zoom buttons with touch: one tap each way, quick taps that add up, the
-// limits greying a button out, holding a button down, the flat map, and the keyboard. Prints the store's
-// altitude after each step and saves screenshots.
+// limits greying a button out, holding a button down, the flat map, and the keyboard.
+// Prints the store's altitude after each step and saves screenshots.
 import {
   collectErrors,
   launch,
   log,
   openMap,
   outDir,
-  switchSlider,
+  switchToggle,
   viewToggle,
   waitForSwitch,
 } from "./common.ts";
@@ -120,7 +120,7 @@ log("hold + to the limit", await state());
 log("disabled", await disabled());
 
 // On the flat map, with its own limits.
-await switchSlider(viewToggle(page), { touch: true });
+await switchToggle(viewToggle(page), { touch: true });
 await waitForSwitch(page);
 log("flat: start", await state());
 log("flat: disabled", await disabled());

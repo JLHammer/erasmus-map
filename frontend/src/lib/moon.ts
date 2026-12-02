@@ -1,9 +1,14 @@
+/*
+ * moon.ts: where the moon really is at a given time: the point on Earth it's straight
+ * above, its direction in the scene and which way its north points, for the moon
+ * behind the globe (scene/effects/Moon.tsx).
+ */
+
 import { MathUtils, Vector3 } from "three";
 
 import type { LatLng } from "../types/geo";
 import type { ProjectionFrame } from "../types/map";
-import { latLngToDirection, toFrame, wrapLng } from "./geo";
-import { AXIAL_TILT_DEG } from "./graticule";
+import { AXIAL_TILT_DEG, latLngToDirection, toFrame, wrapLng } from "./geo";
 import { skyDirectionInFrame } from "./stars";
 import { daysSinceJ2000, obliquityDeg, siderealTime } from "./sun";
 
@@ -49,7 +54,10 @@ export function sublunarPoint(date: Date): LatLng {
   return { lat: declination, lng: wrapLng(rightAscension - siderealTime(date)) };
 }
 
-/** Unit vector from the Earth's centre towards the moon, in the scene's frame (see sunDirectionInFrame). */
+/**
+ * Unit vector from the Earth's centre towards the moon, in the scene's frame (see
+ * sunDirectionInFrame).
+ */
 export function moonDirectionInFrame(date: Date, frame: ProjectionFrame, target = new Vector3()) {
   const moon = sublunarPoint(date);
   const { lat, lng } = toFrame(moon.lat, moon.lng, frame);

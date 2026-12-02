@@ -1,5 +1,6 @@
-// The 2D/3D slider with touch: a tap, a quick double tap that reverses mid-switch, a tap
-// on the side that's already on, dragging the knob, and the slider's label. Prints the store's state after each step and saves screenshots.
+// The 2D/3D toggle with touch: a tap, a quick double tap that reverses mid-switch, a tap
+// on the side that's already on, dragging the knob, and the toggle's label. Prints the
+// store's state after each step and saves screenshots.
 import {
   boxOf,
   collectErrors,
@@ -7,7 +8,7 @@ import {
   log,
   openMap,
   outDir,
-  switchSlider,
+  switchToggle,
   viewToggle,
   waitForSwitch,
   type TouchType,
@@ -37,7 +38,7 @@ await page.screenshot({ path: `${OUT}/t1-globe.png` });
 const first = await page.evaluate(() => window.__locations[0].id);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), first);
 log("expanded", (await state()).expanded);
-await switchSlider(button, { touch: true });
+await switchToggle(button, { touch: true });
 await page.waitForTimeout(700);
 log("tap: mid-switch", await state());
 await waitForSwitch(page);
@@ -46,15 +47,15 @@ log("label", await button.getAttribute("aria-label"));
 await page.screenshot({ path: `${OUT}/t2-flat.png` });
 
 // Tap twice: the second tap, once the switch is under way, reverses it.
-await switchSlider(button, { touch: true });
+await switchToggle(button, { touch: true });
 await page.waitForFunction(() => window.__store.getState().morphProgress < 0.7);
 const before = await state();
-await switchSlider(button, { touch: true });
+await switchToggle(button, { touch: true });
 await page.waitForTimeout(300);
 log("reverse: before / after", [before, await state()]);
 await waitForSwitch(page);
 log("reverse: settled", await state());
-await switchSlider(button, { touch: true });
+await switchToggle(button, { touch: true });
 await waitForSwitch(page);
 log("back to globe", await state());
 log("label", await button.getAttribute("aria-label"));
@@ -65,12 +66,12 @@ const box = await boxOf(button);
 await button.tap({ position: { x: box.width * 0.75, y: box.height / 2 } });
 log("tap on 3D, already on", (await state()).view);
 
-// Drags the knob with one finger, to each fraction of the slider's width in turn. The view
+// Drags the knob with one finger, to each fraction of the toggle's width in turn. The view
 // should only switch when the finger lets go.
 const cdp = await page.context().newCDPSession(page);
 const knobX = () =>
   button.evaluate((el) => {
-    if (!el.firstElementChild) throw new Error("No knob in the 2D/3D slider");
+    if (!el.firstElementChild) throw new Error("No knob in the 2D/3D toggle");
     return Math.round(new DOMMatrix(getComputedStyle(el.firstElementChild).transform).e);
   });
 const touch = (type: TouchType, fraction?: number) =>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { SliderSetting } from "../types/settings";
 import {
   ACCESSIBILITY_KEYS,
   defaultSettings,
@@ -14,7 +15,6 @@ import {
   settingsToSave,
   snapToSlider,
   validValue,
-  type SliderSetting,
 } from "./settings";
 
 const slider: SliderSetting = {

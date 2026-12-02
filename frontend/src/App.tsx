@@ -3,7 +3,7 @@ import { lazy, Suspense } from "react";
 import { useBackgroundRefresh } from "./hooks/queries/useBackgroundRefresh";
 import { useIdleReset } from "./hooks/useIdleReset";
 import { useLanguageSync } from "./hooks/useLanguageSync";
-import { useNewsDrawerSync } from "./hooks/useNewsDrawer";
+import { useNewsDrawerSync } from "./hooks/useNewsDrawerSync";
 import { useReduceMotionSync } from "./hooks/useReduceMotionSync";
 import { useTouchTracking } from "./hooks/useTouchTracking";
 import { MapScene } from "./scene/MapScene";

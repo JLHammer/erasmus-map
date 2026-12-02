@@ -9,8 +9,8 @@
  * way, with longitudes past ±180 where needed. Where the flat map is cut open (the
  * frame's antimeridian, opposite the central meridian) depends on the view switch
  * (see relativeLng), so the line shader, not this file,
- * hides the one segment that crosses it. The result is a GeoBuffer of (lat, lng, height) points, which
- * scene/GeoLines.tsx passes straight to the line shader, so the lines morph
+ * hides the one segment that crosses it. The result is a GeoBuffer of (lat, lng, height)
+ * points, which scene/GeoLines.tsx passes straight to the line shader, so the lines morph
  * together with the globe.
  *
  * Borders that aren't settled (disputed, ceasefire lines) are dashed, as on most maps.

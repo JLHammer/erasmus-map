@@ -1,5 +1,12 @@
+/*
+ * stars.ts: the star field behind the globe (scene/effects/Stars.tsx): each star's
+ * brightness, size and colour from its catalogue magnitude and colour index, and the
+ * sky's turn with the time of day, so the stars sit where they really are.
+ */
+
 import { Color, MathUtils, Matrix3, Matrix4, Vector3 } from "three";
 
+import { theme } from "../styles/theme";
 import type { ProjectionFrame } from "../types/map";
 import { latLngToDirection, toFrame, wrapLng } from "./geo";
 import { siderealTime } from "./sun";
@@ -21,10 +28,11 @@ const SIZE = { faintest: 1.5, brightest: 3.5 };
 const STAR_TINT = 0.35;
 
 /** Star colours by B−V colour index: hot blue-white, sun-like white, cool orange. */
-const HOT_COLOR = new Color("#AFC6FF");
-const MID_COLOR = new Color("#FFFFFF");
-const COOL_COLOR = new Color("#FFC48A");
-const WHITE = new Color("#FFFFFF");
+const HOT_COLOR = new Color(theme.colors.starHot);
+const MID_COLOR = new Color(theme.colors.starMid);
+const COOL_COLOR = new Color(theme.colors.starCool);
+/** What the colours are toned down towards (STAR_TINT): plain white, not a theme colour. */
+const WHITE = new Color(1, 1, 1);
 
 /** 0 for the faintest star in the file, 1 for the brightest. */
 function brightnessRank(magnitude: number) {

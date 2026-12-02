@@ -8,9 +8,9 @@ import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { SCREEN_MARGIN_PX } from "../lib/placement";
+import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX, SCREEN_MARGIN_PX } from "../lib/placement";
 import { ACCESSIBILITY_PANEL_ID } from "./AccessibilityPanel";
-import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX, roundButton } from "./panelStyles";
+import { PanelButton } from "./PanelButton";
 
 export function AccessibilityButton() {
   const accessibilityOpen = useMapStore((s) => s.accessibilityOpen);
@@ -18,23 +18,17 @@ export function AccessibilityButton() {
   const { t } = useLanguage();
 
   return (
-    <Button
-      type="button"
-      aria-label={t.settingGroups.accessibility}
-      aria-expanded={accessibilityOpen}
-      aria-controls={ACCESSIBILITY_PANEL_ID}
+    <Placed
+      icon={CirclePersonArmsSpread}
+      label={t.settingGroups.accessibility}
+      open={accessibilityOpen}
+      panelId={ACCESSIBILITY_PANEL_ID}
       onClick={toggleAccessibility}
-    >
-      <CirclePersonArmsSpread size={24} aria-hidden="true" />
-    </Button>
+    />
   );
 }
 
-const Button = styled.button`
-  ${roundButton}
-  position: fixed;
+const Placed = styled(PanelButton)`
   right: ${SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX}px;
   bottom: ${SCREEN_MARGIN_PX}px;
-  background-color: ${({ theme }) => theme.colors.glass};
-  backdrop-filter: blur(8px);
 `;

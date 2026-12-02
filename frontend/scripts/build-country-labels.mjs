@@ -11,7 +11,7 @@
 // entry per country: [ISO 3166-1 alpha-2 code, latitude, longitude, the web-map zoom
 // level the name first shows at, Natural Earth's label rank (1 = most important)].
 // There are no names: the app writes them in the screen's language with
-// Intl.DisplayNames, as it does for the countries in the info box.
+// Intl.DisplayNames, as it does for the countries in the activity panel.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -24,7 +24,10 @@ if (!input) {
 }
 const out = fileURLToPath(new URL("../public/geo/country-labels.json", import.meta.url));
 
-/** One entry per code. Some codes cover several features (AU: Australia and two island territories). */
+/**
+ * One entry per code. Some codes cover several features (AU: Australia and two island
+ * territories).
+ */
 const byCode = new Map();
 for (const { properties: p } of JSON.parse(readFileSync(input, "utf8")).features) {
   // ISO_A2_EH fills in the codes ISO_A2 leaves out (France, Norway). Places without

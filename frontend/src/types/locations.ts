@@ -1,6 +1,9 @@
 import type { LatLng } from "./geo";
 
-/** The fields grouping needs from an activity. The real one (sanity/groq/activities.ts) has more. */
+/**
+ * The fields grouping needs from an activity. The real one (sanity/groq/activities.ts)
+ * has more.
+ */
 export interface LocatedActivity {
   location: {
     _id: string;

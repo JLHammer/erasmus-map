@@ -1,5 +1,5 @@
 /*
- * Panel: the pieces the info box and the information, news and settings panels
+ * Panel: the pieces the activity panel and the information, news and settings panels
  * share, so they look the same: the frame, its close and back buttons, the scrolling part, a photo
  * with its credit, a row of photos to swipe through, the text area and the styles
  * for rich text.
@@ -9,8 +9,9 @@ import { ChevronLeft, X } from "lucide-react";
 import styled from "styled-components";
 
 import { useLanguage } from "../hooks/useLanguage";
+import { PANEL_WIDTH_PX, PHOTO_HEIGHT_PX } from "../lib/placement";
 import { imageUrl } from "../sanity/image";
-import { PANEL_WIDTH_PX, PHOTO_HEIGHT_PX, roundButton } from "./panelStyles";
+import { roundButton } from "../styles/roundButton";
 
 /** The frame. The caller sets its max-height, which depends on where it sits. */
 export const Panel = styled.article`
@@ -20,22 +21,22 @@ export const Panel = styled.article`
   width: min(${PANEL_WIDTH_PX}px, calc(100vw - 32px));
   overflow: hidden;
   border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 10px;
+  border-radius: ${({ theme }) => theme.radiusPx.panel}px;
   background-color: ${({ theme }) => theme.colors.panel};
-  backdrop-filter: blur(16px);
+  backdrop-filter: blur(${({ theme }) => theme.blurPx.panel}px);
   box-shadow: 0 16px 48px ${({ theme }) => theme.colors.shadow};
 `;
 
 export function CloseButton({ onClick }: { onClick: () => void }) {
   const { t } = useLanguage();
   return (
-    <CloseButtonStyled type="button" aria-label={t.close} onClick={onClick}>
+    <CloseIconButton type="button" aria-label={t.close} onClick={onClick}>
       <X size={20} strokeWidth={2.5} absoluteStrokeWidth aria-hidden="true" />
-    </CloseButtonStyled>
+    </CloseIconButton>
   );
 }
 
-const CloseButtonStyled = styled.button`
+const CloseIconButton = styled.button`
   ${roundButton}
   position: absolute;
   top: 12px;
@@ -45,17 +46,20 @@ const CloseButtonStyled = styled.button`
   background-color: ${({ theme }) => theme.colors.panel};
 `;
 
-/** Back to the panel's previous page (a news item to the list), mirroring the close button in the top-left corner. */
+/**
+ * Back to the panel's previous page (a news item to the list), mirroring the close button
+ * in the top-left corner.
+ */
 export function BackButton({ onClick }: { onClick: () => void }) {
   const { t } = useLanguage();
   return (
-    <BackButtonStyled type="button" aria-label={t.back} onClick={onClick}>
+    <BackIconButton type="button" aria-label={t.back} onClick={onClick}>
       <ChevronLeft size={22} strokeWidth={2.5} absoluteStrokeWidth aria-hidden="true" />
-    </BackButtonStyled>
+    </BackIconButton>
   );
 }
 
-const BackButtonStyled = styled.button`
+const BackIconButton = styled.button`
   ${roundButton}
   position: absolute;
   top: 12px;
@@ -74,7 +78,7 @@ export const Scroller = styled.div`
 `;
 
 /** One photo at the panel's full width. */
-export const Photo = styled.figure`
+const Photo = styled.figure`
   position: relative;
   flex: 0 0 100%;
   margin: 0;
@@ -90,7 +94,8 @@ export const Photo = styled.figure`
 
 /** A photo from Sanity, with its title (also its alt text) and photographer. */
 type PanelImage = Parameters<typeof imageUrl>[0] & {
-  _key: string;
+  /** Sanity's key in an array of images; a single image has none. */
+  _key?: string;
   title: string | null;
   author: string | null;
 };
@@ -100,8 +105,8 @@ export function Photos({ images }: { images: readonly PanelImage[] }) {
   const { t } = useLanguage();
   return (
     <PhotoRow>
-      {images.map((image) => (
-        <Photo key={image._key}>
+      {images.map((image, index) => (
+        <Photo key={image._key ?? index}>
           <img
             src={imageUrl(image)
               .width(PANEL_WIDTH_PX * 2)
@@ -136,14 +141,14 @@ const PhotoRow = styled.div`
 `;
 
 /** The photographer's name, in the photo's bottom-right corner. */
-export const PhotoCredit = styled.figcaption`
+const PhotoCredit = styled.figcaption`
   position: absolute;
   right: 0;
   bottom: 0;
   padding: 2px 8px;
-  border-top-left-radius: 8px;
+  border-top-left-radius: ${({ theme }) => theme.radiusPx.card}px;
   background-color: ${({ theme }) => theme.colors.scrim};
-  font-size: 12px;
+  font-size: ${({ theme }) => theme.fontSizePx.caption}px;
 `;
 
 export const Content = styled.div<{ $clearCloseButton: boolean }>`
@@ -156,7 +161,7 @@ export const Content = styled.div<{ $clearCloseButton: boolean }>`
 `;
 
 export const Title = styled.h2`
-  font-size: 24px;
+  font-size: ${({ theme }) => theme.fontSizePx.title}px;
 `;
 
 /** Styles the elements PortableText renders: paragraphs, h3 headings and lists. */
@@ -171,7 +176,7 @@ export const RichText = styled.div`
 
   h3 {
     margin: 1em 0 0.25em;
-    font-size: 18px;
+    font-size: ${({ theme }) => theme.fontSizePx.heading}px;
   }
 
   ul,

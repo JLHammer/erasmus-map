@@ -1,14 +1,19 @@
+/*
+ * MapScene: the 3D canvas and everything in it: the globe, the map lines, labels and
+ * pins, the sky (sun, moon, stars, atmosphere), the camera and the touch controls.
+ */
+
 import { lazy, Suspense } from "react";
 import { Canvas } from "@react-three/fiber";
 
 import { useMapLocations } from "../hooks/queries/useActivities";
 import { useSettingsStore } from "../hooks/store/settingsStore";
-import { useNewsDrawerOpen } from "../hooks/useNewsDrawer";
+import { useNewsDrawerOpen } from "../hooks/useNewsDrawerOpen";
 import { CAMERA_FOV } from "../lib/zoom";
 import { theme } from "../styles/theme";
 import { ActivityChips } from "../ui/ActivityChips";
+import { ActivityPanel } from "../ui/ActivityPanel";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
-import { InfoBox } from "../ui/InfoBox";
 import { BackgroundTap } from "./BackgroundTap";
 import { CameraRig } from "./CameraRig";
 import { Atmosphere } from "./effects/Atmosphere";
@@ -101,10 +106,10 @@ export function MapScene() {
         <CameraRig newsDrawerOpen={newsDrawerOpen} />
         {/* HTML overlays for the expanded location (see HtmlOverlay). */}
         <ActivityChips locations={locations} />
-        <InfoBox locations={locations} />
+        <ActivityPanel locations={locations} />
         <TouchControls />
         <ReloadOnContextLoss />
-        {/* Debug tools, e.g. the specs probe and where the globe is cut open (see scene/debug/). */}
+        {/* Debug tools, e.g. the specs probe and where the globe is cut open (scene/debug/). */}
         {DebugScene && (
           <Suspense fallback={null}>
             <DebugScene />

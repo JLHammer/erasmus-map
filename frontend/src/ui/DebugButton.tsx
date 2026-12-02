@@ -9,9 +9,9 @@ import styled from "styled-components";
 
 import { useDebugStore } from "../hooks/store/debugStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { SCREEN_MARGIN_PX } from "../lib/placement";
+import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX, SCREEN_MARGIN_PX } from "../lib/placement";
 import { DEBUG_PANEL_ID } from "./DebugPanel";
-import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX, roundButton } from "./panelStyles";
+import { PanelButton } from "./PanelButton";
 
 export function DebugButton() {
   const on = useDebugStore((s) => s.on);
@@ -19,23 +19,18 @@ export function DebugButton() {
   const { t } = useLanguage();
 
   return (
-    <Button
-      type="button"
-      aria-label={t.debug.mode}
-      aria-pressed={on}
-      aria-controls={DEBUG_PANEL_ID}
+    <Placed
+      icon={Bug}
+      label={t.debug.mode}
+      open={on}
+      panelId={DEBUG_PANEL_ID}
       onClick={toggleDebug}
-    >
-      <Bug size={22} aria-hidden="true" />
-    </Button>
+      pressed
+    />
   );
 }
 
-const Button = styled.button`
-  ${roundButton}
-  position: fixed;
+const Placed = styled(PanelButton)`
   right: ${SCREEN_MARGIN_PX + 2 * (ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX)}px;
   bottom: ${SCREEN_MARGIN_PX}px;
-  background-color: ${({ theme }) => theme.colors.glass};
-  backdrop-filter: blur(8px);
 `;

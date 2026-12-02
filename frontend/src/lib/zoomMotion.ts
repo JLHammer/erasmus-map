@@ -20,36 +20,30 @@
  * stops it dead.
  */
 
-import type { ZoomDirection } from "./zoom";
+import type { ZoomDirection, ZoomMotion } from "../types/zoom";
 
 /** Full speed, in zoom steps per second: one step every 0.6 s. */
 export const ZOOM_BUTTON_SPEED = 1 / 0.6;
-/** How fast it speeds up, and slows down to finish a tap's step, in zoom steps per second²: full speed in about 0.15 s. */
+/**
+ * How fast it speeds up, and slows down to finish a tap's step, in zoom steps per
+ * second²: full speed in about 0.15 s.
+ */
 const ACCELERATION = 11;
-/** How fast it stops when a hold is let go, in zoom steps per second²: from full speed in about 0.04 s. */
+/**
+ * How fast it stops when a hold is let go, in zoom steps per second²: from full speed in
+ * about 0.04 s.
+ */
 const HOLD_BRAKING = 40;
 /** A press let go within this many seconds is a tap, which zooms a full step. */
 export const ZOOM_TAP_SECONDS = 0.25;
 /** Closer to its stop than this, in zoom steps, it's there. */
 const ARRIVED = 1e-4;
 
-/** With reduced motion, how long a button must be held after its first jump before it zooms on its own, in ms. */
+/**
+ * With reduced motion, how long a button must be held after its first jump before it
+ * zooms on its own, in ms.
+ */
 export const ZOOM_HOLD_DELAY_MS = 300;
-
-export interface ZoomMotion {
-  direction: ZoomDirection;
-  /** Zoom steps moved since this movement began. */
-  travelled: number;
-  /** Zoom steps per second, never negative. */
-  speed: number;
-  /** Where it stops once let go, in zoom steps from where it began. Ignored while held. */
-  stopAt: number;
-  held: boolean;
-  /** Seconds since the latest press, while held: whether letting go is a tap or ends a hold. */
-  heldFor: number;
-  /** How fast it slows down once let go, in zoom steps per second². */
-  braking: number;
-}
 
 /**
  * A button pressed: a new movement, or, while one is still going the same way, the

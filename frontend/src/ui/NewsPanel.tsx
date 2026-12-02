@@ -2,7 +2,7 @@
  * NewsPanel: the news list, as a drawer down the left-hand side (lib/newsDrawer.ts).
  * On a wide screen it runs from top to bottom against the screen's edges, with only
  * its right edge drawn, and the news button, the DA/EN
- * slider and the © beside it, and the map moves over to make room. On a narrow screen
+ * toggle and the © beside it, and the map moves over to make room. On a narrow screen
  * it fills the left-hand side below the news button, above the ©, over the map.
  * It's open from the start, so passers-by see the news without touching anything,
  * and the idle reset opens it again. The news button opens and closes it.
@@ -10,7 +10,7 @@
  * It stays in the page while shut, out of sight, so it can slide in and out.
  */
 
-import { useId, useLayoutEffect, useRef, type PointerEvent } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { PortableText } from "@portabletext/react";
 import styled from "styled-components";
 
@@ -19,20 +19,12 @@ import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { formatDate } from "../lib/dates";
 import { NEWS_DRAWER_MIN_SCREEN_PX, NEWS_DRAWER_WIDTH_PX } from "../lib/newsDrawer";
-import { SCREEN_MARGIN_PX } from "../lib/placement";
+import { panelTouchHandlers } from "../lib/panelTouch";
+import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
 import { plainText } from "../lib/richText";
 import type { NewsItem } from "../sanity/groq/news";
 import { imageUrl } from "../sanity/image";
-import {
-  BackButton,
-  Content,
-  Panel,
-  Photos,
-  RichText,
-  Scroller,
-  Title,
-} from "./Panel";
-import { DOCKED_PANEL_BOTTOM_PX, DOCKED_PANEL_TOP_PX } from "./panelStyles";
+import { BackButton, Content, Panel, Photos, RichText, Scroller, Title } from "./Panel";
 
 /** For the news button's aria-controls. */
 export const NEWS_PANEL_ID = "news-panel";
@@ -47,20 +39,17 @@ const BELOW_BUTTONS_PX = 68;
 const SCROLLER_ATTRIBUTE = "data-news-scroller";
 
 const backToList = () => useMapStore.getState().openNewsItem(null);
-const handlePointerDown = (event: PointerEvent) =>
-  useMapStore.getState().touchStart(event.timeStamp);
-const handlePointerUp = (event: PointerEvent) => useMapStore.getState().touchEnd(event.timeStamp);
 
 export function NewsPanel() {
   const newsOpen = useMapStore((s) => s.newsOpen);
   const newsItemId = useMapStore((s) => s.newsItemId);
   const { data: news } = useNews();
   const { t } = useLanguage();
-  const boxRef = useRef<HTMLElement>(null);
+  const frameRef = useRef<HTMLElement>(null);
 
   // Opened again, the list starts at the top, as it did when the panel was first shown.
   useLayoutEffect(() => {
-    if (newsOpen) boxRef.current?.querySelector(`[${SCROLLER_ATTRIBUTE}]`)?.scrollTo({ top: 0 });
+    if (newsOpen) frameRef.current?.querySelector(`[${SCROLLER_ATTRIBUTE}]`)?.scrollTo({ top: 0 });
   }, [newsOpen]);
 
   if (!news?.length) return null;
@@ -68,21 +57,19 @@ export function NewsPanel() {
   const item = newsItemId ? news.find((n) => n._id === newsItemId) : undefined;
 
   return (
-    <Box
-      ref={boxRef}
+    <Frame
+      ref={frameRef}
       as="aside"
       id={NEWS_PANEL_ID}
       aria-label={t.news}
       $open={newsOpen}
       // Shut, it's out of sight and out of reach of the keyboard and screen readers.
       inert={!newsOpen}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
+      {...panelTouchHandlers}
     >
       {/* Keyed, so each view starts scrolled to the top. */}
       {item ? <NewsArticle key={item._id} item={item} /> : <NewsList key="list" news={news} />}
-    </Box>
+    </Frame>
   );
 }
 
@@ -165,11 +152,11 @@ function NewsArticle({ item }: { item: NewsItem }) {
  * Slides in from the left edge as --news-progress (GlobalStyle) runs from 0 to 1, and
  * is hidden once it's out of sight, after the slide.
  */
-const Box = styled(Panel)<{ $open: boolean }>`
+const Frame = styled(Panel)<{ $open: boolean }>`
   position: fixed;
   /* Narrow screen: the left-hand side, between the buttons along the top and the credits button. */
-  top: ${DOCKED_PANEL_TOP_PX}px;
-  bottom: ${DOCKED_PANEL_BOTTOM_PX}px;
+  top: ${PANEL_TOP_PX}px;
+  bottom: ${PANEL_BOTTOM_PX}px;
   left: ${SCREEN_MARGIN_PX}px;
   /* Shut, clear of the screen, shadow and all. */
   transform: translateX(calc((var(--news-progress) - 1) * (100% + 64px)));
@@ -224,7 +211,7 @@ const ItemButton = styled.button`
 const Thumbnail = styled.img`
   width: ${THUMBNAIL_PX}px;
   height: ${THUMBNAIL_PX}px;
-  border-radius: 6px;
+  border-radius: ${({ theme }) => theme.radiusPx.thumbnail}px;
   object-fit: cover;
 `;
 
@@ -237,13 +224,13 @@ const ItemText = styled.span`
 
 const DateLine = styled.span`
   color: ${({ theme }) => theme.colors.textMuted};
-  font-size: 13px;
+  font-size: ${({ theme }) => theme.fontSizePx.small}px;
 `;
 
 const ItemTitle = styled.span`
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: ${({ theme }) => theme.fontSizePx.subheading}px;
+  font-weight: ${({ theme }) => theme.fontWeight.semibold};
+  line-height: ${({ theme }) => theme.lineHeight.snug};
 `;
 
 /** The start of the text, cut off after two lines. */
@@ -254,6 +241,6 @@ const Excerpt = styled.span`
   -webkit-line-clamp: 2;
   line-clamp: 2;
   color: ${({ theme }) => theme.colors.textMuted};
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: ${({ theme }) => theme.fontSizePx.detail}px;
+  line-height: ${({ theme }) => theme.lineHeight.relaxed};
 `;

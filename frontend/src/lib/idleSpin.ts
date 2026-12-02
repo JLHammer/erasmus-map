@@ -3,10 +3,11 @@
  * to draw passers-by in (the "Slow spin when idle" requirement).
  *
  * It starts IDLE_SPIN_DELAY_MS after the last touch on the screen (the map, a panel
- * or a button, but not the docks or the two sliders, which work on their own, nor the
+ * or a button, but not the docks or the two toggles, which work on their own, nor the
  * touch that folds the docks away: see useTouchTracking), at full speed, and stops dead
- * at the next touch. Switching it on in the dock starts it straight away,
- * without the wait, until the next touch. It turns west to east like the real Earth, so places
+ * at the next touch. Switching it on in the dock starts it straight away, without the
+ * wait, until the next touch, and so does switching back from 2D to 3D with it on,
+ * once the globe has folded back. It turns west to east like the real Earth, so places
  * further west keep coming into view. When the spin stops, the globe stays where it
  * got to; it doesn't fly back.
  *
@@ -23,6 +24,7 @@
  */
 
 import type { LatLng } from "../types/geo";
+import type { SpinState } from "../types/map";
 import { wrapLng } from "./geo";
 import { subsolarPoint } from "./sun";
 
@@ -34,37 +36,25 @@ import { subsolarPoint } from "./sun";
 export const IDLE_SPIN_DELAY_MS = 10_000;
 
 /** Full speed, in degrees of longitude per second: one turn every two minutes. */
-export const IDLE_SPIN_DEG_PER_S = 3;
+export const IDLE_SPIN_DEG_PER_SECOND = 3;
 
 /**
  * How far above the middle of the globe the sun passes during the spin, in degrees as
  * seen from the camera. At the default zoom the globe's edge is at 19.5° and the
  * screen's top edge at 22.5°, so the sun passes right above the globe.
  */
-const SUN_ABOVE_CENTRE_DEG = 20;
+const SUN_ABOVE_CENTER_DEG = 20;
 
 /** How quickly the latitude eases over: the time constant, so about 95 % there after three. */
-const LATITUDE_EASE_S = 3;
+const LATITUDE_EASE_SECONDS = 3;
 /** The easing itself fades in over this long, so the globe doesn't jolt when the spin starts. */
-const LATITUDE_RAMP_S = 2;
+const LATITUDE_RAMP_SECONDS = 2;
 
 /**
  * Marks something in the page whose touches don't count as using the screen
- * (useTouchTracking), and so don't stop the spin: the sliders (ui/Slider.tsx).
+ * (useTouchTracking), and so don't stop the spin: the toggles (ui/Toggle.tsx).
  */
 export const SPIN_IGNORE_ATTRIBUTE = "data-spin-ignore";
-
-/** The parts of the map's state that decide whether it may spin. */
-export interface SpinState {
-  view: "globe" | "flat";
-  morphProgress: number;
-  isTouching: boolean;
-  /** The finger down is the one that closed the docks, which doesn't stop the spin. */
-  closingTouch: boolean;
-  expandedLocationIds: readonly string[];
-  returnTo: unknown;
-  flickVelocity: { x: number; y: number };
-}
 
 /** True when the map is resting on the globe with nothing going on, so it may spin. */
 export function maySpin(s: SpinState) {
@@ -98,32 +88,32 @@ export function spinStartsAt(lastTouchAt: number, switchedOnAt: number | null) {
  * out from the last touch, a touch drops it straight back to 0.
  */
 export function idleSpinSpeed(sinceStartMs: number) {
-  return sinceStartMs >= 0 ? IDLE_SPIN_DEG_PER_S : 0;
+  return sinceStartMs >= 0 ? IDLE_SPIN_DEG_PER_SECOND : 0;
 }
 
 /**
  * The latitude the spin eases to. The camera looks through the globe's centre, at the
  * opposite latitude on the far side; the sun shows above the globe when it stands
- * SUN_ABOVE_CENTRE_DEG north of that. So it follows the season, from about 43° N in
+ * SUN_ABOVE_CENTER_DEG north of that. So it follows the season, from about 43° N in
  * December to 3° S in June.
  */
 export function spinLatitude(date: Date) {
-  return SUN_ABOVE_CENTRE_DEG - subsolarPoint(date).lat;
+  return SUN_ABOVE_CENTER_DEG - subsolarPoint(date).lat;
 }
 
 /**
  * The centre `dt` seconds of spin later: further west, and closer to the latitude
- * `targetLat` (see spinLatitude). `spunForS` is how long this spin has lasted.
+ * `targetLat` (see spinLatitude). `spunForSeconds` is how long this spin has lasted.
  */
 export function spinCenter(
   center: LatLng,
   speedDegPerS: number,
   dt: number,
   targetLat: number,
-  spunForS: number,
+  spunForSeconds: number,
 ): LatLng {
-  const ramp = Math.min(1, spunForS / LATITUDE_RAMP_S);
-  const step = 1 - Math.exp((-dt * ramp) / LATITUDE_EASE_S);
+  const ramp = Math.min(1, spunForSeconds / LATITUDE_RAMP_SECONDS);
+  const step = 1 - Math.exp((-dt * ramp) / LATITUDE_EASE_SECONDS);
   return {
     lat: center.lat + (targetLat - center.lat) * step,
     lng: wrapLng(center.lng - speedDegPerS * dt),

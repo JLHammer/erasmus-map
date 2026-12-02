@@ -1,6 +1,6 @@
 # Erasmus+ World Map
 
-An interactive world map for the Globalisation Department at Techcollege, built to run on a touchscreen. It shows the school's current Erasmus+ activities at their real locations, on either a 3D globe or a flat 2D map. Tapping an activity opens an info box with details. All content (activities, news, office info) comes from Sanity CMS.
+An interactive world map for the Globalisation Department at Techcollege, built to run on a touchscreen. It shows the school's current Erasmus+ activities at their real locations, on either a 3D globe or a flat 2D map. Tapping an activity opens an activity panel with details. All content (activities, news, office info) comes from Sanity CMS.
 
 ## Repository structure
 
@@ -79,12 +79,12 @@ See [`frontend/README.md`](frontend/README.md) and [`studio/README.md`](studio/R
 
 ### Frontend and Studio
 
-| Package               | Used for                                                                                                                     |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `react` / `react-dom` | UI framework for the app and the Studio                                                                                      |
-| `typescript`          | Static typing across the codebase                                                                                            |
-| `styled-components`   | Styling. In the frontend it styles the overlay UI (info box, news panel, view toggle) and theme. The Studio needs it to run. |
-| `oxlint`              | Linting, with a `.oxlintrc.json` in each folder                                                                              |
+| Package               | Used for                                                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `react` / `react-dom` | UI framework for the app and the Studio                                                                                            |
+| `typescript`          | Static typing across the codebase                                                                                                  |
+| `styled-components`   | Styling. In the frontend it styles the overlay UI (activity panel, news panel, view toggle) and theme. The Studio needs it to run. |
+| `oxlint`              | Linting, with a `.oxlintrc.json` in each folder                                                                                    |
 
 Both folders use identical versions of these.
 
@@ -101,7 +101,7 @@ Both folders use identical versions of these.
 | `@sanity/client`                 | Fetching content from the Sanity CMS                                                                  |
 | `groq`                           | Writing GROQ queries for Sanity content                                                               |
 | `@sanity/image-url`              | Building image URLs from Sanity image assets                                                          |
-| `@portabletext/react`            | Rendering Sanity's rich text (Portable Text), e.g. an activity's description in the info box          |
+| `@portabletext/react`            | Rendering Sanity's rich text (Portable Text), e.g. an activity's description in the activity panel    |
 | `@tanstack/react-query`          | Fetching and caching Sanity data, with periodic refetching                                            |
 | `@tanstack/react-query-devtools` | Inspecting the query cache during development (left out of production builds)                         |
 | `supercluster`                   | Grouping location pins that are close together into clusters, based on zoom level                     |
@@ -134,7 +134,7 @@ The app shows these credits too, in the credits panel behind the © button in th
 | Country label points (1:50m)      | `frontend/public/geo/country-labels.json`           | [Natural Earth](https://www.naturalearthdata.com/) `ne_50m_admin_0_countries`                    | Public domain                                             |
 | Stars (to magnitude 5.5)          | `frontend/public/sky/stars.json`                    | [Yale Bright Star Catalogue](http://tdc-www.harvard.edu/catalogs/bsc5.html), 5th edition         | Public domain                                             |
 
-The stars are converted by `frontend/scripts/build-stars.mjs`, the coastlines and borders by `frontend/scripts/build-geo-lines.mjs`, and the country label points by `frontend/scripts/build-country-labels.mjs` (how to run each is at the top of the script). The label points hold only each country's code, label position and zoom level: the names come from the browser's `Intl.DisplayNames`, in Danish or English, except two shortened English ones and 16 Danish ones from [Statistics Denmark's country list](https://www.dst.dk/da/Statistik/dokumentation/nomenklaturer/lande-iso) (`frontend/src/lib/countryNames.ts`).
+The stars are converted by `frontend/scripts/build-stars.mjs`, the coastlines and borders by `frontend/scripts/build-geo-lines.mjs`, and the country label points by `frontend/scripts/build-country-labels.mjs` (how to run each is at the top of the script). The label points hold only each country's code, label position and zoom level: the names come from the browser's `Intl.DisplayNames`, in Danish or English, except two shortened English ones and 16 Danish ones from [Statistics Denmark's country list](https://www.dst.dk/da/Statistik/dokumentation/nomenklaturer/lande-iso) (`frontend/src/i18n/countryNames.ts`).
 
 The Natural Earth files are the GeoJSON versions from [natural-earth-vector](https://github.com/nvkelso/natural-earth-vector/tree/master/geojson), slimmed down for the map: coordinates rounded to 4 decimals (about 11 m) and properties removed, except each border's type (`FEATURECLA`), which tells disputed borders from settled ones. Each also comes simplified (`coastlines-low.json`, `borders-low.json`), for every zoom but the closest: no line strays more than 2.5 km from the full one, which is under a pixel where it shows. The country label points are rounded to 2 decimals. Which borders the map shows follows Denmark's position first, then the EU's: lines neither regards as a border are left out (Crimea, the Green Line on Cyprus, Somaliland, Hong Kong, Macao), the Kerch Strait is Ukraine's border with Russia, the Golan Heights' line is on the Israeli side, Western Sahara's is its border with Morocco, and the other borders that aren't settled are dashed.
 

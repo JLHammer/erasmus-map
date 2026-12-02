@@ -15,7 +15,10 @@
  * the finger, which would change their size, which would move them again.
  */
 
-import type { DockSide } from "./settings";
+import type { DockSide } from "../types/settings";
+
+/** A motion transition that ends at once: the docks' animations with reduced motion on. */
+export const INSTANT_TRANSITION = { duration: 0 };
 
 /**
  * Marks the docks and their icons in the page, with the side as its value. Touches on

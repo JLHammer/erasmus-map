@@ -9,7 +9,7 @@ import styled from "styled-components";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { SCREEN_MARGIN_PX } from "../lib/placement";
-import { roundButton } from "./panelStyles";
+import { PanelButton } from "./PanelButton";
 import { SETTINGS_PANEL_ID } from "./SettingsPanel";
 
 export function SettingsButton() {
@@ -18,23 +18,17 @@ export function SettingsButton() {
   const { t } = useLanguage();
 
   return (
-    <Button
-      type="button"
-      aria-label={t.settings}
-      aria-expanded={settingsOpen}
-      aria-controls={SETTINGS_PANEL_ID}
+    <Placed
+      icon={Settings}
+      label={t.settings}
+      open={settingsOpen}
+      panelId={SETTINGS_PANEL_ID}
       onClick={toggleSettings}
-    >
-      <Settings size={22} aria-hidden="true" />
-    </Button>
+    />
   );
 }
 
-const Button = styled.button`
-  ${roundButton}
-  position: fixed;
+const Placed = styled(PanelButton)`
   right: ${SCREEN_MARGIN_PX}px;
   bottom: ${SCREEN_MARGIN_PX}px;
-  background-color: ${({ theme }) => theme.colors.glass};
-  backdrop-filter: blur(8px);
 `;

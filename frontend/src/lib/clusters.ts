@@ -12,8 +12,13 @@
 
 import Supercluster from "supercluster";
 
-import type { ClusterFrame, ClusterInput, MapMarkerItem } from "../types/clusters";
-import type { LatLng } from "../types/geo";
+import type {
+  ClusterFrame,
+  ClusterIndex,
+  ClusterInput,
+  ClusterPointProps,
+  MapMarkerItem,
+} from "../types/clusters";
 import { fromClusterSpace, toClusterSpace } from "./clusterProjection";
 import { TILE_SIZE } from "./zoom";
 
@@ -33,27 +38,22 @@ export function clusterLevel(zoom: number) {
   return Math.floor(zoom - CLUSTER_SPLIT_DELAY);
 }
 
-/** The zoom level from which a cluster with this expansionZoom is split up. Inverse of clusterLevel. */
+/**
+ * The zoom level from which a cluster with this expansionZoom is split up. Inverse of
+ * clusterLevel.
+ */
 export function clusterSplitZoom(expansionZoom: number) {
   return expansionZoom + CLUSTER_SPLIT_DELAY;
-}
-
-interface PointProps {
-  locationId: string;
-}
-
-/** A built index, with what's needed to turn its results back into places. */
-export interface ClusterIndex {
-  index: Supercluster<PointProps>;
-  frame: ClusterFrame;
-  positions: ReadonlyMap<string, LatLng>;
 }
 
 export function buildClusterIndex(
   points: readonly ClusterInput[],
   frame: ClusterFrame,
 ): ClusterIndex {
-  const index = new Supercluster<PointProps>({ radius: CLUSTER_RADIUS_PX, extent: TILE_SIZE });
+  const index = new Supercluster<ClusterPointProps>({
+    radius: CLUSTER_RADIUS_PX,
+    extent: TILE_SIZE,
+  });
   index.load(
     points.map((p) => ({
       type: "Feature" as const,

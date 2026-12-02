@@ -3,9 +3,9 @@
  *
  * Holds two kinds of state, and they are read in different ways:
  *
- * - UI state (view, expanded location, selected activity, info, news, settings and credits panels, docks, touching): changes on user
- *   actions. Read it with the hook, e.g. useMapStore((s) => s.view), so the UI
- *   re-renders.
+ * - UI state (view, expanded location, selected activity, info, news, settings and
+ *   credits panels, docks, touching): changes on user actions. Read it with the hook,
+ *   e.g. useMapStore((s) => s.view), so the UI re-renders.
  * - Camera state (centre, altitude, morph progress, flick velocity, return spot):
  *   changes every frame. The controls write it, and the scene reads it with
  *   useMapStore.getState() inside useFrame. Never subscribe to it with the hook:
@@ -27,10 +27,10 @@ import { create } from "zustand";
 import { STILL } from "../../lib/controls";
 import { HOME } from "../../lib/geo";
 import { isMorphing } from "../../lib/morph";
-import type { DockSide } from "../../lib/settings";
 import { GLOBE_ALTITUDE } from "../../lib/zoom";
 import type { LatLng } from "../../types/geo";
 import type { CameraSpot, CameraState, MapView } from "../../types/map";
+import type { DockSide } from "../../types/settings";
 
 export interface MapState extends CameraState {
   view: MapView;
@@ -42,12 +42,12 @@ export interface MapState extends CameraState {
    */
   expandedLocationIds: readonly string[];
   /**
-   * What was last expanded holds only one activity, so its info box opens by itself
-   * (see ui/InfoBox.tsx), on the right. Expanding it closes the panels there, and
+   * What was last expanded holds only one activity, so its activity panel opens by itself
+   * (see ui/ActivityPanel.tsx), on the right. Expanding it closes the panels there, and
    * opening one of them collapses it, as it has no chips to leave open.
    */
   expandedHasOneActivity: boolean;
-  /** The activity whose info box is open. The info box always shows exactly one activity. */
+  /** The activity open in the activity panel, which always shows exactly one activity. */
   selectedActivityId: string | null;
   /**
    * The information panel (Globalisation Office / Erasmus+) is open.
@@ -67,7 +67,7 @@ export interface MapState extends CameraState {
   /**
    * The settings panel is open. It leaves the map as it is, so the effect of a
    * setting can be watched, and the idle reset closes it. It shares the right-hand
-   * side with the information panel and the info box, so opening one closes the
+   * side with the information panel and the activity panel, so opening one closes the
    * others. An expanded location stays expanded, as its chips are on the left, unless
    * it has only one activity (see expandedHasOneActivity).
    */
@@ -114,7 +114,7 @@ export interface MapState extends CameraState {
   setView: (view: MapView) => void;
   toggleView: () => void;
   /**
-   * Expands a location and closes any open info box, since that activity belongs to
+   * Expands a location and closes any open activity panel, since that activity belongs to
    * the previous location, the information, credits and news panels. null collapses everything (a
    * tap outside), but leaves the news panel open.
    *
@@ -130,9 +130,15 @@ export interface MapState extends CameraState {
    * splits. Reuses the view switch's returnTo flight, like expandLocation's flyTo.
    */
   flyTo: (spot: CameraSpot) => void;
-  /** Opens the info box for an activity, closing the settings and accessibility panels. null closes it and leaves the location expanded. */
+  /**
+   * Opens the activity panel for an activity, closing the settings and accessibility
+   * panels. null closes it and leaves the location expanded.
+   */
   selectActivity: (id: string | null) => void;
-  /** Opens or closes the information panel. Opening it collapses the expanded location and closes the settings and accessibility panels. */
+  /**
+   * Opens or closes the information panel. Opening it collapses the expanded location and
+   * closes the settings and accessibility panels.
+   */
   setInfoOpen: (open: boolean) => void;
   toggleInfo: () => void;
   /**
@@ -143,15 +149,26 @@ export interface MapState extends CameraState {
   toggleNews: () => void;
   /** Opens a news item in the news panel. null goes back to the list. */
   openNewsItem: (id: string | null) => void;
-  /** Opens or closes the settings panel. Opening it closes the others on the right: the accessibility and information panels and the info box. */
+  /**
+   * Opens or closes the settings panel. Opening it closes the others on the right: the
+   * accessibility and information panels and the activity panel.
+   */
   setSettingsOpen: (open: boolean) => void;
   toggleSettings: () => void;
-  /** Opens or closes the accessibility panel. Opening it closes the others on the right, as with the settings panel. */
+  /**
+   * Opens or closes the accessibility panel. Opening it closes the others on the right,
+   * as with the settings panel.
+   */
   setAccessibilityOpen: (open: boolean) => void;
   toggleAccessibility: () => void;
   /** Opens or closes the credits panel. Opening it collapses the expanded location. */
   setCreditsOpen: (open: boolean) => void;
   toggleCredits: () => void;
+  /**
+   * Closes everything on the right-hand side (see isRightSideTaken), for the debug
+   * panel to take its place.
+   */
+  closeRightSide: () => void;
   setDockOpen: (side: DockSide, open: boolean) => void;
   toggleDock: (side: DockSide) => void;
   closeDocks: () => void;
@@ -177,9 +194,11 @@ export interface MapState extends CameraState {
    */
   claimTouch: (timeMs?: number) => void;
   /**
-   * Idle reset: closes the info box, the information, settings, accessibility and credits panels and the docks, collapses the location, opens
-   * the news list and flies back to the default globe view, unfolding from the flat map first
-   * if needed. hooks/useIdleReset.ts calls it a minute after the last touch.
+   * Idle reset: closes the activity panel, the information, settings, accessibility and
+   * credits panels and the docks, collapses the location and opens the news list. The
+   * camera stays over the same spot, back at the default globe zoom: from the flat map
+   * it folds back into the globe there. hooks/useIdleReset.ts calls it three minutes
+   * after the last touch, and switches the idle spin back on.
    */
   resetView: () => void;
 }
@@ -196,6 +215,26 @@ const DOCKS_CLOSED: Readonly<Record<DockSide, boolean>> = Object.freeze({
 /** Closes the dock on one side, for a panel opening over it. */
 const closeDock = (s: MapState, side: DockSide) =>
   s.docksOpen[side] ? { docksOpen: { ...s.docksOpen, [side]: false } } : {};
+
+/**
+ * What a panel opening on the right closes: the other panels there and the right dock.
+ * Only one panel shows on each side at a time.
+ */
+const closeRightPanels = (s: MapState) => ({
+  settingsOpen: false,
+  accessibilityOpen: false,
+  infoOpen: false,
+  ...closeDock(s, "right"),
+});
+
+/**
+ * Whether a panel has the right-hand side: the settings, accessibility or information
+ * panel, or an activity panel. Any expanded location counts, as whether one shows its
+ * activity panel depends on its activities (see ui/ActivityPanel.tsx). The debug panel
+ * steps aside for them (ui/DebugPanel.tsx).
+ */
+export const isRightSideTaken = (s: MapState) =>
+  s.settingsOpen || s.accessibilityOpen || s.infoOpen || s.expandedLocationIds.length > 0;
 
 /** The default view: over Techcollege at the default globe zoom. A fresh copy each time. */
 const homeSpot = (): CameraSpot => ({ center: { ...HOME }, altitude: GLOBE_ALTITUDE.default });
@@ -247,11 +286,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
     set((s) => ({
       expandedLocationIds: ids.length > 0 ? [...ids] : NONE,
       expandedHasOneActivity: hasOneActivity,
-      ...(hasOneActivity && {
-        settingsOpen: false,
-        accessibilityOpen: false,
-        ...closeDock(s, "right"),
-      }),
+      ...(hasOneActivity && closeRightPanels(s)),
       selectedActivityId: null,
       infoOpen: false,
       creditsOpen: false,
@@ -277,23 +312,14 @@ export const useMapStore = create<MapState>()((set, get) => ({
     })),
   selectActivity: (selectedActivityId) =>
     set((s) =>
-      selectedActivityId
-        ? {
-            selectedActivityId,
-            settingsOpen: false,
-            accessibilityOpen: false,
-            ...closeDock(s, "right"),
-          }
-        : { selectedActivityId },
+      selectedActivityId ? { ...closeRightPanels(s), selectedActivityId } : { selectedActivityId },
     ),
   setInfoOpen: (infoOpen) =>
     set((s) =>
       infoOpen
         ? {
+            ...closeRightPanels(s),
             infoOpen,
-            ...closeDock(s, "right"),
-            settingsOpen: false,
-            accessibilityOpen: false,
             expandedLocationIds: NONE,
             selectedActivityId: null,
           }
@@ -318,10 +344,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
     set((s) =>
       settingsOpen
         ? {
+            ...closeRightPanels(s),
             settingsOpen,
-            ...closeDock(s, "right"),
-            accessibilityOpen: false,
-            infoOpen: false,
             selectedActivityId: null,
             ...(s.expandedHasOneActivity && { expandedLocationIds: NONE }),
           }
@@ -332,10 +356,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
     set((s) =>
       accessibilityOpen
         ? {
+            ...closeRightPanels(s),
             accessibilityOpen,
-            ...closeDock(s, "right"),
-            settingsOpen: false,
-            infoOpen: false,
             selectedActivityId: null,
             ...(s.expandedHasOneActivity && { expandedLocationIds: NONE }),
           }
@@ -354,6 +376,10 @@ export const useMapStore = create<MapState>()((set, get) => ({
         : { creditsOpen },
     ),
   toggleCredits: () => get().setCreditsOpen(!get().creditsOpen),
+  closeRightSide: () => {
+    set({ settingsOpen: false, accessibilityOpen: false, infoOpen: false });
+    if (get().expandedLocationIds.length > 0) get().expandLocation(null);
+  },
   setDockOpen: (side, open) =>
     set((s) => (s.docksOpen[side] === open ? s : { docksOpen: { ...s.docksOpen, [side]: open } })),
   toggleDock: (side) => get().setDockOpen(side, !get().docksOpen[side]),
@@ -369,14 +395,26 @@ export const useMapStore = create<MapState>()((set, get) => ({
     set((s) => (s.closingTouch === closingTouch ? s : { closingTouch })),
   claimTouch: (timeMs = performance.now()) =>
     set((s) => ({ closingTouch: false, lastTouchAt: Math.max(timeMs, s.lastTouchAt) })),
-  // Centre and altitude stay put: the camera rig flies to returnTo, so nothing snaps.
-  resetView: () =>
+  resetView: () => {
+    const s = get();
+    const resting = s.returnTo === null && s.morphProgress === (s.view === "flat" ? 1 : 0);
+    const backHome = { center: { ...s.center }, altitude: GLOBE_ALTITUDE.default };
+    if (s.view === "flat" && resting) {
+      // The switch's two ends set here, not by planSwitch (lib/viewSwitch.ts): from
+      // where the camera is, so it unfolds at once, to the default zoom on the globe.
+      set({
+        view: "globe",
+        flickVelocity: STILL,
+        returnTo: backHome,
+        switchPath: { flat: { center: { ...s.center }, altitude: s.altitude }, globe: backHome },
+      });
+    } else if (s.view === "flat") {
+      s.setView("globe");
+    } else if (resting && s.altitude !== GLOBE_ALTITUDE.default) {
+      // A zoom on the spot, as a flight, so nothing snaps.
+      set({ flickVelocity: STILL, returnTo: backHome });
+    }
     set({
-      view: "globe",
-      flickVelocity: STILL,
-      returnTo: homeSpot(),
-      // A switch already running is replanned to end at home.
-      switchPath: null,
       expandedLocationIds: NONE,
       selectedActivityId: null,
       infoOpen: false,
@@ -386,5 +424,6 @@ export const useMapStore = create<MapState>()((set, get) => ({
       accessibilityOpen: false,
       creditsOpen: false,
       docksOpen: DOCKS_CLOSED,
-    }),
+    });
+  },
 }));

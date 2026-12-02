@@ -50,7 +50,53 @@ await shot("2-specs");
 
 await mapSeams.click();
 log("map seams on", (await mapSeams.getAttribute("aria-pressed")) === "true");
+log(
+  "map seams legend",
+  await panel.getByRole("list", { name: /^(kortets sømme|map seams)$/i }).isVisible(),
+);
 await shot("3-map-seams", 1500);
+await mapSeams.click();
+
+const tapTargets = tool(/^(trykflader|tap targets)$/i);
+await tapTargets.click();
+log("tap targets on", (await tapTargets.getAttribute("aria-pressed")) === "true");
+log(
+  "tap targets legend",
+  await panel.getByRole("list", { name: /^(trykflader|tap targets)$/i }).isVisible(),
+);
+await shot("3b-tap-targets");
+await tapTargets.click();
+
+const nameBoxes = tool(/^(navnefelter|name boxes)$/i);
+await nameBoxes.click();
+log("name boxes on", (await nameBoxes.getAttribute("aria-pressed")) === "true");
+log("name boxes listed", await page.evaluate(() => window.__nameBoxes?.length ?? 0));
+await shot("3c-name-boxes");
+// Close in, where there are city names and more names compete for room.
+await page.mouse.move(960, 540);
+await page.mouse.wheel(0, -1500);
+await shot("3d-name-boxes-zoomed", 2000);
+// The names keep clear of the panels and controls (e.g. the news drawer, this panel and
+// the corner buttons), so none is placed under one: 0 expected.
+log(
+  "names placed under panels or controls",
+  await page.evaluate(() => {
+    const boxes = window.__nameBoxes ?? [];
+    const panels = boxes.filter((b) => b.kind === "ui").map((b) => b.box);
+    const overlaps = (a: (typeof panels)[number], b: (typeof panels)[number]) =>
+      a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    return {
+      panels: panels.length,
+      placed: boxes.filter((b) => b.kind === "placed").length,
+      underPanels: boxes.filter(
+        (b) => b.kind === "placed" && panels.some((p) => overlaps(b.box, p)),
+      ).length,
+    };
+  }),
+);
+await nameBoxes.click();
+log("name boxes off clears the list", await page.evaluate(() => window.__nameBoxes === undefined));
+await mapSeams.click();
 
 await page.getByRole("button", { name: /english/i }).click();
 log("readout in English", await value(/^frames per second$/i).isVisible());

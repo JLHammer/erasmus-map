@@ -21,7 +21,10 @@ export function daysInclusive(startDate: string, stopDate: string) {
   return (Date.parse(stopDate) - Date.parse(startDate)) / DAY_MS + 1;
 }
 
-/** Whole weeks between two dates, rounded, at least 1. null if the dates are invalid or reversed. */
+/**
+ * Whole weeks between two dates, rounded, at least 1. null if the dates are invalid or
+ * reversed.
+ */
 export function weeksFromDates(startDate: string, stopDate: string) {
   const days = daysInclusive(startDate, stopDate);
   if (!(days >= 1)) return null;

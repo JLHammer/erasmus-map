@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 import {
   applyViewShift,
   followNewsDrawer,
-  hasNewsDrawer,
   mapAspect,
-  NEWS_DRAWER_WIDTH_PX,
   NEWS_DRAWER_MIN_SCREEN_PX,
+  NEWS_DRAWER_WIDTH_PX,
+  roomBesideNewsDrawer,
   viewShiftOf,
   viewShiftPx,
 } from "./newsDrawer";
@@ -57,7 +57,7 @@ describe("viewShiftPx", () => {
   });
 
   it("leaves the map alone on a narrow screen, where the drawer opens over it", () => {
-    expect(hasNewsDrawer(NEWS_DRAWER_MIN_SCREEN_PX - 1)).toBe(false);
+    expect(roomBesideNewsDrawer(NEWS_DRAWER_MIN_SCREEN_PX - 1)).toBe(false);
     expect(viewShiftPx(1, NEWS_DRAWER_MIN_SCREEN_PX - 1)).toBe(0);
   });
 });

@@ -1,7 +1,7 @@
 // The credits panel (ui/CreditsPanel.tsx): closed at start, opened from the © in
 // the bottom-left corner beside the open news drawer, in English, the news button
-// shutting the drawer and leaving the credits open, and the idle reset closing it. Also checks the info panel
-// no longer holds the developer credit. Saves a screenshot of each.
+// shutting the drawer and leaving the credits open, and the idle reset closing it. Also
+// checks the info panel no longer holds the developer credit. Saves a screenshot of each.
 import { collectErrors, forgetSaved, launch, log, openMap, outDir } from "./common.ts";
 
 const OUT = outDir("credits");

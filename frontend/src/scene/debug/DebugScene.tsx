@@ -9,18 +9,24 @@
 
 import { useDebugStore } from "../../hooks/store/debugStore";
 import { MapSeams } from "./MapSeams";
+import { NameBoxes } from "./NameBoxes";
 import { SpecsProbe } from "./SpecsProbe";
+import { TapTargets } from "./TapTargets";
 
 export function DebugScene() {
   const on = useDebugStore((s) => s.on);
   const specs = useDebugStore((s) => s.specs);
   const mapSeams = useDebugStore((s) => s.mapSeams);
+  const tapTargets = useDebugStore((s) => s.tapTargets);
+  const nameBoxes = useDebugStore((s) => s.nameBoxes);
 
   if (!on) return null;
 
   return (
     <>
       {mapSeams && <MapSeams />}
+      {tapTargets && <TapTargets />}
+      {nameBoxes && <NameBoxes />}
       {specs && <SpecsProbe />}
     </>
   );

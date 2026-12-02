@@ -24,7 +24,7 @@ const danishNames = new Intl.DisplayNames(["da"], { type: "region" });
 
 /**
  * The Danish names that differ from the browser's, from Statistics Denmark's country
- * list. The same list as the map's (frontend/src/lib/countryNames.ts, which explains it).
+ * list. The same list as the map's (frontend/src/i18n/countryNames.ts, which explains it).
  */
 export const DANISH_NAMES: Readonly<Record<string, string>> = {
   AX: "Ålandsøerne",

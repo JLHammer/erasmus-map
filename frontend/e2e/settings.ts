@@ -3,8 +3,9 @@
 // dock, ui/Dock.tsx, which keeps its switches out of the panel), the
 // Advanced page with another step and back, on the flat map, a reload that keeps the
 // lines and opens on the main page, "Reset to defaults", and taking turns with the
-// information panel and the info box. Debug mode is no longer in it (see debug.ts). It starts in Danish and switches to
-// English half way, so both languages are seen. Saves a screenshot of each.
+// information panel and the activity panel. Debug mode is no longer in it (see debug.ts).
+// It starts in Danish and switches to English half way, so both languages are seen. Saves
+// a screenshot of each.
 import {
   collectErrors,
   forgetSaved,
@@ -116,9 +117,9 @@ log("info panel closes it", !(await panel.isVisible()));
 
 await gear.click();
 await page.evaluate(() => window.__store.getState().selectActivity("any-activity"));
-log("info box closes it", !(await panel.isVisible()));
+log("activity panel closes it", !(await panel.isVisible()));
 
-// A location with one activity opens its info box by itself, in the panel's place.
+// A location with one activity opens its activity panel by itself, in the panel's place.
 await page.evaluate(() => window.__store.getState().selectActivity(null));
 await gear.click();
 const one = await locationWith(page, 1);

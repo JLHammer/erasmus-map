@@ -34,9 +34,12 @@ import {
 import { useMapStore, type MapState } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useFade } from "../hooks/useFade";
-import { TAP_SLOP_PX } from "../lib/controls";
+import { overlayMaterial } from "../lib/canvasTexture";
+import { TAP_SLOP_PX, TAP_TARGET_NAME } from "../lib/controls";
+import { easeOutCubic } from "../lib/easing";
 import { horizonOpacity, MIN_TAPPABLE_OPACITY, placeOnSurface, toFrame } from "../lib/geo";
-import { easedMorph, easeOutCubic } from "../lib/morph";
+import { easedMorph } from "../lib/morph";
+import { noRaycast } from "../lib/noRaycast";
 import { unitsPerPixel } from "../lib/zoom";
 
 /** Seconds a new marker takes to grow in. */
@@ -46,9 +49,6 @@ const APPEAR_FROM_SCALE = 0.5;
 
 /** The hit area is never drawn, so its material doesn't matter. */
 const hitMaterial = new MeshBasicMaterial();
-
-/** Makes a mesh invisible to the raycaster, so it never receives pointer events. */
-const NO_RAYCAST = () => {};
 
 /** What a marker looks like this frame. */
 export interface MarkerLook {
@@ -62,13 +62,19 @@ interface MapMarkerProps {
   lng: number;
   /** In CSS pixels, with the point that marks the place at the origin. */
   geometry: BufferGeometry;
-  /** Invisible, but tappable. Bigger than the marker, so a finger doesn't have to hit it exactly. */
+  /**
+   * Invisible, but tappable. Bigger than the marker, so a finger doesn't have to hit it
+   * exactly.
+   */
   hitGeometry: BufferGeometry;
   /** The texture it starts with. */
   texture: Texture;
   /** Called every frame, for a marker whose look changes (e.g. when expanded). */
   look?: (s: MapState) => MarkerLook;
-  /** Drawn after anything with a lower value: the map, then pins, then clusters (bigger ones last). */
+  /**
+   * Drawn after anything with a lower value: the map, then pins, then clusters (bigger
+   * ones last).
+   */
   renderOrder: number;
   onTap: () => void;
 }
@@ -92,16 +98,7 @@ export function MapMarker({
   // Its own material, for its own opacity. Always transparent, so fading never
   // changes the shader program. Textures are shared, so they aren't disposed.
   // Created once: later textures are swapped in by useFrame.
-  const [material] = useState(
-    () =>
-      new MeshBasicMaterial({
-        map: texture,
-        transparent: true,
-        premultipliedAlpha: true,
-        depthTest: false,
-        depthWrite: false,
-      }),
-  );
+  const [material] = useState(() => overlayMaterial(texture));
   // R3F only disposes objects declared in JSX, not ones passed in as props.
   useEffect(() => () => material.dispose(), [material]);
 
@@ -115,7 +112,7 @@ export function MapMarker({
     if (!group || !hit || !markerMaterial) return;
     if (fade.current === 0) {
       group.visible = false;
-      hit.raycast = NO_RAYCAST;
+      hit.raycast = noRaycast;
       // So it grows in again when the pins are switched back on.
       appearedAt.current = null;
       return;
@@ -146,7 +143,7 @@ export function MapMarker({
 
     // The raycaster ignores `visible`, and the globe doesn't block taps, so without
     // this a tap on the globe could pick a faded marker near or behind the horizon.
-    hit.raycast = shown && opacity >= MIN_TAPPABLE_OPACITY ? Mesh.prototype.raycast : NO_RAYCAST;
+    hit.raycast = shown && opacity >= MIN_TAPPABLE_OPACITY ? Mesh.prototype.raycast : noRaycast;
   });
 
   const handleClick = (event: ThreeEvent<MouseEvent>) => {
@@ -165,10 +162,16 @@ export function MapMarker({
         geometry={geometry}
         material={material}
         renderOrder={renderOrder}
-        raycast={NO_RAYCAST}
+        raycast={noRaycast}
       />
       {/* Never drawn, but still raycast: the raycaster ignores `visible`. */}
-      <mesh ref={hitRef} geometry={hitGeometry} material={hitMaterial} visible={false} />
+      <mesh
+        ref={hitRef}
+        name={TAP_TARGET_NAME}
+        geometry={hitGeometry}
+        material={hitMaterial}
+        visible={false}
+      />
     </group>
   );
 }

@@ -12,7 +12,9 @@
  * A GeoLines layer has two files: a simplified one for most zooms and the full one
  * for close zooms (lib/lineDetail.ts). Both stay built, and they cross-fade, one
  * fading out as the other fades in, so the switch can't be seen. The shader's work
- * grows with the number of points, so zoomed out it does about half as much.
+ * grows with the number of points, so zoomed out it does about half as much. Both are
+ * drawn on the first frame, the hidden one unseen, so the first close zoom doesn't
+ * have to send the full level to the graphics card.
  *
  * The lines sit GEO_LINE_HEIGHT above the surface and use the depth buffer, so the
  * globe hides the ones on its far side.
@@ -22,7 +24,7 @@ import { useLayoutEffect, useMemo, useRef, type ComponentRef } from "react";
 import { Line } from "@react-three/drei";
 import { useFrame, useLoader } from "@react-three/fiber";
 import type { FeatureCollection } from "geojson";
-import { FileLoader, MathUtils } from "three";
+import { FileLoader } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
@@ -30,9 +32,9 @@ import { useFade } from "../hooks/useFade";
 import { stepFade } from "../lib/fade";
 import { geoLineSegments } from "../lib/geoLines";
 import { wantsDetail } from "../lib/lineDetail";
-import { easedMorph } from "../lib/morph";
 import { zoomFromAltitude } from "../lib/zoom";
 import type { GeoBuffer } from "../types/geo";
+import { writeFrameUniforms } from "./shaders/geo";
 import { makeGeoLineMaterial, type GeoLineUniforms } from "./shaders/geoLine";
 
 interface LineStyle {
@@ -115,21 +117,22 @@ export function GeoLineLayer({
   }, []);
 
   const fade = useFade(visible);
+  // Whether the lines have been drawn once, and so are on the graphics card.
+  const uploaded = useRef(false);
 
   useFrame(() => {
     const line = lineRef.current;
     if (line) {
       const shown = fade.current * (share ? share() : 1);
-      line.visible = shown > 0;
+      // three sends a line's points to the graphics card the first time it's drawn. The
+      // full-detail level is hidden until the first close zoom, and sending it then held
+      // up that frame by about 0.1 s. So every layer is drawn on its first frame, unseen
+      // at opacity 0 if it's hidden, while the map is loading anyway.
+      line.visible = shown > 0 || !uploaded.current;
+      uploaded.current = true;
       line.material.opacity = opacity * shown;
     }
-    // CameraRig advances the morph earlier in the frame, so these are the values the globe uses.
-    const u = uniforms.current;
-    if (!u) return;
-    const s = useMapStore.getState();
-    u.uMorph.value = easedMorph(s);
-    u.uCentralMeridian.value = s.centralMeridian * MathUtils.DEG2RAD;
-    u.uOriginLat.value = s.originLat * MathUtils.DEG2RAD;
+    if (uniforms.current) writeFrameUniforms(uniforms.current, useMapStore.getState());
   });
 
   return (
@@ -143,7 +146,8 @@ export function GeoLineLayer({
       opacity={opacity}
       // Overlapping lines blend instead of hiding each other.
       depthWrite={false}
-      // three computes the bounds from the raw (lat, lng, height) numbers, which would cull wrongly.
+      // three computes the bounds from the raw (lat, lng, height) numbers, which would
+      // cull wrongly.
       frustumCulled={false}
     />
   );

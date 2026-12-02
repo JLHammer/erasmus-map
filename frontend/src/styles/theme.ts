@@ -1,5 +1,15 @@
+/*
+ * theme.ts: every colour and size the screen uses, in one place.
+ *
+ * styled-components read it as `theme` (styled.d.ts); the scene, the shaders and the
+ * canvas textures import it directly. Sizes are plain numbers in CSS pixels (hence the
+ * Px in their names), so the CSS and the canvas code can share them.
+ */
+
 export const theme = {
   colors: {
+    // ── Interface: text, glass and panels over the map ──────────────────────────────
+
     /** Also set inline in index.html to prevent a white flash on load; keep in sync. */
     background: "#0C111E",
     text: "#FFFFFF",
@@ -7,6 +17,37 @@ export const theme = {
     textMuted: "#FFFFFFB3",
     /** Something that can't be used right now, e.g. the dock's spin switch with reduced motion. */
     disabled: "#FFFFFF66",
+    /** See-through surface for buttons and panels over the map. */
+    glass: "#FFFFFF1A",
+    glassBorder: "#FFFFFF40",
+    /**
+     * Glass over the background, as one solid colour: for something that must look like
+     * glass but hide what's behind it (a dock tile standing up past the dock's edge).
+     */
+    glassSolid: "#242935",
+    /**
+     * Dark glass, for a control that must read over any part of the map, bright clouds
+     * and ice included (the zoom buttons, the round panel buttons and the two corner
+     * toggles): the white icons keep their contrast on it.
+     */
+    glassDark: "#0C111ECC",
+    /**
+     * The edge of a control on dark glass. Over space and the sea the fill nearly matches
+     * what's behind it, so this edge shows the button's shape: at least 3:1 against both.
+     */
+    controlBorder: "#FFFFFF66",
+    /**
+     * Background for panels with a lot of text (the activity panel): darker than glass,
+     * so it reads over a bright map.
+     */
+    panel: "#0C111EE6",
+    /** Drop shadow under panels, lifting them off the map. */
+    shadow: "#00000073",
+    /** Dark backing for small text on top of a photo, e.g. the photo credit. */
+    scrim: "#0000008C",
+
+    // ── Markers: pins and clusters on the map ───────────────────────────────────────
+
     pin: "#F2A541",
     pinExpanded: "#E4572E",
     pinOutline: "#FFFFFF",
@@ -15,9 +56,15 @@ export const theme = {
     /** The count badge on a pin with several activities. */
     badge: "#D62839",
     badgeText: "#FFFFFF",
-    /** A cluster of nearby places. Blue, to tell it apart from the orange pins and the red badges. */
+    /**
+     * A cluster of nearby places. Blue, to tell it apart from the orange pins and the red
+     * badges.
+     */
     cluster: "#2B59C3",
     clusterText: "#FFFFFF",
+
+    // ── Map: lines and names drawn on the globe ─────────────────────────────────────
+
     /** Map lines (GeoLines). Their opacity is set per layer in MapScene. */
     coastline: "#CFE3F5",
     border: "#FFFFFF",
@@ -27,22 +74,30 @@ export const theme = {
     countryLabel: "#FFFFFFBF",
     /** The dark outline around names on the map, so they read over any part of it. */
     labelHalo: "#0C111EB3",
-    /** See-through surface for buttons and panels over the map. */
-    glass: "#FFFFFF1A",
-    glassBorder: "#FFFFFF40",
+
+    // ── Sky: the sun, the atmosphere and the stars behind the globe ─────────────────
+
+    /** The sun's disc, and the warm glow around it (shaders/sun.ts). */
+    sun: "#FFFDF5",
+    sunGlow: "#FFD9A0",
     /**
-     * Glass over the background, as one solid colour: for something that must look like
-     * glass but hide what's behind it (a dock tile standing up past the dock's edge).
+     * The atmosphere's glow where the sun is high, and at sunset and sunrise
+     * (shaders/atmosphere.ts).
      */
-    glassSolid: "#242935",
-    /** Background for panels with a lot of text (the info box): darker than glass, so it reads over a bright map. */
-    panel: "#0C111EE6",
-    /** Drop shadow under panels, lifting them off the map. */
-    shadow: "#00000073",
-    /** Dark backing for small text on top of a photo, e.g. the photo credit. */
-    scrim: "#0000008C",
-    /** Colours for the map seams debug overlay (scene/debug/MapSeams.tsx). */
+    dayGlow: "#8FB8EA",
+    duskGlow: "#E0A383",
+    /**
+     * Star colours by B−V colour index (lib/stars.ts): hot blue-white, sun-like white,
+     * cool orange. Toned down towards white before they're drawn.
+     */
+    starHot: "#AFC6FF",
+    starMid: "#FFFFFF",
+    starCool: "#FFC48A",
+
+    // ── Debug: the debug overlays (scene/debug/) ────────────────────────────────────
+
     debug: {
+      // The map seams (MapSeams.tsx).
       cut: "#FF00FF",
       centralMeridian: "#00FF00",
       imageEdge: "#00FFFF",
@@ -50,10 +105,100 @@ export const theme = {
       framePole: "#FFFF00",
       /** Like the central meridian, which it's on. */
       projectionCenter: "#00FF00",
+      /** The tap targets (TapTargets.tsx). */
+      tapTarget: "#00BFFF",
+      // The name boxes (NameBoxes.tsx).
+      namePlaced: "#00FF00",
+      nameLeftOut: "#FF3030",
+      nameUi: "#FFB000",
+      nameMarker: "#FFFFFF",
     },
   },
+
   fonts: {
     body: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  },
+
+  // ── Text sizes in the interface ───────────────────────────────────────────────────
+
+  fontSizePx: {
+    /** Tiny upper-case tags: the "upcoming" mark on an activity chip. */
+    badge: 11,
+    /** Photo credits, and the small upper-case group names in the chips and debug panel. */
+    caption: 12,
+    /** Secondary text (dates, a chip's facts), section headings and the activity's tag. */
+    small: 13,
+    /** The activity panel's eyebrow, a news excerpt and the debug panel's pills. */
+    detail: 14,
+    /** The usual text size: panel text, settings, dock names and the corner toggles. */
+    body: 15,
+    /** A news item's title in the list, and the debug panel's title. */
+    subheading: 16,
+    /** Headings inside a panel's text. */
+    heading: 18,
+    /** A panel's title. */
+    title: 24,
+  },
+  fontWeight: {
+    semibold: 600,
+    bold: 700,
+  },
+  lineHeight: {
+    /** Headings. */
+    tight: 1.2,
+    /** Titles and short lines in lists and chips. */
+    snug: 1.3,
+    /** Short texts under a title. */
+    relaxed: 1.4,
+    /** Running text. */
+    body: 1.5,
+  },
+  /** Upper-case headings and tags, which read better a little spaced out. */
+  upperCaseLetterSpacing: "0.04em",
+
+  // ── Text sizes on the map (canvas textures: lib/labelTexture.ts, lib/pinMarker.ts) ─
+
+  mapTextPx: {
+    /** A city's name beside its pin. */
+    city: 13,
+    /** Country names, by rank: the biggest countries, the middle ones, the rest. */
+    countryLarge: 12,
+    countryMedium: 11,
+    countrySmall: 10,
+    /** The count on a pin's badge: one digit, and two or more. */
+    badge: 10.5,
+    badgeLong: 8.5,
+    /** A line's name in the map seams debug overlay. */
+    debugLine: 14,
+  },
+
+  // ── Shapes ────────────────────────────────────────────────────────────────────────
+
+  radiusPx: {
+    /** A news item's thumbnail. */
+    thumbnail: 6,
+    /** Cards and name tags: a chip in the activity list, a dock icon's name. */
+    card: 8,
+    /** Panels. */
+    panel: 10,
+    /** The dock bar. */
+    dock: 20,
+    /** Fully rounded ends: pills, switches, toggles, badges. A square comes out round. */
+    pill: 999,
+  },
+  /** Corner rounding as a share of the element's size, for things that change size. */
+  radiusPercent: {
+    /** A circle: round buttons, a switch's knob. */
+    round: 50,
+    /** A dock icon's rounded square, which grows under the finger. */
+    dockIcon: 30,
+  },
+  /** How much glass blurs what's behind it. */
+  blurPx: {
+    /** Buttons, the dock, the toggles and the zoom pill. */
+    glass: 8,
+    /** Panels, which hold text and need a calmer background. */
+    panel: 16,
   },
 } as const;
 

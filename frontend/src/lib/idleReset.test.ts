@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import type { ResetState } from "../types/map";
 import { STILL } from "./controls";
-import { HOME } from "./geo";
-import { idleResetAction, nextNightlyReload, type ResetState } from "./idleReset";
+import { idleResetAction, nextNightlyReload } from "./idleReset";
 import { GLOBE_ALTITUDE } from "./zoom";
 
 /** How the screen starts. */
@@ -18,7 +18,6 @@ const start: ResetState = {
   accessibilityOpen: false,
   creditsOpen: false,
   docksOpen: { left: false, right: false },
-  center: { ...HOME },
   altitude: GLOBE_ALTITUDE.default,
   returnTo: null,
   switchPath: null,
@@ -26,15 +25,14 @@ const start: ResetState = {
 };
 
 describe("idleResetAction", () => {
-  it("leaves a screen that looks as it starts alone", () => {
-    expect(idleResetAction(start, false)).toBe("none");
+  it("leaves a screen whose panels are as it starts alone", () => {
     expect(idleResetAction(start, true)).toBe("none");
   });
 
   it.each<[string, Partial<ResetState>]>([
     ["the flat map", { view: "flat", morphProgress: 1 }],
     ["an expanded location", { expandedLocationIds: ["a"] }],
-    ["an open info box", { selectedActivityId: "a" }],
+    ["an open activity panel", { selectedActivityId: "a" }],
     ["the information panel", { infoOpen: true }],
     ["the news list closed", { newsOpen: false }],
     ["a news item open", { newsItemId: "n" }],
@@ -46,14 +44,12 @@ describe("idleResetAction", () => {
     expect(idleResetAction({ ...start, ...change }, true)).toBe("reset");
   });
 
-  it("flies home from elsewhere unless the spin turns the globe anyway", () => {
-    const turned = { ...start, center: { lat: 20, lng: -40 } };
-    expect(idleResetAction(turned, false)).toBe("reset");
-    expect(idleResetAction(turned, true)).toBe("none");
+  it("resets the spin switched off, to switch it back on", () => {
+    expect(idleResetAction(start, false)).toBe("reset");
   });
 
   it.each<[string, Partial<ResetState>]>([
-    ["a flight", { returnTo: { center: HOME, altitude: 1 } }],
+    ["a flight", { returnTo: { center: { lat: 0, lng: 0 }, altitude: 1 } }],
     ["a view switch", { view: "flat", morphProgress: 0.4, switchPath: {} }],
     ["a glide", { flickVelocity: { x: 10, y: 0 } }],
     ["an open dock", { docksOpen: { left: false, right: true }, settingsOpen: true }],

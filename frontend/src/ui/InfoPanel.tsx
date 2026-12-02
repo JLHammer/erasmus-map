@@ -1,37 +1,24 @@
 /*
  * InfoPanel: the information about the Globalisation Office and Erasmus+, opened
- * from the info button in the top-right corner and docked just below it.
+ * from the info button in the top-right corner and placed just below it.
  * It shows the `information` document from Sanity: its photo and text.
  */
 
-import { useId, type PointerEvent } from "react";
+import { useId } from "react";
 import { PortableText } from "@portabletext/react";
 import styled from "styled-components";
 
 import { useInformation } from "../hooks/queries/useInformation";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { SCREEN_MARGIN_PX } from "../lib/placement";
-import { imageUrl } from "../sanity/image";
-import {
-  CloseButton,
-  Content,
-  Panel,
-  Photo,
-  PhotoCredit,
-  RichText,
-  Scroller,
-  Title,
-} from "./Panel";
-import { DOCKED_PANEL_TOP_PX, PANEL_WIDTH_PX, PHOTO_HEIGHT_PX } from "./panelStyles";
+import { panelTouchHandlers } from "../lib/panelTouch";
+import { PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
+import { CloseButton, Content, Panel, Photos, RichText, Scroller, Title } from "./Panel";
 
 /** For the info button's aria-controls. */
 export const INFO_PANEL_ID = "info-panel";
 
 const close = () => useMapStore.getState().setInfoOpen(false);
-const handlePointerDown = (event: PointerEvent) =>
-  useMapStore.getState().touchStart(event.timeStamp);
-const handlePointerUp = (event: PointerEvent) => useMapStore.getState().touchEnd(event.timeStamp);
 
 export function InfoPanel() {
   const infoOpen = useMapStore((s) => s.infoOpen);
@@ -43,33 +30,11 @@ export function InfoPanel() {
   const image = information?.image;
 
   return (
-    <Box
-      id={INFO_PANEL_ID}
-      aria-labelledby={titleId}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-    >
+    <Frame id={INFO_PANEL_ID} aria-labelledby={titleId} {...panelTouchHandlers}>
       <CloseButton onClick={close} />
 
       <Scroller>
-        {image && (
-          <Photo>
-            <img
-              src={imageUrl(image)
-                .width(PANEL_WIDTH_PX * 2)
-                .height(PHOTO_HEIGHT_PX * 2)
-                .fit("crop")
-                .url()}
-              // The photo's title doubles as its alt text (see REQUIREMENTS.md, Decisions).
-              alt={image.title ?? ""}
-              width={PANEL_WIDTH_PX}
-              height={PHOTO_HEIGHT_PX}
-              draggable={false}
-            />
-            {image.author && <PhotoCredit>{t.photoCredit(image.author)}</PhotoCredit>}
-          </Photo>
-        )}
+        {image && <Photos images={[image]} />}
 
         <Content $clearCloseButton={!image}>
           <Title id={titleId}>{t.infoTitle}</Title>
@@ -80,13 +45,13 @@ export function InfoPanel() {
           )}
         </Content>
       </Scroller>
-    </Box>
+    </Frame>
   );
 }
 
-const Box = styled(Panel)`
+const Frame = styled(Panel)`
   position: fixed;
-  top: ${DOCKED_PANEL_TOP_PX}px;
+  top: ${PANEL_TOP_PX}px;
   right: ${SCREEN_MARGIN_PX}px;
-  max-height: calc(100dvh - ${DOCKED_PANEL_TOP_PX + SCREEN_MARGIN_PX}px);
+  max-height: calc(100dvh - ${PANEL_TOP_PX + SCREEN_MARGIN_PX}px);
 `;

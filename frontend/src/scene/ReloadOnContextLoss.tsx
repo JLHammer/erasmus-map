@@ -12,13 +12,13 @@ export function ReloadOnContextLoss() {
 
   useEffect(() => {
     let cancelReload: (() => void) | undefined;
-    const onLost = () => {
+    const handleContextLost = () => {
       cancelReload ??= scheduleReload();
     };
 
-    canvas.addEventListener("webglcontextlost", onLost);
+    canvas.addEventListener("webglcontextlost", handleContextLost);
     return () => {
-      canvas.removeEventListener("webglcontextlost", onLost);
+      canvas.removeEventListener("webglcontextlost", handleContextLost);
       cancelReload?.();
     };
   }, [canvas]);

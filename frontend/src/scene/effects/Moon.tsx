@@ -1,7 +1,7 @@
 /*
  * Moon: the moon behind the globe, where it really is and in its real phase (see
  * lib/celestial.ts). 3D only: it fades out with the stars as the globe unfolds. The
- * dock's moon switch fades it out (the `moon` setting, see useFade).
+ * dock's moon switch fades it out (the `moon` setting, see useSkyFade).
  */
 
 import { useMemo, useRef } from "react";
@@ -17,12 +17,11 @@ import {
 } from "three";
 
 import { useMapStore } from "../../hooks/store/mapStore";
-import { useSettingsStore } from "../../hooks/store/settingsStore";
-import { useFade } from "../../hooks/useFade";
-import { atmosphereFade } from "../../lib/atmosphere";
-import { DISC_SIZE, moonVisibility, SKY_RENDER_ORDER } from "../../lib/celestial";
+import { useSkyFade } from "../../hooks/useSkyFade";
+import { DISC_SIZE, moonVisibility } from "../../lib/celestial";
 import { moonDirectionInFrame, moonNorthInFrame } from "../../lib/moon";
-import { easedMorph } from "../../lib/morph";
+import { noRaycast } from "../../lib/noRaycast";
+import { RENDER_ORDER } from "../../lib/renderOrder";
 import { sunDirectionInFrame } from "../../lib/sun";
 import { celestialVertexShader } from "../shaders/celestial";
 import { moonFragmentShader } from "../shaders/moon";
@@ -37,9 +36,6 @@ const setUpTexture = (t: Texture) => {
   t.anisotropy = 4;
 };
 
-// Never hit by taps.
-const noRaycast = () => null;
-
 export function Moon() {
   const meshRef = useRef<Mesh>(null);
   const materialRef = useRef<ShaderMaterial>(null);
@@ -53,39 +49,34 @@ export function Moon() {
       uSunDirection: { value: new Vector3() },
       uNorth: { value: new Vector3() },
       uSize: { value: DISC_SIZE },
-      uOpacity: { value: 1 },
+      uFade: { value: 1 },
     }),
     [texture],
   );
 
-  const switchFade = useFade(useSettingsStore((s) => s.moon));
+  const skyFade = useSkyFade("moon");
 
   useFrame(() => {
     const mat = materialRef.current;
     const mesh = meshRef.current;
     if (!mat || !mesh) return;
     const s = useMapStore.getState();
-    const fade = atmosphereFade(easedMorph(s)) * switchFade.current;
+    const fade = skyFade();
     mesh.visible = fade > 0;
     if (!mesh.visible) return;
 
     const now = new Date();
-    const { uDirection, uSunDirection, uNorth, uOpacity } = mat.uniforms;
+    const { uDirection, uSunDirection, uNorth, uFade } = mat.uniforms;
     moonDirectionInFrame(now, s, uDirection.value);
     sunDirectionInFrame(now, s, uSunDirection.value);
     moonNorthInFrame(now, s, uNorth.value);
     const elongation = uDirection.value.angleTo(uSunDirection.value) * MathUtils.RAD2DEG;
-    uOpacity.value = fade * moonVisibility(elongation);
+    uFade.value = fade * moonVisibility(elongation);
   });
 
   return (
     // Drawn at infinity, so the usual culling by position doesn't apply.
-    <mesh
-      ref={meshRef}
-      frustumCulled={false}
-      raycast={noRaycast}
-      renderOrder={SKY_RENDER_ORDER.moon}
-    >
+    <mesh ref={meshRef} frustumCulled={false} raycast={noRaycast} renderOrder={RENDER_ORDER.moon}>
       <planeGeometry args={[1, 1]} />
       <shaderMaterial
         ref={materialRef}

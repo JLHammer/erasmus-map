@@ -42,14 +42,16 @@ import {
   dockRestCenter,
   dockRestLength,
   dockScale,
+  INSTANT_TRANSITION,
 } from "../lib/dock";
-import { SCREEN_MARGIN_PX } from "../lib/placement";
-import { dockKeys, isMotionOnly, type DockKey, type DockSide } from "../lib/settings";
-import { besideNewsDrawer } from "./panelStyles";
+import { besideNewsDrawer } from "../lib/newsDrawer";
+import { KEEP_CLEAR_ATTRIBUTE, SCREEN_MARGIN_PX } from "../lib/placement";
+import { dockKeys, isMotionOnly, type DockKey } from "../lib/settings";
+import { focusRing } from "../styles/focusRing";
+import type { DockSide } from "../types/settings";
 
 /** A dock unfolds out of its icon: growing from the middle of its edge against the screen's. */
 const UNFOLD = { duration: 0.2, ease: "easeOut" as const };
-const INSTANT = { duration: 0 };
 const FOLDED = { opacity: 0, scale: 0.5 };
 const UNFOLDED = { opacity: 1, scale: 1 };
 
@@ -68,7 +70,10 @@ const ICONS: Record<DockKey, Icon> = {
   moon: Moon,
 };
 
-/** How far in from the dock's outer edge a finger still magnifies: the inner edge of the biggest icon. */
+/**
+ * How far in from the dock's outer edge a finger still magnifies: the inner edge of the
+ * biggest icon.
+ */
 const REACH_IN_PX = DOCK_ICON_PX * DOCK_MAX_SCALE + 2 * DOCK_PADDING_PX;
 
 /** Quick to follow the finger, with a little give, like the macOS Dock. */
@@ -184,7 +189,7 @@ export function Dock({ side }: { side: DockSide }) {
             initial={FOLDED}
             animate={UNFOLDED}
             exit={FOLDED}
-            transition={reduceMotion ? INSTANT : UNFOLD}
+            transition={reduceMotion ? INSTANT_TRANSITION : UNFOLD}
             style={{ transformOrigin: side === "right" ? "100% 50%" : "0% 50%" }}
           >
             <DockBar side={side} keys={keys} />
@@ -263,7 +268,7 @@ function DockBar({ side, keys }: { side: DockSide; keys: readonly DockKey[] }) {
       ref={barRef}
       id={dockId(side)}
       $side={side}
-      {...{ [DOCK_ATTRIBUTE]: side }}
+      {...{ [DOCK_ATTRIBUTE]: side, [KEEP_CLEAR_ATTRIBUTE]: "" }}
       role="toolbar"
       aria-orientation="vertical"
       aria-label={t.docks[side]}
@@ -359,9 +364,9 @@ const Bar = styled.div<{ $side: DockSide }>`
   width: ${DOCK_ICON_PX + 2 * DOCK_PADDING_PX}px;
   padding: ${DOCK_PADDING_PX}px;
   border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 20px;
+  border-radius: ${({ theme }) => theme.radiusPx.dock}px;
   background-color: ${({ theme }) => theme.colors.glass};
-  backdrop-filter: blur(8px);
+  backdrop-filter: blur(${({ theme }) => theme.blurPx.glass}px);
   /* A finger sliding along it magnifies; it never scrolls or zooms the page. */
   touch-action: none;
   user-select: none;
@@ -381,7 +386,7 @@ const Button = styled(motion.button)`
   flex-shrink: 0;
   padding: 0;
   border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 30%;
+  border-radius: ${({ theme }) => theme.radiusPercent.dockIcon}%;
   /* Off: the dock's glass grey as a solid colour, with the icon dimmed. */
   background-color: ${({ theme }) => theme.colors.glassSolid};
   color: ${({ theme }) => theme.colors.textMuted};
@@ -407,10 +412,7 @@ const Button = styled(motion.button)`
     height: 50%;
   }
 
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.text};
-    outline-offset: 2px;
-  }
+  ${focusRing()}
 `;
 
 /**
@@ -423,11 +425,11 @@ const Name = styled.span<{ $side: DockSide; $shown: boolean; $long: boolean }>`
   ${({ $side }) => $side}: calc(100% + 10px);
   transform: translateY(-50%);
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: ${({ theme }) => theme.radiusPx.card}px;
   background-color: ${({ theme }) => theme.colors.panel};
   box-shadow: 0 2px 8px ${({ theme }) => theme.colors.shadow};
   color: ${({ theme }) => theme.colors.text};
-  font-size: 15px;
+  font-size: ${({ theme }) => theme.fontSizePx.body}px;
   white-space: nowrap;
   pointer-events: none;
   opacity: 0;

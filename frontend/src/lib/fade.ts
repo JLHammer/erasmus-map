@@ -13,8 +13,11 @@
 export const FADE_IN_SECONDS = 0.2;
 export const FADE_OUT_SECONDS = 0.15;
 
-/** Longest step one frame may take, so a slow frame (e.g. a layer's first) doesn't skip the fade. */
-const MAX_DT = 0.05;
+/**
+ * Longest step one frame may take, so a slow frame (e.g. a layer's first) doesn't skip
+ * the fade.
+ */
+const MAX_FADE_STEP_SECONDS = 0.05;
 
 /**
  * Moves a fade value (0–1) towards `target` (0 or 1) by one frame of `dt` seconds,
@@ -33,5 +36,10 @@ export function fadeToward(current: number, target: number, dt: number, seconds:
 export function stepFade(current: number, on: boolean, dt: number, instant: boolean) {
   const target = on ? 1 : 0;
   if (instant) return target;
-  return fadeToward(current, target, Math.min(dt, MAX_DT), on ? FADE_IN_SECONDS : FADE_OUT_SECONDS);
+  return fadeToward(
+    current,
+    target,
+    Math.min(dt, MAX_FADE_STEP_SECONDS),
+    on ? FADE_IN_SECONDS : FADE_OUT_SECONDS,
+  );
 }

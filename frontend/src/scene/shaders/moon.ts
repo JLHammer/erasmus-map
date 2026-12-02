@@ -7,13 +7,13 @@
 
 import { EARTHSHINE, MOON_BRIGHTNESS } from "../../lib/celestial";
 import { theme } from "../../styles/theme";
-import { glslColor, glslFloat } from "./atmosphere";
+import { glslColor, glslFloat } from "./glsl";
 
 export const moonFragmentShader = /* glsl */ `
   uniform sampler2D uTexture;
   uniform vec3 uSunDirection; // in the scene's frame
   uniform vec3 uNorth; // towards the moon's north, in the scene's frame
-  uniform float uOpacity;
+  uniform float uFade; // the sky fade times how visible the moon is beside the sun
   varying vec2 vCorner;
   varying vec3 vRight;
   varying vec3 vUp;
@@ -45,7 +45,7 @@ export const moonFragmentShader = /* glsl */ `
     // The dark side is as dark as the space around it, but hides the stars behind it.
     vec3 color = ${glslColor(theme.colors.background)} * (1.0 - lit) + surface * light;
 
-    gl_FragColor = vec4(color, disc * uOpacity);
+    gl_FragColor = vec4(color, disc * uFade);
     #include <colorspace_fragment>
   }
 `;

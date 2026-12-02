@@ -12,8 +12,8 @@
 
 import type { Position } from "geojson";
 
-/** The tilt of the Earth's axis, in degrees: where the tropics and polar circles lie. */
-export const AXIAL_TILT_DEG = 23.44;
+import type { GeoLineCollection } from "../types/geo";
+import { AXIAL_TILT_DEG } from "./geo";
 
 /** Latitudes of the lines with names. The equator is 0. */
 export const SPECIAL_LATITUDES = [
@@ -26,11 +26,6 @@ export const SPECIAL_LATITUDES = [
 
 /** The prime meridian, through Greenwich. */
 export const PRIME_MERIDIAN = 0;
-
-/** What geoLineSegments reads: one feature per line. */
-export interface GeoLineCollection {
-  features: { geometry: { type: "LineString"; coordinates: Position[] } }[];
-}
 
 /**
  * A line of latitude all the way round. Points every 90°, as geoLineSegments goes

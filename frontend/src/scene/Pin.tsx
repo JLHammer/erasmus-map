@@ -7,7 +7,7 @@
  *
  * Tapping a pin expands its location: the camera flies it to the centre of the
  * screen and its activities fan out as chips (ActivityChips). Picking a chip opens
- * the info box. The expanded location's pin turns red-orange, grows and gets a halo.
+ * the activity panel. The expanded location's pin turns red-orange, grows and gets a halo.
  */
 
 import { useMemo } from "react";
@@ -21,12 +21,11 @@ import {
   PIN_TIP_PX,
   pinTexture,
 } from "../lib/pinMarker";
+import { RENDER_ORDER } from "../lib/renderOrder";
 import { MapMarker } from "./MapMarker";
 
 /** Radius of the tappable area: 48px across, a comfortable finger target. */
 const HIT_RADIUS_PX = 24;
-/** Draws pins after the globe and the map lines. Clusters come after pins. */
-export const PIN_RENDER_ORDER = 10;
 
 // Shared by all pins and measured in CSS pixels, with the tip at the origin.
 const pinGeometry = new PlaneGeometry(PIN_SIZE_PX.width, PIN_SIZE_PX.height).translate(
@@ -67,7 +66,7 @@ export function Pin({ locationId, lat, lng, activityCount }: PinProps) {
       hitGeometry={hitGeometry}
       texture={textures.normal}
       look={look}
-      renderOrder={PIN_RENDER_ORDER}
+      renderOrder={RENDER_ORDER.pin}
       onTap={() =>
         useMapStore.getState().expandLocation(locationId, { lat, lng }, activityCount === 1)
       }

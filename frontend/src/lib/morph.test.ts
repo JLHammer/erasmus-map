@@ -2,40 +2,17 @@ import { PerspectiveCamera } from "three";
 import { describe, expect, it } from "vitest";
 
 import { latLngToPosition } from "./geo";
-import {
-  advanceMorphProgress,
-  easedMorph,
-  easeInOutCubic,
-  easeOutCubic,
-  MORPH_DURATION,
-  placeCamera,
-} from "./morph";
+import { advanceMorphProgress, easedMorph, MORPH_SECONDS, placeCamera } from "./morph";
 
 describe("advanceMorphProgress", () => {
-  it("reaches the target view after MORPH_DURATION and stays there", () => {
+  it("reaches the target view after MORPH_SECONDS and stays there", () => {
     let p = 0;
-    for (let i = 0; i < 200; i++) p = advanceMorphProgress(p, "flat", MORPH_DURATION / 100);
+    for (let i = 0; i < 200; i++) p = advanceMorphProgress(p, "flat", MORPH_SECONDS / 100);
     expect(p).toBe(1);
   });
 
   it("reverses from where it is", () => {
-    expect(advanceMorphProgress(0.5, "globe", MORPH_DURATION / 10)).toBeCloseTo(0.4);
-  });
-});
-
-describe("easeInOutCubic", () => {
-  it("starts at 0, ends at 1 and is halfway at the middle", () => {
-    expect(easeInOutCubic(0)).toBe(0);
-    expect(easeInOutCubic(0.5)).toBe(0.5);
-    expect(easeInOutCubic(1)).toBe(1);
-  });
-});
-
-describe("easeOutCubic", () => {
-  it("starts at 0, ends at 1 and is well past halfway at the middle", () => {
-    expect(easeOutCubic(0)).toBe(0);
-    expect(easeOutCubic(0.5)).toBeCloseTo(0.875);
-    expect(easeOutCubic(1)).toBe(1);
+    expect(advanceMorphProgress(0.5, "globe", MORPH_SECONDS / 10)).toBeCloseTo(0.4);
   });
 });
 

@@ -1,7 +1,7 @@
 // The "Reduce motion" setting: nothing on the screen moves unless a finger moves it. Each
 // check runs with the setting off first, so a check that can't see motion shows up, and
-// then on: how many different camera positions a flick, a flight, the idle reset and the
-// 2D/3D switch go through, the idle spin, the dock's magnifying and its switches, and a pressed button.
+// then on: how many different camera positions a flick, a flight and the 2D/3D switch go
+// through, the idle spin, the dock's magnifying and its switches, and a pressed button.
 // Then its own button and panel, and where the setting starts: at the system's own, until
 // it's switched.
 import type { Locator, Page } from "playwright-core";
@@ -15,7 +15,7 @@ import {
   log,
   openMap,
   outDir,
-  switchSlider,
+  switchToggle,
   viewToggle,
 } from "./common.ts";
 
@@ -94,17 +94,7 @@ for (const on of [false, true]) {
       s.flyTo({ center: { lat: 40, lng: -3 }, altitude: s.altitude * 0.6 });
     });
   log(name("moves in a flight"), await moves(page, flight, 1500));
-  // The real idle reset, a minute after the last touch, from where the flight went.
-  const idleReset = () =>
-    page.evaluate(() => {
-      window.__pauseIdleReset = false;
-      window.__store.setState({ lastTouchAt: performance.now() - 61_000 });
-    });
-  log(name("moves in the idle reset"), await moves(page, idleReset, 3000));
-  await page.evaluate(() => {
-    window.__pauseIdleReset = true;
-    window.__store.setState({ lastTouchAt: performance.now() });
-  });
+  // The idle reset no longer moves the camera; from the flat map it's the view switch below.
 
   for (const to of ["2D", "3D"]) {
     const opacities = page.evaluate(async () => {
@@ -120,7 +110,7 @@ for (const on of [false, true]) {
     });
     log(
       name(`moves switching to ${to}`),
-      await moves(page, () => switchSlider(viewToggle(page)), 3500),
+      await moves(page, () => switchToggle(viewToggle(page)), 3500),
     );
     log(name(`the map's opacity meanwhile`), await opacities);
   }

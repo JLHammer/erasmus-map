@@ -1,3 +1,9 @@
+/*
+ * atmosphere.ts: the look of the thin blue halo round the globe (scene/effects/
+ * Atmosphere.tsx): its size and strength, and how it fades out as the globe unfolds
+ * into the flat map. Its colours are in the theme (dayGlow, duskGlow).
+ */
+
 import { MathUtils } from "three";
 
 import { GLOBE_RADIUS } from "./geo";
@@ -8,10 +14,6 @@ import { GLOBE_RADIUS } from "./geo";
  * gets (1 + GLOBE_ALTITUDE.min = 1.3), or the camera ends up inside the halo.
  */
 export const ATMOSPHERE_RADIUS = 1.035 * GLOBE_RADIUS;
-
-/** The glow's colour where the sun is high, and at sunset and sunrise. */
-export const DAY_GLOW_COLOR = "#8FB8EA";
-export const DUSK_GLOW_COLOR = "#E0A383";
 
 /** How bright the halo is right at the globe's edge (0 = off). */
 export const HALO_STRENGTH = 0.6;

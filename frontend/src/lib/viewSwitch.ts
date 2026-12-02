@@ -5,7 +5,7 @@
  * own spot, with the cut (where the flat map's edges will meet) directly behind
  * them. Nothing turns or flies away first: the camera stays over the spot the user
  * was looking at, zooms out while the globe unfolds, and zooms back in as the flat
- * map settles (and the same way back), in one motion of MORPH_DURATION.
+ * map settles (and the same way back), in one motion of MORPH_SECONDS.
  *
  * - The cut: the globe opens along a cut that runs through the frame's poles 180°
  *   from the frame's origin, and the poles stretch into the flat map's top and bottom
@@ -19,31 +19,32 @@
  * - The two ends (SwitchPath): where the camera is on the globe and where it lands
  *   on the flat map, fixed when the switch starts. The camera goes straight from one
  *   to the other, zooming out a little in between (at most MAX_SWITCH_ZOOM_OUT
- *   times its own zoom, so a close-in switch doesn't lose the user's spot). On the flat map it lands at the
- *   user's spot, but no further north or south than FLAT_MAX_LAT (beyond it the flat
- *   map is mostly stretched polar ice), and close enough for the flat map's limits.
- *   That slide towards the equator happens during the zoom-in, the one exception to
- *   the camera staying put. On the way back, the globe end is the exact reverse of
- *   how the user came if they left the flat map alone, their new spot at their old
- *   globe zoom if they only panned, and their new spot and zoom if they zoomed.
+ *   times its own zoom, so a close-in switch doesn't lose the user's spot). On the flat
+ *   map it lands at the user's spot, but no further north or south than FLAT_MAX_LAT
+ *   (beyond it the flat map is mostly stretched polar ice), and close enough for the flat
+ *   map's limits. That slide towards the equator happens during the zoom-in, the one
+ *   exception to the camera staying put. On the way back, the globe end is the exact
+ *   reverse of how the user came if they left the flat map alone, their new spot at their
+ *   old globe zoom if they only panned, and their new spot and zoom if they zoomed.
  * - The zoom-out never goes so far that the flat map's edges would leave empty space
  *   on screen. During the morph the pan limits themselves don't apply, so nothing
  *   pushes the camera off its path.
  *
  * The camera's spot follows from the morph progress (switchPathSpot), so switching
  * again mid-way just runs the morph back. With reduced motion it cuts straight to the
- * path's end, and flights land at once (CameraRig fades the map round the cut). When the camera isn't on the
- * path when a switch starts (an idle reset from elsewhere on the flat map), it flies
- * onto it first. With no morph to run, returnTo is a plain flight, e.g. to an
- * expanded location.
+ * path's end, and flights land at once (CameraRig fades the map round the cut). When the
+ * camera isn't on the path when a switch starts (toggled mid-flight to an expanded
+ * location), it flies onto it first. With no morph to run, returnTo is a plain flight,
+ * e.g. to an expanded location.
  */
 
 import { MathUtils } from "three";
 
 import type { CameraSpot, Flight, Goal, SwitchPath, SwitchState, SwitchStep } from "../types/map";
 import { clampSpot, GLOBE_MAX_LAT } from "./controls";
+import { easeInOutCubic } from "./easing";
 import { GLOBE_RADIUS, relativeLng, wrapLng } from "./geo";
-import { advanceMorphProgress, easedMorph, easeInOutCubic, targetProgress } from "./morph";
+import { advanceMorphProgress, easedMorph, isMorphing, targetProgress } from "./morph";
 import {
   CAMERA_FOV,
   clampAltitude,
@@ -54,7 +55,10 @@ import {
 
 const { DEG2RAD, clamp, lerp, smoothstep } = MathUtils;
 
-/** The flat map lands no further north or south than this: beyond it, it's mostly stretched polar ice. */
+/**
+ * The flat map lands no further north or south than this: beyond it, it's mostly
+ * stretched polar ice.
+ */
 export const FLAT_MAX_LAT = 60;
 
 /**
@@ -135,14 +139,14 @@ function globeEnd(flat: CameraSpot, last: SwitchPath | null, aspect: number): Ca
 
 /**
  * The two ends of a switch that starts now. `anchor` is returnTo: the spot the user
- * had when they pressed the toggle, or home for an idle reset.
+ * had when they pressed the toggle, or where a flight was heading.
  */
 function planSwitch(s: SwitchState, anchor: CameraSpot, aspect: number): SwitchPath {
   // Leaving the flat map from where the user is.
   if (s.morphProgress >= 1 && isAt(s, anchor)) {
     return { flat: anchor, globe: globeEnd(anchor, s.lastSwitchPath, aspect) };
   }
-  // Leaving the globe, or an idle reset heading for home: the anchor is the globe end.
+  // Leaving the globe, or a flight's goal away from the camera: the anchor is the globe end.
   return { globe: anchor, flat: flatEnd(anchor, aspect) };
 }
 
@@ -213,8 +217,8 @@ function nextCentralMeridian(s: SwitchState, globeLng: number, nextProgress: num
   return s.centralMeridian;
 }
 
-const MIN_FLIGHT_DURATION = 0.5; // s
-const MAX_FLIGHT_DURATION = 0.9; // s
+const MIN_FLIGHT_SECONDS = 0.5;
+const MAX_FLIGHT_SECONDS = 0.9;
 
 /**
  * Seconds for a flight between two spots: longer for a longer trip or a bigger
@@ -228,7 +232,7 @@ export function flightDuration(from: CameraSpot, to: CameraSpot) {
   const zoomSteps = Math.abs(Math.log2(to.altitude / from.altitude));
   if (degrees < 1e-6 && zoomSteps < 1e-6) return 0;
   const size = clamp(Math.max(degrees / 180, zoomSteps / 3), 0, 1);
-  return lerp(MIN_FLIGHT_DURATION, MAX_FLIGHT_DURATION, size);
+  return lerp(MIN_FLIGHT_SECONDS, MAX_FLIGHT_SECONDS, size);
 }
 
 /**
@@ -270,9 +274,12 @@ export function flightTarget(
   return { center: { lat: to.center.lat, lng: from.center.lng + delta }, altitude: to.altitude };
 }
 
-/** True while a view switch is running: the morph hasn't arrived, or the camera hasn't flown back yet. */
+/**
+ * True while a view switch is running: the morph hasn't arrived, or the camera hasn't
+ * flown back yet.
+ */
 export function isSwitching(s: Pick<SwitchState, "view" | "morphProgress" | "returnTo">) {
-  return s.returnTo !== null || s.morphProgress !== targetProgress(s.view);
+  return s.returnTo !== null || isMorphing(s);
 }
 
 const EPSILON = 1e-6;
@@ -301,8 +308,8 @@ export function stepViewSwitch(
 ): SwitchStep | null {
   if (!isSwitching(s)) return null;
 
-  const morphing = s.morphProgress !== targetProgress(s.view);
-  // The spot the user had when they pressed the toggle (or the idle reset's home).
+  const morphing = isMorphing(s);
+  // The spot the user had when they pressed the toggle (or where a flight was heading).
   const anchor = s.returnTo ?? { center: s.center, altitude: s.altitude };
   const path = morphing ? (s.switchPath ?? planSwitch(s, anchor, aspect)) : null;
   let target: CameraSpot = anchor;
@@ -338,7 +345,8 @@ export function stepViewSwitch(
   const goal: Goal = morphing ? "path" : (s.returnTo as CameraSpot);
   const morph = easedMorph(s);
 
-  // A new goal (e.g. the toggle pressed during a flight) starts a fresh flight from where the camera is now.
+  // A new goal (e.g. the toggle pressed during a flight) starts a fresh flight from where
+  // the camera is now.
   if (!flight || flight.goal !== goal) {
     const from = { center: s.center, altitude: s.altitude };
     // Where the map is centred when it lands: there itself, on the endless map.

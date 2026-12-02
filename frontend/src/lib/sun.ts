@@ -1,3 +1,9 @@
+/*
+ * sun.ts: where the sun really is at a given time, from the standard low-precision
+ * formulas: the point on Earth it's straight above (for day and night on the globe)
+ * and its direction in the scene (for the sun behind the globe).
+ */
+
 import { MathUtils, Vector3 } from "three";
 
 import type { LatLng } from "../types/geo";
@@ -47,7 +53,8 @@ export function siderealTime(date: Date) {
 /**
  * Unit vector from the Earth's centre towards the sun, in the globe's coordinates.
  * In the shader, a surface point is in daylight where dot(sphereNormal, sunDirection) > 0.
- * Use the sphere normal even on the flat map, so the night side lands in the same place in both views.
+ * Use the sphere normal even on the flat map, so the night side lands in the same place
+ * in both views.
  */
 export function sunDirection(date: Date, target = new Vector3()) {
   const { lat, lng } = subsolarPoint(date);

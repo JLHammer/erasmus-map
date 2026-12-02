@@ -4,6 +4,8 @@
  * lib/clusterProjection.ts and lib/clusters.ts work with these.
  */
 
+import type Supercluster from "supercluster";
+
 import type { LatLng } from "./geo";
 
 /**
@@ -33,3 +35,14 @@ export type MapMarkerItem =
       /** The cluster level at which it splits up (see clusterSplitZoom). */
       expansionZoom: number;
     };
+
+export interface ClusterPointProps {
+  locationId: string;
+}
+
+/** A built index, with what's needed to turn its results back into places. */
+export interface ClusterIndex {
+  index: Supercluster<ClusterPointProps>;
+  frame: ClusterFrame;
+  positions: ReadonlyMap<string, LatLng>;
+}

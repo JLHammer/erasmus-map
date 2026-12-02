@@ -12,6 +12,7 @@
 
 import { MathUtils } from "three";
 
+import type { ZoomDirection } from "../types/zoom";
 import { GLOBE_CIRCUMFERENCE, GLOBE_RADIUS } from "./geo";
 
 /** Vertical field of view in degrees. The scene's camera must use this value. */
@@ -24,7 +25,10 @@ export const GLOBE_ALTITUDE = {
   default: 2 * GLOBE_RADIUS,
 };
 
-/** Closest zoom on the flat map. Its furthest comes from flatMaxAltitude, which depends on the screen's aspect. */
+/**
+ * Closest zoom on the flat map. Its furthest comes from flatMaxAltitude, which depends on
+ * the screen's aspect.
+ */
 export const FLAT_MIN_ALTITUDE = 0.15 * GLOBE_RADIUS;
 
 /**
@@ -80,10 +84,11 @@ export function pinchAltitude(startAltitude: number, startSpread: number, spread
   return startAltitude * (startSpread / spread);
 }
 
-/** How much one tap of a zoom button (ui/ZoomButtons.tsx) zooms: twice as close, or twice as far. */
+/**
+ * How much one tap of a zoom button (ui/ZoomButtons.tsx) zooms: twice as close, or twice
+ * as far.
+ */
 export const ZOOM_STEP = 2;
-
-export type ZoomDirection = "in" | "out";
 
 /** The altitude one zoom-button press heads for, from `altitude`, inside the limits. */
 export function steppedAltitude(
@@ -96,7 +101,10 @@ export function steppedAltitude(
   return clampAltitude(next, morph, aspect);
 }
 
-/** Leeway for "at the limit", so rounding in the camera rig doesn't leave a button half a hair from it. */
+/**
+ * Leeway for "at the limit", so rounding in the camera rig doesn't leave a button half a
+ * hair from it.
+ */
 const LIMIT_TOLERANCE = 1e-3;
 
 /** The camera is at the limit a zoom button heads for, so that button has nothing left to do. */

@@ -1,7 +1,7 @@
 /*
  * Sun: the sun behind the globe, where it really is, so it lines up with the night
  * side (see lib/celestial.ts). 3D only: it fades out with the stars as the globe
- * unfolds. The dock's sun switch fades it out (the `sun` setting, see useFade),
+ * unfolds. The dock's sun switch fades it out (the `sun` setting, see useSkyFade),
  * which doesn't change day and night on the map.
  */
 
@@ -10,19 +10,15 @@ import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, Vector3, type Mesh, type ShaderMaterial } from "three";
 
 import { useMapStore } from "../../hooks/store/mapStore";
-import { useSettingsStore } from "../../hooks/store/settingsStore";
-import { useFade } from "../../hooks/useFade";
-import { atmosphereFade } from "../../lib/atmosphere";
-import { DISC_SIZE, SKY_RENDER_ORDER, SUN_GLOW_RADII } from "../../lib/celestial";
-import { easedMorph } from "../../lib/morph";
+import { useSkyFade } from "../../hooks/useSkyFade";
+import { DISC_SIZE, SUN_GLOW_RADII } from "../../lib/celestial";
+import { noRaycast } from "../../lib/noRaycast";
+import { RENDER_ORDER } from "../../lib/renderOrder";
 import { sunDirectionInFrame } from "../../lib/sun";
 import { celestialVertexShader } from "../shaders/celestial";
 import { sunFragmentShader } from "../shaders/sun";
 
 const SIZE = DISC_SIZE * SUN_GLOW_RADII;
-
-// Never hit by taps.
-const noRaycast = () => null;
 
 export function Sun() {
   const meshRef = useRef<Mesh>(null);
@@ -34,14 +30,14 @@ export function Sun() {
     [],
   );
 
-  const switchFade = useFade(useSettingsStore((s) => s.sun));
+  const skyFade = useSkyFade("sun");
 
   useFrame(() => {
     const mat = materialRef.current;
     const mesh = meshRef.current;
     if (!mat || !mesh) return;
     const s = useMapStore.getState();
-    const fade = atmosphereFade(easedMorph(s)) * switchFade.current;
+    const fade = skyFade();
     mesh.visible = fade > 0;
     if (!mesh.visible) return;
     mat.uniforms.uFade.value = fade;
@@ -50,12 +46,7 @@ export function Sun() {
 
   return (
     // Drawn at infinity, so the usual culling by position doesn't apply.
-    <mesh
-      ref={meshRef}
-      frustumCulled={false}
-      raycast={noRaycast}
-      renderOrder={SKY_RENDER_ORDER.sun}
-    >
+    <mesh ref={meshRef} frustumCulled={false} raycast={noRaycast} renderOrder={RENDER_ORDER.sun}>
       <planeGeometry args={[1, 1]} />
       <shaderMaterial
         ref={materialRef}

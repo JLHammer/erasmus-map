@@ -3,20 +3,21 @@
  *
  * Only text that belongs to the interface lives here: buttons, labels, the credits.
  * Content (activities, places, the information text) is translated in Sanity, and
- * dates and country names come from the browser's Intl in the language's locale.
+ * dates and country names come from the browser's Intl in the language's locale
+ * (country names through countryNames.ts, which replaces a few of them).
  *
  * Add a string to `Strings` first: TypeScript then requires it in both languages.
  */
 
-import type { DebugTool } from "../hooks/store/debugStore";
-import type { DockKey, DockSide, MotionOnlyKey, SettingGroup, SettingKey } from "../lib/settings";
+import type { DockKey, MotionOnlyKey, SettingKey } from "../lib/settings";
 import { LOCALES, type Language } from "../sanity/languages";
-import type { SeamLine } from "../types/debug";
+import type { DebugTool, NameBox, SeamLine } from "../types/debug";
+import type { DockSide, SettingGroup } from "../types/settings";
 
 export interface Strings {
   /** The page's <title>. */
   pageTitle: string;
-  /** The 2D/3D slider's label (for screen readers), which names the view it switches to. */
+  /** The 2D/3D toggle's label (for screen readers), which names the view it switches to. */
   switchToFlat: string;
   switchToGlobe: string;
   /** The zoom buttons (ui/ZoomButtons.tsx): the pair's label and each button's. */
@@ -27,7 +28,7 @@ export interface Strings {
    * The language button, which names the language it switches to, in that language
    * (so a visitor who doesn't read the current one still finds it).
    */
-  otherLanguage: { language: Language; short: string; label: string };
+  otherLanguage: { language: Language; label: string };
   info: string;
   infoTitle: string;
   close: string;
@@ -45,7 +46,10 @@ export interface Strings {
   /** The settings panel (ui/SettingsPanel.tsx): its heading, also the gear button's label. */
   settings: string;
   resetSettings: string;
-  /** The row on the settings panel's main page that opens the Advanced page, and that page's heading. */
+  /**
+   * The row on the settings panel's main page that opens the Advanced page, and that
+   * page's heading.
+   */
   advancedSettings: string;
   advancedTitle: string;
   /**
@@ -86,6 +90,12 @@ export interface DebugStrings {
   tools: Record<DebugTool, string>;
   /** The names beside the map seams overlay's lines. */
   seamLines: Record<SeamLine, string>;
+  /** The debug panel's legend for the map seams overlay: what full and dashed lines mean. */
+  seamLegend: { seam: string; meridian: string };
+  /** The legend for the tap targets overlay. */
+  tapTargetLegend: string;
+  /** The legend for the name boxes overlay, one line per colour. */
+  nameBoxLegend: Record<NameBox["kind"], string>;
   /** The specs readout's group headings and row labels. */
   performance: string;
   rendering: string;
@@ -131,7 +141,7 @@ const da: Strings = {
   zoom: "Zoom",
   zoomIn: "Zoom ind",
   zoomOut: "Zoom ud",
-  otherLanguage: { language: "en", short: "EN", label: "Switch to English" },
+  otherLanguage: { language: "en", label: "Switch to English" },
   info: "Information",
   infoTitle: "Globaliseringskontoret og Erasmus+",
   close: "Luk",
@@ -207,12 +217,29 @@ const da: Strings = {
   ],
   debug: {
     mode: "Debugtilstand",
-    tools: { specs: "Specs", mapSeams: "Kortets sømme" },
+    tools: {
+      specs: "Specs",
+      mapSeams: "Kortets sømme",
+      tapTargets: "Trykflader",
+      nameBoxes: "Navnefelter",
+      pauseIdleReset: "Pause nulstilling",
+    },
     seamLines: {
-      cut: "Central antimeridian (snit)",
+      cut: "Central antimeridian",
       centralMeridian: "Centralmeridian",
-      imageEdge: "Antimeridian (180°, billedkant)",
-      primeMeridian: "Nulmeridian (0°)",
+      imageEdge: "Antimeridian",
+      primeMeridian: "Nulmeridian",
+    },
+    seamLegend: {
+      seam: "Søm, hvor kloden er skåret op, eller billedets kanter mødes",
+      meridian: "Meridian over for en søm, hvor intet brydes",
+    },
+    tapTargetLegend: "Hvor et tryk rammer en nål eller klynge, mørkere hvor to overlapper",
+    nameBoxLegend: {
+      ui: "Plads holdt fri til et panel eller en knap",
+      marker: "Plads holdt fri til en nål eller klynge",
+      placed: "Navn, der fik plads",
+      leftOut: "Navn uden plads, som toner ud",
     },
     performance: "Ydelse",
     rendering: "Tegning",
@@ -245,7 +272,7 @@ const en: Strings = {
   zoom: "Zoom",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
-  otherLanguage: { language: "da", short: "DA", label: "Skift til dansk" },
+  otherLanguage: { language: "da", label: "Skift til dansk" },
   info: "Information",
   infoTitle: "The Globalisation Office and Erasmus+",
   close: "Close",
@@ -321,12 +348,29 @@ const en: Strings = {
   ],
   debug: {
     mode: "Debug mode",
-    tools: { specs: "Specs", mapSeams: "Map seams" },
+    tools: {
+      specs: "Specs",
+      mapSeams: "Map seams",
+      tapTargets: "Tap targets",
+      nameBoxes: "Name boxes",
+      pauseIdleReset: "Pause idle reset",
+    },
     seamLines: {
-      cut: "Central antimeridian (cut)",
+      cut: "Central antimeridian",
       centralMeridian: "Central meridian",
-      imageEdge: "Antimeridian (180°, image edge)",
-      primeMeridian: "Prime meridian (0°)",
+      imageEdge: "Antimeridian",
+      primeMeridian: "Prime meridian",
+    },
+    seamLegend: {
+      seam: "Seam, where the globe is cut open or the image's edges meet",
+      meridian: "Meridian opposite a seam, where nothing breaks",
+    },
+    tapTargetLegend: "Where a tap hits a pin or cluster, darker where two overlap",
+    nameBoxLegend: {
+      ui: "Space kept free for a panel or button",
+      marker: "Space kept free for a pin or cluster",
+      placed: "Name that got its place",
+      leftOut: "Name with no room, fading out",
     },
     performance: "Performance",
     rendering: "Rendering",

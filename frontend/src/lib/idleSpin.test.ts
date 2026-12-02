@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 
+import type { SpinState } from "../types/map";
 import { STILL } from "./controls";
 import {
-  IDLE_SPIN_DEG_PER_S,
+  IDLE_SPIN_DEG_PER_SECOND,
   IDLE_SPIN_DELAY_MS,
   idleSpinSpeed,
   maySpin,
   spinCenter,
   spinLatitude,
   spinStartsAt,
-  type SpinState,
 } from "./idleSpin";
 
 const resting: SpinState = {
@@ -45,8 +45,8 @@ describe("idleSpinSpeed", () => {
   });
 
   it("turns at full speed from the start", () => {
-    expect(idleSpinSpeed(0)).toBe(IDLE_SPIN_DEG_PER_S);
-    expect(idleSpinSpeed(10 * 60_000)).toBe(IDLE_SPIN_DEG_PER_S);
+    expect(idleSpinSpeed(0)).toBe(IDLE_SPIN_DEG_PER_SECOND);
+    expect(idleSpinSpeed(10 * 60_000)).toBe(IDLE_SPIN_DEG_PER_SECOND);
   });
 });
 

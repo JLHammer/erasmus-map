@@ -15,8 +15,10 @@ import { EXPANDED_SCALE, PIN_HEAD_HEIGHT_PX } from "../lib/pinMarker";
 import { besidePoint } from "../lib/placement";
 import type { Activity } from "../sanity/groq/activities";
 import { HtmlOverlay } from "../scene/HtmlOverlay";
+import { upperCaseHeading } from "../styles/upperCaseHeading";
 import type { MapLocation } from "../types/locations";
 import type { ScreenSize } from "../types/screen";
+import { Panel } from "./Panel";
 
 const STACK_WIDTH_PX = 280;
 /** About six chips fit. More than that scroll. */
@@ -38,13 +40,13 @@ export function ActivityChips({ locations }: ActivityChipsProps) {
   const anchor = centroid(expanded.map((l) => l.position));
   const { lat, lng } = anchor;
 
-  const place = (box: ScreenSize, screen: ScreenSize, camera: Camera) => {
+  const place = (size: ScreenSize, screen: ScreenSize, camera: Camera) => {
     const s = useMapStore.getState();
     const at = toFrame(lat, lng, s);
     const tip = latLngToScreen(at.lat, at.lng, easedMorph(s), camera, screen);
     // Centred on the (expanded) pin's head, which stands above its tip.
     const head = { x: tip.x, y: tip.y - PIN_HEAD_HEIGHT_PX * EXPANDED_SCALE };
-    return besidePoint(head, box, screen);
+    return besidePoint(head, size, screen);
   };
 
   const chip = (activity: Activity) => (
@@ -91,17 +93,10 @@ export function ActivityChips({ locations }: ActivityChipsProps) {
   );
 }
 
-const Stack = styled.nav`
-  display: flex;
-  flex-direction: column;
+/** A panel, as a list of links to the activities (nav), sized to fit beside the pin. */
+const Stack = styled(Panel).attrs({ as: "nav" })`
   width: min(${STACK_WIDTH_PX}px, calc(100vw - 32px));
   max-height: min(${STACK_MAX_HEIGHT_PX}px, calc(100dvh - 32px));
-  overflow: hidden;
-  border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 10px;
-  background-color: ${({ theme }) => theme.colors.panel};
-  backdrop-filter: blur(16px);
-  box-shadow: 0 16px 48px ${({ theme }) => theme.colors.shadow};
   user-select: none;
 `;
 
@@ -110,12 +105,12 @@ const Header = styled.p`
   flex-direction: column;
   padding: 12px 14px 10px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  font-size: 15px;
-  line-height: 1.3;
+  font-size: ${({ theme }) => theme.fontSizePx.body}px;
+  line-height: ${({ theme }) => theme.lineHeight.snug};
 
   span {
     color: ${({ theme }) => theme.colors.textMuted};
-    font-size: 13px;
+    font-size: ${({ theme }) => theme.fontSizePx.small}px;
   }
 `;
 
@@ -140,12 +135,11 @@ const Group = styled.ul`
 `;
 
 const GroupName = styled.li`
+  ${upperCaseHeading}
   padding: 6px 4px 0;
-  color: ${({ theme }) => theme.colors.textMuted};
-  font-size: 12px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: ${({ theme }) => theme.fontSizePx.caption}px;
+  /* Bold rather than semibold: at this size over the chips it needs the weight. */
+  font-weight: ${({ theme }) => theme.fontWeight.bold};
 `;
 
 const selected = css`
@@ -162,7 +156,7 @@ const Chip = styled.button<{ $selected: boolean }>`
   min-height: 48px;
   padding: 8px 12px 8px 16px;
   border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 8px;
+  border-radius: ${({ theme }) => theme.radiusPx.card}px;
   text-align: left;
   transition:
     background-color 0.15s ease-out,
@@ -189,9 +183,9 @@ const ChipTitle = styled.span`
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: ${({ theme }) => theme.fontSizePx.body}px;
+  font-weight: ${({ theme }) => theme.fontWeight.semibold};
+  line-height: ${({ theme }) => theme.lineHeight.snug};
 `;
 
 const ChipMeta = styled.span`
@@ -199,17 +193,17 @@ const ChipMeta = styled.span`
   align-items: center;
   gap: 6px;
   color: ${({ theme }) => theme.colors.textMuted};
-  font-size: 13px;
-  line-height: 1.3;
+  font-size: ${({ theme }) => theme.fontSizePx.small}px;
+  line-height: ${({ theme }) => theme.lineHeight.snug};
 `;
 
 const Upcoming = styled.span`
   padding: 0 6px;
-  border-radius: 999px;
+  border-radius: ${({ theme }) => theme.radiusPx.pill}px;
   background-color: ${({ theme }) => theme.colors.pin};
   color: ${({ theme }) => theme.colors.background};
-  font-size: 11px;
-  font-weight: 700;
+  font-size: ${({ theme }) => theme.fontSizePx.badge}px;
+  font-weight: ${({ theme }) => theme.fontWeight.bold};
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: ${({ theme }) => theme.upperCaseLetterSpacing};
 `;

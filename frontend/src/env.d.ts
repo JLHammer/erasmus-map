@@ -11,6 +11,15 @@ interface ImportMeta {
 declare const __DEBUG_TOOLS__: boolean;
 
 interface Window {
-  /** Set by the browser checks (e2e/) to hold off the idle reset (hooks/useIdleReset.ts). */
+  /**
+   * Holds off the idle reset (hooks/useIdleReset.ts): set by the debug panel's switch and
+   * by the browser checks (e2e/). Only builds with the debug tools listen to it.
+   */
   __pauseIdleReset?: boolean;
+  /**
+   * Set by the name boxes debug overlay (scene/debug/NameBoxes.tsx) while it's on, and
+   * filled every frame by the names on the map (scene/Labels.tsx) with the boxes they
+   * were placed around. Only builds with the debug tools fill it.
+   */
+  __nameBoxes?: import("./types/debug").NameBox[];
 }

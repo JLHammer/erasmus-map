@@ -16,7 +16,7 @@
 // Saves a screenshot of each.
 import type { Locator } from "playwright-core";
 
-import type { DockSide } from "../src/lib/settings.ts";
+import type { DockSide } from "../src/types/settings.ts";
 import {
   boxOf,
   collectErrors,
@@ -108,7 +108,7 @@ const colours = () =>
       })
       .join("|"),
   );
-const centreOf = async (locator: Locator) => {
+const centerOf = async (locator: Locator) => {
   const box = await boxOf(locator);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
@@ -138,8 +138,8 @@ log("right dock, centred on the right edge", rounded(await boxOf(right)));
 log("right switches", await switches.count());
 log("defaults", await checked());
 log("sizes at rest", await sizes());
-const coloursAtRest = await colours();
-log("colours at rest", [...new Set(coloursAtRest.split("|"))]);
+const colorsAtRest = await colours();
+log("colours at rest", [...new Set(colorsAtRest.split("|"))]);
 await shot("1-rest");
 
 // The other dock opens beside it, and a switch in one leaves the other open.
@@ -177,7 +177,7 @@ await page.evaluate(() => {
 });
 log("news panel closes the left dock only", await docksOpen());
 await page.waitForTimeout(700);
-const leftIconAt = await centreOf(moveButton);
+const leftIconAt = await centerOf(moveButton);
 log("the left icon moves out beside the news drawer", leftIconAt.x > 400);
 log(
   "and stays in reach",
@@ -192,13 +192,13 @@ await closeQuietly();
 await openDock("right");
 
 // Mouse: hover the middle of the pins icon. The tiles grow to the left, from the edge.
-const pinsAt = await centreOf(pins);
+const pinsAt = await centerOf(pins);
 log("gaps to the edge at rest", await rightGaps());
 await page.mouse.move(pinsAt.x, pinsAt.y);
 await page.waitForTimeout(600);
 log("sizes, mouse over pins", await sizes());
 log("gaps to the edge, magnified", await rightGaps());
-log("magnifying keeps the colours", (await colours()) === coloursAtRest);
+log("magnifying keeps the colours", (await colours()) === colorsAtRest);
 log("name shown", await shownName());
 const pinsName = await pins.evaluate((b) => {
   if (!b.previousElementSibling) throw new Error("No name beside the pins switch");
@@ -221,8 +221,8 @@ const touch = (type: TouchType, points: { x: number; y: number }[]) =>
     type,
     touchPoints: points.map(({ x, y }) => ({ x, y })),
   });
-const from = await centreOf(lines);
-const to = await centreOf(labels);
+const from = await centerOf(lines);
+const to = await centerOf(labels);
 await touch("touchStart", [from]);
 await page.waitForTimeout(400);
 log("sizes, finger on lines", await sizes());
@@ -263,22 +263,22 @@ await coastlines.tap();
 await labels.tap();
 await stars.tap();
 
-// An activity's info box opens in the right column, over the dock.
-// Only a place with one activity opens its info box by itself. A tap on its pin
+// An activity panel opens in the right column, over the dock.
+// Only a place with one activity opens its activity panel by itself. A tap on its pin
 // would also close the right dock; leaving that out keeps the dock there to be covered.
 const { id } = await locationWith(page, 1);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), id);
 await page.waitForTimeout(800);
-const rightAt = await centreOf(right);
+const rightAt = await centerOf(right);
 log(
-  "an info box covers the right dock",
+  "an activity panel covers the right dock",
   await page.evaluate(
     ({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-dock]") === null,
     rightAt,
   ),
 );
-await shot("5b-info-box-over-dock", 0);
-// Several locations at once (a cluster that can't be split) show chips, not an info box.
+await shot("5b-activity-panel-over-dock", 0);
+// Several locations at once (a cluster that can't be split) show chips, not an activity panel.
 await page.evaluate(() =>
   window.__store.getState().expandLocations(window.__locations.slice(0, 4).map((l) => l.id)),
 );

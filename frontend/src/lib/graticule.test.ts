@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { AXIAL_TILT_DEG, graticuleLines, specialLines, type GeoLineCollection } from "./graticule";
+import type { GeoLineCollection } from "../types/geo";
+import { AXIAL_TILT_DEG } from "./geo";
+import { graticuleLines, specialLines } from "./graticule";
 
 const lines = (c: GeoLineCollection) => c.features.map((f) => f.geometry.coordinates);
 /** The latitude of each line of latitude: the ones whose points all share it. */

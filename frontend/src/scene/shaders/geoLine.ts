@@ -22,7 +22,7 @@
 import type { ShaderMaterial } from "three";
 
 import { GLOBE_RADIUS } from "../../lib/geo";
-import { geoGlsl } from "./geo";
+import { geoGlsl, type FrameUniforms } from "./geo";
 
 const MAIN = "void main() {";
 const START = "vec4 start = modelViewMatrix * vec4( instanceStart, 1.0 );";
@@ -64,14 +64,8 @@ function replaceOnce(source: string, search: string, replacement: string) {
   return source.replace(search, () => replacement);
 }
 
-/** The uniforms the patched line shader reads. Set their values every frame. */
-export interface GeoLineUniforms {
-  uMorph: { value: number };
-  /** In radians. */
-  uCentralMeridian: { value: number };
-  /** In radians. */
-  uOriginLat: { value: number };
-}
+/** The uniforms the patched line shader reads. Set every frame with writeFrameUniforms. */
+export type GeoLineUniforms = FrameUniforms;
 
 /**
  * Turns a <Line>'s LineMaterial into one that reads (lat, lng, height) points.

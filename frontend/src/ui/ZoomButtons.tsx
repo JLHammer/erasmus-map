@@ -1,5 +1,5 @@
 /*
- * ZoomButtons: a − and a + button, side by side in one glass pill at the bottom
+ * ZoomButtons: a − and a + button, side by side in one dark glass pill at the bottom
  * centre of the screen, below the globe (so they move over with it when the news
  * drawer opens). They zoom without a pinch, for visitors who can't pinch or
  * don't know they can (WCAG 2.5.1, Pointer Gestures). The bottom centre is the one
@@ -23,30 +23,18 @@ import styled from "styled-components";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { STILL } from "../lib/controls";
+import { MAX_FRAME_SECONDS, STILL } from "../lib/controls";
 import { easedMorph, isMorphing } from "../lib/morph";
-import { mapAspect } from "../lib/newsDrawer";
-import { SCREEN_MARGIN_PX } from "../lib/placement";
-import {
-  atZoomLimit,
-  clampAltitude,
-  steppedAltitude,
-  ZOOM_STEP,
-  type ZoomDirection,
-} from "../lib/zoom";
-import {
-  pressZoom,
-  releaseZoom,
-  stepZoomMotion,
-  ZOOM_HOLD_DELAY_MS,
-  type ZoomMotion,
-} from "../lib/zoomMotion";
+import { MAP_CENTER_LEFT, mapAspect } from "../lib/newsDrawer";
+import { KEEP_CLEAR_ATTRIBUTE, SCREEN_MARGIN_PX } from "../lib/placement";
+import { atZoomLimit, clampAltitude, steppedAltitude, ZOOM_STEP } from "../lib/zoom";
+import { pressZoom, releaseZoom, stepZoomMotion, ZOOM_HOLD_DELAY_MS } from "../lib/zoomMotion";
+import { darkGlass } from "../styles/darkGlass";
+import { focusRing } from "../styles/focusRing";
+import type { ZoomDirection, ZoomMotion } from "../types/zoom";
 
 /** Each button's size: bigger than the round buttons, as zooming is the map's main control. */
 const BUTTON_SIZE_PX = 56;
-
-/** Longest step one frame may take, so a stalled frame doesn't jump (as in CameraRig). */
-const MAX_DT = 0.1;
 
 /**
  * The map fills the window, less the news drawer when that's open (lib/newsDrawer.ts),
@@ -72,7 +60,7 @@ export function ZoomButtons() {
   const holdTimer = useRef(0);
 
   const tick = (now: number) => {
-    const dt = Math.min((now - lastFrameAt.current) / 1000, MAX_DT);
+    const dt = Math.min((now - lastFrameAt.current) / 1000, MAX_FRAME_SECONDS);
     lastFrameAt.current = now;
     const m = motion.current;
     if (!m) {
@@ -141,7 +129,7 @@ export function ZoomButtons() {
   const handlers = { press, release };
 
   return (
-    <Pill role="group" aria-label={t.zoom}>
+    <Pill role="group" aria-label={t.zoom} {...{ [KEEP_CLEAR_ATTRIBUTE]: "" }}>
       <ZoomButton direction="out" {...handlers} />
       <Divider aria-hidden="true" />
       <ZoomButton direction="in" {...handlers} />
@@ -162,17 +150,17 @@ function ZoomButton({ direction, press, release }: ZoomButtonProps) {
     atZoomLimit(s.altitude, direction, easedMorph(s), screenAspect(s.viewShiftPx)),
   );
 
-  const onPointerDown = (event: PointerEvent<HTMLButtonElement>) => {
+  const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     if (atLimit || event.button !== 0) return;
     // So the release reaches this button even if the finger or mouse slides off it.
     event.currentTarget.setPointerCapture(event.pointerId);
     press(direction, event.pointerId);
   };
 
-  const onPointerEnd = (event: PointerEvent<HTMLButtonElement>) => release(event.pointerId);
+  const handlePointerEnd = (event: PointerEvent<HTMLButtonElement>) => release(event.pointerId);
 
   // Enter and Space: a tap. A held key repeats it, so it zooms on step by step.
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
+  const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== "Enter" && event.key !== " ") return;
     event.preventDefault(); // no click as well
     if (atLimit) return;
@@ -184,13 +172,14 @@ function ZoomButton({ direction, press, release }: ZoomButtonProps) {
     <Button
       type="button"
       aria-label={direction === "in" ? t.zoomIn : t.zoomOut}
-      // Not `disabled`: it stays focusable, and a touch on it still lands on it rather than the map.
+      // Not `disabled`: it stays focusable, and a touch on it still lands on it rather
+      // than the map.
       aria-disabled={atLimit}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerEnd}
-      onPointerCancel={onPointerEnd}
-      onLostPointerCapture={onPointerEnd}
-      onKeyDown={onKeyDown}
+      onPointerDown={handlePointerDown}
+      onPointerUp={handlePointerEnd}
+      onPointerCancel={handlePointerEnd}
+      onLostPointerCapture={handlePointerEnd}
+      onKeyDown={handleKeyDown}
       // A long press is a hold here, not a call for the browser's menu.
       onContextMenu={(event) => event.preventDefault()}
     >
@@ -203,22 +192,22 @@ function ZoomButton({ direction, press, release }: ZoomButtonProps) {
   );
 }
 
-/** Glass, like the round buttons and the sliders. */
+/**
+ * Dark glass, like the round buttons: it sits over the globe, and white icons on
+ * light glass vanish over bright clouds and ice. Over the dark sea and space, where
+ * the fill blends in, the brighter edge (controlBorder) shows its shape.
+ */
 const Pill = styled.div`
   position: fixed;
   bottom: ${SCREEN_MARGIN_PX}px;
-  /*
-   * Below the globe's middle: with the news drawer open the map moves right by half
-   * the drawer (lib/newsDrawer.ts viewShiftPx), and so do these, sliding along with it.
-   */
-  left: calc(50% + var(--news-progress) * var(--news-push) / 2);
+  /* Below the globe's middle, sliding along with it as the news drawer opens. */
+  left: ${MAP_CENTER_LEFT};
   transform: translateX(-50%);
   display: flex;
   align-items: center;
-  border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 999px;
-  background-color: ${({ theme }) => theme.colors.glass};
-  backdrop-filter: blur(8px);
+  border: 1px solid ${({ theme }) => theme.colors.controlBorder};
+  border-radius: ${({ theme }) => theme.radiusPx.pill}px;
+  ${darkGlass}
   /* The buttons' own background shows the press, so it keeps to the pill's round ends. */
   overflow: hidden;
 `;
@@ -229,7 +218,7 @@ const Divider = styled.span`
   background-color: ${({ theme }) => theme.colors.glassBorder};
 `;
 
-/** Lights up under the finger like the round buttons (roundButton in panelStyles.ts). */
+/** Lights up under the finger like the round buttons (styles/roundButton.ts). */
 const Button = styled.button`
   display: grid;
   place-items: center;
@@ -271,9 +260,8 @@ const Button = styled.button`
   }
 
   /* Inside the pill, as overflow: hidden would clip an outline outside it. */
+  ${focusRing(-4)}
   &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.text};
-    outline-offset: -4px;
-    border-radius: 999px;
+    border-radius: ${({ theme }) => theme.radiusPx.pill}px;
   }
 `;

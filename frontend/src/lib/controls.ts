@@ -22,7 +22,10 @@ import { clampAltitude, unitsPerPixel, visibleHalfHeight } from "./zoom";
 
 const { DEG2RAD, clamp, lerp } = MathUtils;
 
-/** The globe camera's furthest reach towards a pole. Past this, keeping north up starts to break down. */
+/**
+ * The globe camera's furthest reach towards a pole. Past this, keeping north up starts to
+ * break down.
+ */
 export const GLOBE_MAX_LAT = 70;
 const MIN_LAT_STRETCH = Math.cos(GLOBE_MAX_LAT * DEG2RAD);
 
@@ -91,10 +94,19 @@ export function clampSpot(
   return { center: clampCenter(spot.center, altitude, morph, aspect, centralMeridian), altitude };
 }
 
-/** No movement: the flick velocity when nothing is gliding. Shared, so comparing by reference works. */
+/**
+ * No movement: the flick velocity when nothing is gliding. Shared, so comparing by
+ * reference works.
+ */
 export const STILL: Readonly<Vec2> = Object.freeze({ x: 0, y: 0 });
 
-const MAX_FLICK_SPEED = 5000; // px/s
+/**
+ * Longest step one frame of camera movement may take (CameraRig, ZoomButtons), so the
+ * first frame after a stall (e.g. a hidden tab) doesn't jump.
+ */
+export const MAX_FRAME_SECONDS = 0.1;
+
+const MAX_FLICK_PX_PER_SECOND = 5000;
 
 /**
  * The flick velocity at release, from a use-gesture drag's `velocity` (unsigned,
@@ -108,13 +120,13 @@ export function releaseVelocity(
 ): Vec2 {
   const v = { x: velocity[0] * direction[0] * 1000, y: velocity[1] * direction[1] * 1000 };
   const speed = Math.hypot(v.x, v.y);
-  if (speed <= MAX_FLICK_SPEED) return v;
-  const k = MAX_FLICK_SPEED / speed;
+  if (speed <= MAX_FLICK_PX_PER_SECOND) return v;
+  const k = MAX_FLICK_PX_PER_SECOND / speed;
   return { x: v.x * k, y: v.y * k };
 }
 
 /** How quickly a flick slows down: the velocity drops to ~37% every this many seconds. */
-export const FLICK_TIME_CONSTANT = 0.325;
+export const FLICK_TIME_CONSTANT_SECONDS = 0.325;
 const MIN_FLICK_SPEED = 20; // px/s
 
 /**
@@ -123,8 +135,8 @@ const MIN_FLICK_SPEED = 20; // px/s
  * Feed dx/dy to panCenter like a drag.
  */
 export function stepFlick(velocity: Vec2, dt: number) {
-  const decay = Math.exp(-dt / FLICK_TIME_CONSTANT);
-  const travelled = FLICK_TIME_CONSTANT * (1 - decay);
+  const decay = Math.exp(-dt / FLICK_TIME_CONSTANT_SECONDS);
+  const travelled = FLICK_TIME_CONSTANT_SECONDS * (1 - decay);
   const next = { x: velocity.x * decay, y: velocity.y * decay };
   return {
     dx: velocity.x * travelled,
@@ -140,3 +152,9 @@ export function stepFlick(velocity: Vec2, dt: number) {
  * against R3F's event.delta on pins (so the end of a drag doesn't open a pin).
  */
 export const TAP_SLOP_PX = 10;
+
+/**
+ * The name of a marker's invisible hit area (scene/MapMarker.tsx), so the tap targets
+ * debug overlay (scene/debug/TapTargets.tsx) can find them in the scene.
+ */
+export const TAP_TARGET_NAME = "tapTarget";

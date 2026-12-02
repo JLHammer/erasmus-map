@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { HOME } from "../../lib/geo";
 import { GLOBE_ALTITUDE } from "../../lib/zoom";
 import { useMapStore } from "./mapStore";
 
@@ -45,7 +44,7 @@ describe("view", () => {
 });
 
 describe("selection", () => {
-  it("closing the info box leaves the location expanded", () => {
+  it("closing the activity panel leaves the location expanded", () => {
     const s = useMapStore.getState();
     s.expandLocation("location-1");
     s.selectActivity("activity-1");
@@ -56,7 +55,7 @@ describe("selection", () => {
     });
   });
 
-  it("expanding another location closes the info box", () => {
+  it("expanding another location closes the activity panel", () => {
     const s = useMapStore.getState();
     s.expandLocation("location-1");
     s.selectActivity("activity-1");
@@ -198,7 +197,7 @@ describe("settings panel", () => {
     expect(useMapStore.getState()).toMatchObject({ settingsOpen: false, infoOpen: true });
   });
 
-  it("takes turns with the info box, which also sits on the right", () => {
+  it("takes turns with the activity panel, which also sits on the right", () => {
     const s = useMapStore.getState();
     s.expandLocation("loc-1");
     s.selectActivity("activity-1");
@@ -215,7 +214,7 @@ describe("settings panel", () => {
     });
   });
 
-  it("takes turns with the info box of a location with one activity, which opens by itself", () => {
+  it("takes turns with the activity panel of a location with one activity, which opens by itself", () => {
     const s = useMapStore.getState();
     s.setSettingsOpen(true);
     s.expandLocation("loc-1", undefined, true);
@@ -243,7 +242,7 @@ describe("settings panel", () => {
     expect(useMapStore.getState().expandedLocationIds).toEqual(["loc-2"]);
   });
 
-  it("stays open when the info box closes", () => {
+  it("stays open when the activity panel closes", () => {
     const s = useMapStore.getState();
     s.setSettingsOpen(true);
     s.selectActivity(null);
@@ -358,7 +357,7 @@ describe("accessibility panel", () => {
     expect(useMapStore.getState().accessibilityOpen).toBe(false);
   });
 
-  it("takes turns with the settings, the information and the info box", () => {
+  it("takes turns with the settings, the information and the activity panel", () => {
     const s = useMapStore.getState();
     const open = () => {
       const { accessibilityOpen, settingsOpen, infoOpen, selectedActivityId } =
@@ -507,16 +506,11 @@ describe("news panel", () => {
 });
 
 describe("resetView", () => {
-  it("closes the info box and flies back to the default globe view", () => {
+  it("closes the panels and leaves the camera over its spot on the globe", () => {
     const s = useMapStore.getState();
-    s.setView("flat");
     s.expandLocation("location-1");
     s.selectActivity("activity-1");
-    s.setCamera({
-      center: { lat: 10, lng: 20 },
-      altitude: 0.5,
-      flickVelocity: { x: 300, y: 0 },
-    });
+    s.setCamera({ center: { lat: 10, lng: 20 } });
 
     s.resetView();
 
@@ -524,22 +518,54 @@ describe("resetView", () => {
     expect(after.view).toBe("globe");
     expect(after.expandedLocationIds).toEqual([]);
     expect(after.selectedActivityId).toBeNull();
-    expect(after.returnTo).toEqual({ center: HOME, altitude: GLOBE_ALTITUDE.default });
-    expect(after.flickVelocity).toEqual({ x: 0, y: 0 });
-    // The camera rig flies there, so the camera itself doesn't snap.
+    expect(after.newsOpen).toBe(true);
+    // At the default zoom already, so nothing to fly.
+    expect(after.returnTo).toBeNull();
     expect(after.center).toEqual({ lat: 10, lng: 20 });
   });
 
-  it("keeps the morph progress, so the flat map animates back", () => {
+  it("zooms back to the default on the spot, as a flight", () => {
     const s = useMapStore.getState();
-    s.setCamera({ morphProgress: 1 });
+    s.setCamera({ center: { lat: 10, lng: 20 }, altitude: 0.5, flickVelocity: { x: 300, y: 0 } });
+
     s.resetView();
-    expect(useMapStore.getState().morphProgress).toBe(1);
+
+    const after = useMapStore.getState();
+    expect(after.returnTo).toEqual({
+      center: { lat: 10, lng: 20 },
+      altitude: GLOBE_ALTITUDE.default,
+    });
+    expect(after.flickVelocity).toEqual({ x: 0, y: 0 });
+    // The camera rig flies there, so the camera itself doesn't snap.
+    expect(after.altitude).toBe(0.5);
   });
 
-  it("doesn't share the centre object with HOME", () => {
-    useMapStore.getState().resetView();
-    expect(useMapStore.getState().returnTo?.center).not.toBe(HOME);
+  it("folds the flat map back over the same spot, to the default globe zoom", () => {
+    const s = useMapStore.getState();
+    s.setView("flat");
+    s.setCamera({ morphProgress: 1, returnTo: null, center: { lat: 10, lng: 20 }, altitude: 0.5 });
+
+    s.resetView();
+
+    const after = useMapStore.getState();
+    expect(after.view).toBe("globe");
+    // From where the camera is, so the morph runs at once.
+    expect(after.switchPath).toEqual({
+      flat: { center: { lat: 10, lng: 20 }, altitude: 0.5 },
+      globe: { center: { lat: 10, lng: 20 }, altitude: GLOBE_ALTITUDE.default },
+    });
+    expect(after.morphProgress).toBe(1);
+  });
+
+  it("turns a switch to the flat map round mid-way, as the view toggle would", () => {
+    const s = useMapStore.getState();
+    s.setView("flat");
+    s.setCamera({ morphProgress: 0.4 });
+    const returnTo = useMapStore.getState().returnTo;
+
+    s.resetView();
+
+    expect(useMapStore.getState()).toMatchObject({ view: "globe", returnTo });
   });
 });
 

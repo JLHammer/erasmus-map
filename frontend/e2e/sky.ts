@@ -24,7 +24,10 @@ declare global {
   interface Window {
     /** Where on the earth the sun or the moon is right overhead (lib/sun.ts, lib/moon.ts). */
     __pointBelow: Record<Body, (date: Date) => LatLng>;
-    /** Turns the globe so the sun or the moon stands `above` degrees above it, `aside` to the side. */
+    /**
+     * Turns the globe so the sun or the moon stands `above` degrees above it, `aside` to
+     * the side.
+     */
     __lookAt: (body: Body, above?: number, aside?: number) => void;
   }
 }

@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 
+import type { ZoomMotion } from "../types/zoom";
 import {
   pressZoom,
   releaseZoom,
   stepZoomMotion,
   ZOOM_BUTTON_SPEED,
   ZOOM_TAP_SECONDS,
-  type ZoomMotion,
 } from "./zoomMotion";
 
 const FRAME = 1 / 60;
 
-/** Runs the movement frame by frame, releasing it after `holdFrames`, until it stops. Returns the steps moved and the frames taken. */
+/**
+ * Runs the movement frame by frame, releasing it after `holdFrames`, until it stops.
+ * Returns the steps moved and the frames taken.
+ */
 function run(motion: ZoomMotion, holdFrames: number, instant = false) {
   let m: ZoomMotion | null = motion;
   let total = 0;

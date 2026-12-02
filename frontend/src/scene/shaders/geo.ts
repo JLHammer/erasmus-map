@@ -13,6 +13,38 @@
  * geoToFrame turns a plain lat/lng into it, geoFromFrame turns it back.
  */
 
+import { MathUtils, type ShaderMaterial } from "three";
+
+import { easedMorph } from "../../lib/morph";
+import type { CameraState } from "../../types/map";
+
+/** The uniforms geoGlsl's callers read each frame: the morph and the projection frame. */
+export interface FrameUniforms {
+  uMorph: { value: number };
+  /** In radians. */
+  uCentralMeridian: { value: number };
+  /** In radians. */
+  uOriginLat: { value: number };
+}
+
+/**
+ * Writes this frame's morph and projection frame from the map store's state into a
+ * shader's uniforms, and returns the eased morph. CameraRig advances the morph earlier
+ * in the frame, so these are the values the camera used.
+ */
+export function writeFrameUniforms(
+  uniforms: FrameUniforms | ShaderMaterial["uniforms"],
+  s: Pick<CameraState, "morphProgress" | "centralMeridian" | "originLat">,
+) {
+  // A ShaderMaterial's uniforms are typed loosely; the shaders that call this declare these.
+  const u = uniforms as FrameUniforms;
+  const morph = easedMorph(s);
+  u.uMorph.value = morph;
+  u.uCentralMeridian.value = s.centralMeridian * MathUtils.DEG2RAD;
+  u.uOriginLat.value = s.originLat * MathUtils.DEG2RAD;
+  return morph;
+}
+
 export const geoGlsl = /* glsl */ `
   // A longitude measured from the central meridian, wrapped into [-PI, PI). Mirrors relativeLng.
   float geoRelativeLng(float lng, float centralMeridian) {

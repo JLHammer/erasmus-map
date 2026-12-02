@@ -10,7 +10,7 @@ import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { SCREEN_MARGIN_PX } from "../lib/placement";
 import { INFO_PANEL_ID } from "./InfoPanel";
-import { roundButton } from "./panelStyles";
+import { PanelButton } from "./PanelButton";
 
 export function InfoButton() {
   const infoOpen = useMapStore((s) => s.infoOpen);
@@ -18,23 +18,17 @@ export function InfoButton() {
   const { t } = useLanguage();
 
   return (
-    <Button
-      type="button"
-      aria-label={t.info}
-      aria-expanded={infoOpen}
-      aria-controls={INFO_PANEL_ID}
+    <Placed
+      icon={Info}
+      label={t.info}
+      open={infoOpen}
+      panelId={INFO_PANEL_ID}
       onClick={toggleInfo}
-    >
-      <Info size={24} aria-hidden="true" />
-    </Button>
+    />
   );
 }
 
-const Button = styled.button`
-  ${roundButton}
-  position: fixed;
+const Placed = styled(PanelButton)`
   top: ${SCREEN_MARGIN_PX}px;
   right: ${SCREEN_MARGIN_PX}px;
-  background-color: ${({ theme }) => theme.colors.glass};
-  backdrop-filter: blur(8px);
 `;

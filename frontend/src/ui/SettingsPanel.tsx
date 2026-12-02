@@ -1,17 +1,18 @@
 /*
  * SettingsPanel: switches and sliders for everything in lib/settings.ts, opened from
  * the gear in the bottom-right corner. It fills the right-hand side, from below the
- * 2D/3D slider and the info button down to the gear.
+ * 2D/3D toggle and the info button down to the gear.
  */
 
-import { useId, useState, type PointerEvent } from "react";
+import { useId, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import styled, { css } from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { SCREEN_MARGIN_PX } from "../lib/placement";
+import { panelTouchHandlers } from "../lib/panelTouch";
+import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
 import {
   formatSettingValue,
   settingGroups,
@@ -20,8 +21,9 @@ import {
   type KeyOfKind,
   type SettingKey,
 } from "../lib/settings";
+import { pillButton } from "../styles/pillButton";
+import { upperCaseHeading } from "../styles/upperCaseHeading";
 import { BackButton, CloseButton, Content, Panel, Scroller, Title } from "./Panel";
-import { DOCKED_PANEL_BOTTOM_PX, DOCKED_PANEL_TOP_PX } from "./panelStyles";
 import { SettingSwitch } from "./SettingSwitch";
 
 /** For the settings button's aria-controls. */
@@ -32,9 +34,6 @@ const ADVANCED_GROUPS = settingGroups("advanced");
 
 const close = () => useMapStore.getState().setSettingsOpen(false);
 const reset = () => useSettingsStore.getState().resetSettings();
-const handlePointerDown = (event: PointerEvent) =>
-  useMapStore.getState().touchStart(event.timeStamp);
-const handlePointerUp = (event: PointerEvent) => useMapStore.getState().touchEnd(event.timeStamp);
 
 export function SettingsPanel() {
   const settingsOpen = useMapStore((s) => s.settingsOpen);
@@ -48,14 +47,7 @@ function SettingsPages() {
   const titleId = useId();
 
   return (
-    <Box
-      as="aside"
-      id={SETTINGS_PANEL_ID}
-      aria-labelledby={titleId}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-    >
+    <Frame as="aside" id={SETTINGS_PANEL_ID} aria-labelledby={titleId} {...panelTouchHandlers}>
       {advanced && <BackButton onClick={() => setAdvanced(false)} />}
       <CloseButton onClick={close} />
       {/* Keyed, so each page starts scrolled to the top. */}
@@ -79,7 +71,7 @@ function SettingsPages() {
           </Content>
         )}
       </Scroller>
-    </Box>
+    </Frame>
   );
 }
 
@@ -164,15 +156,18 @@ function ChoiceControl({ settingKey }: { settingKey: KeyOfKind<"choice"> }) {
   );
 }
 
-const Box = styled(Panel)`
+const Frame = styled(Panel)`
   position: fixed;
   /* The whole right-hand side, between the buttons along the top and the gear. */
-  top: ${DOCKED_PANEL_TOP_PX}px;
+  top: ${PANEL_TOP_PX}px;
   right: ${SCREEN_MARGIN_PX}px;
-  bottom: ${DOCKED_PANEL_BOTTOM_PX}px;
+  bottom: ${PANEL_BOTTOM_PX}px;
 `;
 
-/** The Advanced page's heading sits between the back and close buttons; the settings below line up with the main page's. */
+/**
+ * The Advanced page's heading sits between the back and close buttons; the settings below
+ * line up with the main page's.
+ */
 const AdvancedTitle = styled(Title)`
   padding-left: 56px;
 `;
@@ -186,11 +181,8 @@ const Group = styled.section`
 `;
 
 const GroupTitle = styled.h3`
-  color: ${({ theme }) => theme.colors.textMuted};
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  ${upperCaseHeading}
+  font-size: ${({ theme }) => theme.fontSizePx.small}px;
 `;
 
 const Field = styled.div`
@@ -198,7 +190,7 @@ const Field = styled.div`
   flex-direction: column;
   gap: 6px;
   padding: 8px 0;
-  font-size: 15px;
+  font-size: ${({ theme }) => theme.fontSizePx.body}px;
 `;
 
 const FieldLine = styled.div`
@@ -221,8 +213,8 @@ const AdvancedRow = styled.button`
   min-height: 52px;
   padding-top: 8px;
   border-top: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  font-size: 15px;
-  font-weight: 600;
+  font-size: ${({ theme }) => theme.fontSizePx.body}px;
+  font-weight: ${({ theme }) => theme.fontWeight.semibold};
   text-align: left;
 `;
 
@@ -240,20 +232,10 @@ const Choices = styled.div`
 `;
 
 const pill = css`
+  ${pillButton}
   min-height: 40px;
   padding: 0 16px;
-  border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 600;
-  transition:
-    background-color 0.15s ease-out,
-    color 0.15s ease-out,
-    transform 0.1s ease-out;
-
-  &:active {
-    transform: scale(0.95);
-  }
+  font-size: ${({ theme }) => theme.fontSizePx.body}px;
 `;
 
 const Choice = styled.button<{ $on: boolean }>`

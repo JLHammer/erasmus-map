@@ -9,9 +9,10 @@ import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
+import { besideNewsDrawer } from "../lib/newsDrawer";
 import { SCREEN_MARGIN_PX } from "../lib/placement";
 import { CREDITS_PANEL_ID } from "./CreditsPanel";
-import { besideNewsDrawer, roundButton } from "./panelStyles";
+import { PanelButton } from "./PanelButton";
 
 export function CreditsButton() {
   const creditsOpen = useMapStore((s) => s.creditsOpen);
@@ -19,23 +20,17 @@ export function CreditsButton() {
   const { t } = useLanguage();
 
   return (
-    <Button
-      type="button"
-      aria-label={t.credits}
-      aria-expanded={creditsOpen}
-      aria-controls={CREDITS_PANEL_ID}
+    <Placed
+      icon={Copyright}
+      label={t.credits}
+      open={creditsOpen}
+      panelId={CREDITS_PANEL_ID}
       onClick={toggleCredits}
-    >
-      <Copyright size={22} aria-hidden="true" />
-    </Button>
+    />
   );
 }
 
-const Button = styled.button`
-  ${roundButton}
-  position: fixed;
+const Placed = styled(PanelButton)`
   left: ${besideNewsDrawer(SCREEN_MARGIN_PX)};
   bottom: ${SCREEN_MARGIN_PX}px;
-  background-color: ${({ theme }) => theme.colors.glass};
-  backdrop-filter: blur(8px);
 `;

@@ -1,14 +1,6 @@
 import { useLayoutEffect } from "react";
 
-import { useNews } from "./queries/useNews";
-import { useMapStore } from "./store/mapStore";
-
-/** The news drawer is open (lib/newsDrawer.ts): the news panel is open and there's news to show. */
-export function useNewsDrawerOpen() {
-  const newsOpen = useMapStore((s) => s.newsOpen);
-  const { data: news } = useNews();
-  return newsOpen && !!news?.length;
-}
+import { useNewsDrawerOpen } from "./useNewsDrawerOpen";
 
 /**
  * Marks <html> with data-news-open while the news drawer is open, for the CSS that

@@ -3,21 +3,25 @@
  *
  * Every name is a quad with its own texture (lib/labelTexture.ts), standing upright
  * and facing the camera like the markers do, at the same size on screen at every
- * zoom. One useFrame places them all: it reserves the space of the pins and
- * clusters first, then gives each name, in priority order, a place if it fits,
- * and fades the names that don't fit out. Names fade at the horizon like pins.
+ * zoom. One useFrame places them all: it reserves the space of the open panels and
+ * the controls over the map (UiBounds in lib/placement.ts), the pins and the clusters
+ * first, then gives each name, in priority order, a place if it fits, and fades the
+ * names that don't fit out. Names fade at the horizon like pins.
  *
  * Names are drawn on top of the map lines and under the markers, without the depth
  * test (see MapMarker). They're never hit by taps, so a tap on a name reaches the
  * map behind it.
  *
- * Country names are in the screen's language (lib/countryNames.ts), and city names
+ * Country names are in the screen's language (i18n/countryNames.ts), and city names
  * come with the activities, in the same language.
  *
  * The dock's name switch (the `labels` setting) fades all of them out, and the pin
  * switch the city names and captions, which belong to the pins (see useFade). Country
  * names then take the space they leave. They stay built, but while they're all off
  * nothing is placed.
+ *
+ * In builds with the debug tools it also lists the boxes it placed and left out, for the
+ * name boxes overlay (scene/debug/NameBoxes.tsx), through window.__nameBoxes.
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -29,7 +33,8 @@ import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useFade } from "../hooks/useFade";
 import { useLanguage } from "../hooks/useLanguage";
 import { useMapMarkers } from "../hooks/useMapMarkers";
-import { countryNames } from "../lib/countryNames";
+import { countryNames } from "../i18n/countryNames";
+import { overlayMaterial } from "../lib/canvasTexture";
 import {
   horizonOpacity,
   latLngToPosition,
@@ -48,24 +53,23 @@ import {
   parseCountryLabels,
   stepLabelFade,
 } from "../lib/labels";
-import { labelImage, type LabelImage } from "../lib/labelTexture";
+import { labelImage } from "../lib/labelTexture";
 import { easedMorph } from "../lib/morph";
+import { noRaycast } from "../lib/noRaycast";
 import { EXPANDED_SCALE, markerBox } from "../lib/pinMarker";
+import { UiBounds } from "../lib/placement";
+import { RENDER_ORDER } from "../lib/renderOrder";
 import { unitsPerPixel, zoomFromAltitude } from "../lib/zoom";
 import type { Activity } from "../sanity/groq/activities";
 import type { LatLng } from "../types/geo";
+import type { LabelImage } from "../types/labels";
 import type { MapLocation } from "../types/locations";
-import type { ScreenPoint } from "../types/screen";
-import { PIN_RENDER_ORDER } from "./Pin";
+import type { ScreenBox, ScreenPoint } from "../types/screen";
 
 const COUNTRY_LABELS_URL = "/geo/country-labels.json";
 
 // Starts the download when this file is imported, before the Canvas first renders.
 useLoader.preload(FileLoader, COUNTRY_LABELS_URL);
-
-/** Under the pins, over the map. City names and captions over country names. */
-const COUNTRY_RENDER_ORDER = PIN_RENDER_ORDER - 2;
-const CITY_RENDER_ORDER = PIN_RENDER_ORDER - 1;
 
 /**
  * Space between a marker and the name under it: clear of a pin tip's shadow, and more
@@ -78,9 +82,6 @@ const MARKER_GAP_PX = LABEL_PADDING_PX + 1;
  * at the horizon doesn't push out the clearly visible names next to it.
  */
 const MIN_PLACED_OPACITY = MIN_TAPPABLE_OPACITY;
-
-/** Never hit by taps. */
-const NO_RAYCAST = () => {};
 
 /** One name to place. */
 interface LabelItem {
@@ -134,7 +135,7 @@ export function Labels({ locations }: LabelsProps) {
         offset: { x: -image.width / 2, y: MARKER_GAP_PX },
         minZoom: CITY_MIN_ZOOM,
         maxZoom: Infinity,
-        renderOrder: CITY_RENDER_ORDER,
+        renderOrder: RENDER_ORDER.cityLabel,
       });
     }
     const withActivities: LabelItem[] = [];
@@ -152,7 +153,7 @@ export function Labels({ locations }: LabelsProps) {
         offset: { x: -image.width / 2, y: -image.height / 2 },
         minZoom: country.minZoom,
         maxZoom: Infinity,
-        renderOrder: COUNTRY_RENDER_ORDER,
+        renderOrder: RENDER_ORDER.countryLabel,
       });
     }
     const captions: LabelItem[] = [];
@@ -173,7 +174,7 @@ export function Labels({ locations }: LabelsProps) {
         offset: { x: -image.width / 2, y: bottom + MARKER_GAP_PX },
         minZoom: -Infinity,
         maxZoom: captionMaxZoom(marker),
-        renderOrder: CITY_RENDER_ORDER,
+        renderOrder: RENDER_ORDER.cityLabel,
       });
     }
     return [...list, ...withActivities, ...captions, ...others];
@@ -189,6 +190,7 @@ export function Labels({ locations }: LabelsProps) {
     for (const key of fades.current.keys()) if (!keys.has(key)) fades.current.delete(key);
   }, [items]);
   const [placer] = useState(() => new LabelPlacer());
+  const [ui] = useState(() => new UiBounds());
   // The countries named at their own label point this frame, which need no caption.
   const [named] = useState(() => new Set<string>());
 
@@ -201,6 +203,9 @@ export function Labels({ locations }: LabelsProps) {
   const lastFades = useRef({ pins: 1, labels: 1 });
 
   useFrame(({ camera, size }, delta) => {
+    // The name boxes debug overlay's list, while it's on: this frame's boxes, from scratch.
+    const debugBoxes = __DEBUG_TOOLS__ ? window.__nameBoxes : undefined;
+    if (debugBoxes) debugBoxes.length = 0;
     const labelsComing = labelsShown && lastFades.current.labels < 1;
     const pinsComing = pinsShown && lastFades.current.pins < 1;
     lastFades.current.labels = labelsFade.current;
@@ -228,14 +233,22 @@ export function Labels({ locations }: LabelsProps) {
 
     placer.reset();
     named.clear();
+    for (const box of ui.get(delta)) {
+      placer.block(box);
+      debugBoxes?.push({ kind: "ui", box });
+    }
+    const blockMarker = (box: ScreenBox) => {
+      placer.block(box);
+      debugBoxes?.push({ kind: "marker", box });
+    };
     if (pinsShown) {
       for (const marker of markers) {
         const seen = project(marker.position);
-        if (seen) placer.block(markerBox(marker, seen.point));
+        if (seen) blockMarker(markerBox(marker, seen.point));
       }
       for (const location of expanded) {
         const seen = project(location.position);
-        if (seen) placer.block(markerBox(null, seen.point, EXPANDED_SCALE));
+        if (seen) blockMarker(markerBox(null, seen.point, EXPANDED_SCALE));
       }
     }
 
@@ -254,7 +267,9 @@ export function Labels({ locations }: LabelsProps) {
       if (seen) {
         const { width, height } = item.image;
         const box = boxAt(seen.point, item.offset, width, height);
-        placed = isOnScreen(box, size.width, size.height) && placer.tryPlace(box);
+        const onScreen = isOnScreen(box, size.width, size.height);
+        placed = onScreen && placer.tryPlace(box);
+        if (onScreen) debugBoxes?.push({ kind: placed ? "placed" : "leftOut", box });
       }
       if (placed && item.kind === "country" && item.country !== null) named.add(item.country);
       const placedFade = stepLabelFade(
@@ -297,7 +312,10 @@ export function Labels({ locations }: LabelsProps) {
   );
 }
 
-/** Stands the label at a point in the scene's frame, facing the camera, at a constant size on screen. */
+/**
+ * Stands the label at a point in the scene's frame, facing the camera, at a constant size
+ * on screen.
+ */
 function placeBillboard(mesh: Mesh, at: LatLng, morph: number, facing: Quaternion, scale: number) {
   latLngToPosition(at.lat, at.lng, morph, mesh.position);
   mesh.quaternion.copy(facing);
@@ -322,16 +340,7 @@ function Label({ item: { image, offset, renderOrder }, register }: LabelProps) {
     [image, offset.x, offset.y],
   );
   // Its own material, for its own opacity. Created once: useFrame swaps in a new name's texture.
-  const [material] = useState(
-    () =>
-      new MeshBasicMaterial({
-        map: image.texture,
-        transparent: true,
-        premultipliedAlpha: true,
-        depthTest: false,
-        depthWrite: false,
-      }),
-  );
+  const [material] = useState(() => overlayMaterial(image.texture));
   // R3F only disposes objects declared in JSX, not ones passed in as props. Textures are shared.
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
@@ -342,7 +351,7 @@ function Label({ item: { image, offset, renderOrder }, register }: LabelProps) {
       geometry={geometry}
       material={material}
       renderOrder={renderOrder}
-      raycast={NO_RAYCAST}
+      raycast={noRaycast}
       // Hidden until the parent has placed it.
       visible={false}
     />

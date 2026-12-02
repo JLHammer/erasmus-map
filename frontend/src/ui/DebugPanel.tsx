@@ -1,33 +1,46 @@
 /*
  * DebugPanel: shown on the right-hand side while debug mode is on
- * (the bug button, DebugButton). A switch for each debug tool along its top, and
- * below them the specs readout while that one is on: how the app runs on this
- * screen, to see what the kiosk's TV can handle.
+ * (the bug button, DebugButton). A switch for each debug tool along its top. Below
+ * them a legend for each overlay that's on (map seams, tap targets, name boxes), and
+ * while the specs are on, the specs readout: how the app runs on this screen, to see
+ * what the kiosk's TV can handle.
  *
  * Only in builds with the debug tools (__DEBUG_TOOLS__ in vite.config.ts): App
  * loads it lazily.
  */
 
-import { useId, type PointerEvent } from "react";
+import { useId, type ReactNode } from "react";
 import styled from "styled-components";
 
-import { isRightSideTaken, useDebugStore, type DebugTool } from "../hooks/store/debugStore";
-import { useMapStore } from "../hooks/store/mapStore";
+import { useDebugStore } from "../hooks/store/debugStore";
+import { isRightSideTaken, useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { SCREEN_MARGIN_PX } from "../lib/placement";
+import {
+  DASH_PX,
+  MERIDIAN_WIDTH_PX,
+  SEAM_WIDTH_PX,
+  TAP_TARGET_FILL_OPACITY,
+} from "../lib/debugOverlays";
+import { panelTouchHandlers } from "../lib/panelTouch";
+import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
 import { formatUptime } from "../lib/specs";
+import { pillButton } from "../styles/pillButton";
+import { theme } from "../styles/theme";
+import { upperCaseHeading } from "../styles/upperCaseHeading";
+import type { DebugTool, NameBox } from "../types/debug";
 import { Panel, Scroller } from "./Panel";
-import { DOCKED_PANEL_BOTTOM_PX, DOCKED_PANEL_TOP_PX } from "./panelStyles";
 
 /** For the bug button's aria-controls. */
 export const DEBUG_PANEL_ID = "debug-panel";
 
 /** The switches along the top, in this order. */
-const TOOLS: readonly DebugTool[] = ["specs", "mapSeams"];
-
-const handlePointerDown = (event: PointerEvent) =>
-  useMapStore.getState().touchStart(event.timeStamp);
-const handlePointerUp = (event: PointerEvent) => useMapStore.getState().touchEnd(event.timeStamp);
+const TOOLS: readonly DebugTool[] = [
+  "specs",
+  "mapSeams",
+  "tapTargets",
+  "nameBoxes",
+  "pauseIdleReset",
+];
 
 export function DebugPanel() {
   const on = useDebugStore((s) => s.on);
@@ -39,26 +52,20 @@ export function DebugPanel() {
   if (!on || rightSideTaken) return null;
 
   return (
-    <Box
-      as="aside"
-      id={DEBUG_PANEL_ID}
-      aria-labelledby={titleId}
-      onPointerDown={handlePointerDown}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-    >
+    <Frame as="aside" id={DEBUG_PANEL_ID} aria-labelledby={titleId} {...panelTouchHandlers}>
       <Header>
         <Title id={titleId}>{t.debug.mode}</Title>
         {TOOLS.map((tool) => (
           <ToolSwitch key={tool} tool={tool} />
         ))}
       </Header>
+      <Legends />
       {showSpecs && (
         <Scroller>
           <Specs />
         </Scroller>
       )}
-    </Box>
+    </Frame>
   );
 }
 
@@ -74,12 +81,118 @@ function ToolSwitch({ tool }: { tool: DebugTool }) {
   );
 }
 
+/**
+ * A legend sample's width: a dash, a gap and a dash, so the dashed sample reads as
+ * dashed. Every legend's samples are this wide, so their texts line up.
+ */
+const SAMPLE_WIDTH_PX = 3 * DASH_PX;
+const SAMPLE_HEIGHT_PX = 16;
+
+/** One sample in a legend, drawn in SVG. */
+function Sample({ children }: { children: ReactNode }) {
+  return (
+    <svg
+      width={SAMPLE_WIDTH_PX}
+      height={SAMPLE_HEIGHT_PX}
+      viewBox={`0 0 ${SAMPLE_WIDTH_PX} ${SAMPLE_HEIGHT_PX}`}
+      aria-hidden
+    >
+      {children}
+    </svg>
+  );
+}
+
+/** The legends for the overlays that are on, in the order of their switches. */
+function Legends() {
+  const mapSeams = useDebugStore((s) => s.mapSeams);
+  const tapTargets = useDebugStore((s) => s.tapTargets);
+  const nameBoxes = useDebugStore((s) => s.nameBoxes);
+  const { t } = useLanguage();
+  const legends: { tool: DebugTool; items: { sample: ReactNode; text: string }[] }[] = [];
+
+  // Full and dashed lines, drawn like the overlay's, but in the panel's own text colour:
+  // each line's colour is told by its name beside it on the map.
+  if (mapSeams) {
+    const line = (width: number, dashed: boolean) => (
+      <line
+        x1={0}
+        x2={SAMPLE_WIDTH_PX}
+        y1={SAMPLE_HEIGHT_PX / 2}
+        y2={SAMPLE_HEIGHT_PX / 2}
+        stroke="currentColor"
+        strokeWidth={width}
+        strokeDasharray={dashed ? DASH_PX : undefined}
+      />
+    );
+    legends.push({
+      tool: "mapSeams",
+      items: [
+        { sample: line(SEAM_WIDTH_PX, false), text: t.debug.seamLegend.seam },
+        { sample: line(MERIDIAN_WIDTH_PX, true), text: t.debug.seamLegend.meridian },
+      ],
+    });
+  }
+
+  // Here the colours carry the meaning, so the samples have them.
+  if (tapTargets) {
+    const color = theme.colors.debug.tapTarget;
+    const disc = (
+      <circle
+        cx={SAMPLE_WIDTH_PX / 2}
+        cy={SAMPLE_HEIGHT_PX / 2}
+        r={SAMPLE_HEIGHT_PX / 2 - 1}
+        fill={color}
+        fillOpacity={TAP_TARGET_FILL_OPACITY}
+        stroke={color}
+      />
+    );
+    legends.push({ tool: "tapTargets", items: [{ sample: disc, text: t.debug.tapTargetLegend }] });
+  }
+
+  if (nameBoxes) {
+    const kinds: NameBox["kind"][] = ["ui", "marker", "placed", "leftOut"];
+    const boxColors: Record<NameBox["kind"], string> = {
+      ui: theme.colors.debug.nameUi,
+      marker: theme.colors.debug.nameMarker,
+      placed: theme.colors.debug.namePlaced,
+      leftOut: theme.colors.debug.nameLeftOut,
+    };
+    legends.push({
+      tool: "nameBoxes",
+      items: kinds.map((kind) => ({
+        sample: (
+          <rect
+            x={4.5}
+            y={2.5}
+            width={SAMPLE_WIDTH_PX - 9}
+            height={SAMPLE_HEIGHT_PX - 5}
+            fill="none"
+            stroke={boxColors[kind]}
+          />
+        ),
+        text: t.debug.nameBoxLegend[kind],
+      })),
+    });
+  }
+
+  return legends.map(({ tool, items }) => (
+    <Legend key={tool} aria-label={t.debug.tools[tool]}>
+      {items.map(({ sample, text }) => (
+        <LegendItem key={text}>
+          <Sample>{sample}</Sample>
+          {text}
+        </LegendItem>
+      ))}
+    </Legend>
+  ));
+}
+
 /** The readout. "…" until the probe's first numbers, half a second after it starts. */
 function Specs() {
   const frame = useDebugStore((s) => s.frame);
   const device = useDebugStore((s) => s.device);
   const { locale, t } = useLanguage();
-  const s = t.debug;
+  const debugText = t.debug;
 
   const number = (value: number, decimals = 0) =>
     new Intl.NumberFormat(locale, {
@@ -87,7 +200,7 @@ function Specs() {
       maximumFractionDigits: decimals,
     }).format(value);
   const orNotAvailable = (value: number | null, show: (value: number) => string) =>
-    value === null ? s.notAvailable : show(value);
+    value === null ? debugText.notAvailable : show(value);
   const size = (width: number, height: number) => `${number(width)} × ${number(height)}`;
   const share = (part: number, whole: number) =>
     new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 }).format(
@@ -97,62 +210,63 @@ function Specs() {
   // A row's value is null or undefined until the probe has measured it.
   const groups: { title: string; rows: [string, string | null | undefined][] }[] = [
     {
-      title: s.performance,
+      title: debugText.performance,
       rows: [
-        [s.fps, frame && number(frame.fps)],
+        [debugText.fps, frame && number(frame.fps)],
         [
-          s.frameTime,
-          frame && s.frameTimeValue(number(frame.frameMs, 1), number(frame.worstFrameMs, 1)),
+          debugText.frameTime,
+          frame &&
+            debugText.frameTimeValue(number(frame.frameMs, 1), number(frame.worstFrameMs, 1)),
         ],
         [
-          s.slowFrames,
+          debugText.slowFrames,
           frame &&
             `${number(frame.slowFramesTotal)} (${share(frame.slowFramesTotal, frame.framesTotal)})`,
         ],
-        [s.cpuTime, frame && `${number(frame.cpuMs, 1)} ms`],
-        [s.gpuTime, frame && orNotAvailable(frame.gpuMs, (ms) => `${number(ms, 1)} ms`)],
+        [debugText.cpuTime, frame && `${number(frame.cpuMs, 1)} ms`],
+        [debugText.gpuTime, frame && orNotAvailable(frame.gpuMs, (ms) => `${number(ms, 1)} ms`)],
         [
-          s.jsMemory,
+          debugText.jsMemory,
           frame &&
             orNotAvailable(
               frame.heapUsedMb,
               (used) => `${number(used)} / ${number(frame.heapLimitMb ?? 0)} MB`,
             ),
         ],
-        [s.uptime, frame && formatUptime(frame.uptimeMs)],
+        [debugText.uptime, frame && formatUptime(frame.uptimeMs)],
       ],
     },
     {
-      title: s.rendering,
+      title: debugText.rendering,
       rows: [
-        [s.drawCalls, frame && number(frame.drawCalls)],
-        [s.triangles, frame && number(frame.triangles)],
-        [s.linesAndPoints, frame && `${number(frame.lines)} / ${number(frame.points)}`],
+        [debugText.drawCalls, frame && number(frame.drawCalls)],
+        [debugText.triangles, frame && number(frame.triangles)],
+        [debugText.linesAndPoints, frame && `${number(frame.lines)} / ${number(frame.points)}`],
         [
-          s.heldOnGpu,
+          debugText.heldOnGpu,
           frame &&
             `${number(frame.geometries)} / ${number(frame.textures)} / ${number(frame.shaders)}`,
         ],
         [
-          s.canvas,
+          debugText.canvas,
           frame &&
             `${size(frame.canvasWidth, frame.canvasHeight)} × ${number(frame.dpr, 2)} = ${size(frame.bufferWidth, frame.bufferHeight)} px`,
         ],
       ],
     },
     {
-      title: s.device,
+      title: debugText.device,
       rows: [
         [
-          s.screen,
+          debugText.screen,
           device &&
             `${size(device.screenWidth, device.screenHeight)} × ${number(device.screenDpr, 2)}`,
         ],
-        [s.graphicsCard, device?.gpu],
+        [debugText.graphicsCard, device?.gpu],
         ["WebGL", device?.webgl],
-        [s.maxTextureSize, device && `${number(device.maxTextureSize)} px`],
+        [debugText.maxTextureSize, device && `${number(device.maxTextureSize)} px`],
         [
-          s.coresAndMemory,
+          debugText.coresAndMemory,
           device &&
             `${orNotAvailable(device.cpuCores, number)} / ${orNotAvailable(device.memoryGb, (gb) => `${number(gb)} GB`)}`,
         ],
@@ -179,17 +293,18 @@ function Specs() {
   );
 }
 
-const Box = styled(Panel)`
+const Frame = styled(Panel)`
   position: fixed;
   /* At the top of the column, so the switches stay put when the specs are switched off. */
-  top: ${DOCKED_PANEL_TOP_PX}px;
+  top: ${PANEL_TOP_PX}px;
   right: ${SCREEN_MARGIN_PX}px;
   /* Stays above the bug button and the gear. */
-  max-height: calc(100dvh - ${DOCKED_PANEL_TOP_PX + DOCKED_PANEL_BOTTOM_PX}px);
+  max-height: calc(100dvh - ${PANEL_TOP_PX + PANEL_BOTTOM_PX}px);
 `;
 
 const Header = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 12px 16px;
@@ -197,25 +312,33 @@ const Header = styled.div`
 
 const Title = styled.h2`
   flex: 1;
-  font-size: 16px;
+  font-size: ${({ theme }) => theme.fontSizePx.subheading}px;
 `;
 
 const Pill = styled.button<{ $on: boolean }>`
+  ${pillButton}
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 999px;
   background-color: ${({ theme, $on }) => ($on ? theme.colors.text : theme.colors.glass)};
   color: ${({ theme, $on }) => ($on ? theme.colors.background : theme.colors.text)};
-  font-size: 14px;
-  font-weight: 600;
-  transition:
-    background-color 0.15s ease-out,
-    color 0.15s ease-out,
-    transform 0.1s ease-out;
+  font-size: ${({ theme }) => theme.fontSizePx.detail}px;
+`;
 
-  &:active {
-    transform: scale(0.95);
+const Legend = styled.ul`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 16px 12px;
+  font-size: ${({ theme }) => theme.fontSizePx.small}px;
+`;
+
+const LegendItem = styled.li`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  svg {
+    flex: none;
   }
 `;
 
@@ -230,18 +353,15 @@ const GroupTitle = styled.h3`
   margin-bottom: 4px;
   padding-top: 8px;
   border-top: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  color: ${({ theme }) => theme.colors.textMuted};
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  ${upperCaseHeading}
+  font-size: ${({ theme }) => theme.fontSizePx.caption}px;
 `;
 
 const Rows = styled.dl`
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 13px;
+  font-size: ${({ theme }) => theme.fontSizePx.small}px;
 `;
 
 const Row = styled.div`

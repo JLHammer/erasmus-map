@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { CameraSpot, Flight, MapView, SwitchState } from "../types/map";
 import { clampCenter } from "./controls";
 import { relativeLng, toFrame } from "./geo";
-import { easedMorph, MORPH_DURATION, targetProgress } from "./morph";
+import { easedMorph, MORPH_SECONDS, targetProgress } from "./morph";
 import {
   FLAT_MAX_LAT,
   flightDuration,
@@ -98,7 +98,8 @@ function simulate(
     const step = stepViewSwitch(s, flight, 1 / 60, aspect, reducedMotion);
     if (!step) return frames;
     flight = step.flight;
-    // The rig applies the limits after each step (except on the switch's path), so the simulation does too.
+    // The rig applies the limits after each step (except on the switch's path), so the
+    // simulation does too.
     const morph = easedMorph(step);
     const altitude = step.followsPath ? step.altitude : clampAltitude(step.altitude, morph, aspect);
     const center = step.followsPath
@@ -241,8 +242,8 @@ describe("stepViewSwitch", () => {
     }
   });
 
-  it("takes MORPH_DURATION", () => {
-    expect(simulate(globeAt(AALBORG)).length / 60).toBeCloseTo(MORPH_DURATION, 1);
+  it("takes MORPH_SECONDS", () => {
+    expect(simulate(globeAt(AALBORG)).length / 60).toBeCloseTo(MORPH_SECONDS, 1);
   });
 
   it("cuts to the same place in one frame with reduced motion, both ways", () => {
@@ -322,8 +323,28 @@ describe("stepViewSwitch", () => {
     expect(end.altitude).toBeCloseTo(AALBORG.altitude);
   });
 
-  it("flies onto the path first when the camera is elsewhere (an idle reset)", () => {
-    // On the flat map over Lisbon, reset to the globe over Aalborg.
+  it("unfolds at once along a path set from where the camera is (the idle reset)", () => {
+    // On the flat map over Lisbon, zoomed in; back to the globe at the default zoom.
+    const lisbon = { center: { lat: 38.7, lng: -9.1 }, altitude: 0.3 };
+    const home = { center: lisbon.center, altitude: GLOBE_ALTITUDE.default };
+    const frames = simulate({
+      ...globeAt(lisbon),
+      view: "globe",
+      morphProgress: 1,
+      centralMeridian: -9.1,
+      returnTo: home,
+      switchPath: { flat: lisbon, globe: home },
+    });
+    expect(frames[0].morphProgress).toBeLessThan(1); // no flight first
+    const end = rest(frames);
+    expect(end.morphProgress).toBe(0);
+    expect(end.center.lat).toBeCloseTo(lisbon.center.lat);
+    expect(end.center.lng).toBeCloseTo(lisbon.center.lng);
+    expect(end.altitude).toBeCloseTo(GLOBE_ALTITUDE.default);
+  });
+
+  it("flies onto the path first when the camera is elsewhere (toggled mid-flight)", () => {
+    // On the flat map over Lisbon, heading for Aalborg, then switched to the globe.
     const frames = simulate({
       ...globeAt(AALBORG),
       center: { lat: 38.7, lng: -9.1 },

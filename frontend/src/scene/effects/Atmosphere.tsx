@@ -12,11 +12,9 @@ import { AdditiveBlending, BackSide, Vector3, type Mesh, type ShaderMaterial } f
 import { useMapStore } from "../../hooks/store/mapStore";
 import { ATMOSPHERE_RADIUS, atmosphereFade } from "../../lib/atmosphere";
 import { easedMorph } from "../../lib/morph";
+import { noRaycast } from "../../lib/noRaycast";
 import { sunDirectionInFrame } from "../../lib/sun";
 import { haloFragmentShader, haloVertexShader } from "../shaders/atmosphere";
-
-// Never hit by taps: the pins and the map underneath handle those.
-const noRaycast = () => null;
 
 export function Atmosphere() {
   const meshRef = useRef<Mesh>(null);

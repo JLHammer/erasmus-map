@@ -9,11 +9,12 @@ import { useMapStore } from "./store/mapStore";
  * mapStore), not only those on the map and the panels: a tap on a button or the dock
  * too, and a key or the mouse wheel while developing. The idle spin waits on it.
  *
- * Touches on the docks and their icons (ui/Dock.tsx, ui/DockButton.tsx) don't count: their switches work on their own, so
- * e.g. showing the borders doesn't stop the spin, and switching the spin on doesn't
- * cancel itself. Nor do touches on the sliders (ui/Slider.tsx): the language has nothing
- * to do with the globe, and a switch between 2D and 3D is noted by ViewToggle instead,
- * so the globe keeps turning until the visitor has let go on the other side.
+ * Touches on the docks and their icons (ui/Dock.tsx, ui/DockButton.tsx) don't count:
+ * their switches work on their own, so e.g. showing the borders doesn't stop the spin,
+ * and switching the spin on doesn't cancel itself. Nor do touches on the toggles
+ * (ui/Toggle.tsx): the language has nothing to do with the globe, and a switch between 2D
+ * and 3D is noted by ViewToggle instead, so the globe keeps turning until the visitor has
+ * let go on the other side.
  *
  * Nor does the touch that closes the docks, a touch anywhere outside them while one is
  * open (mapStore's closingTouch): folding a dock away doesn't stop the spin, the next

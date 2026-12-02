@@ -31,18 +31,24 @@ const lefts = async () => ({
   credits: (await boxOf(page.getByRole("button", { name: /^(kreditering|credits)$/i })))?.x,
   dockIcon: (await boxOf(page.locator("#dock-button-left")))?.x,
 });
-/** The zoom pill's middle, which should sit under the globe's: the screen's middle plus the shift. */
+/**
+ * The zoom pill's middle, which should sit under the globe's: the screen's middle plus
+ * the shift.
+ */
 const zoomMiddle = async () => {
   const box = await boxOf(page.getByRole("group", { name: /^zoom$/i }));
   return box && Math.round(box.x + box.width / 2);
 };
 
 log("open at start", await panel.isVisible());
-log("panel box (flush with the left, top and bottom)", await boxOf(panel));
+log("panel bounds (flush with the left, top and bottom)", await boxOf(panel));
 log("beside the drawer", await lefts());
 log("map shifted", await viewShift());
 log("zoom under the globe (960 + shift)", await zoomMiddle());
-log("no close button in the drawer", await panel.getByRole("button", { name: /^luk$|^close$/i }).count());
+log(
+  "no close button in the drawer",
+  await panel.getByRole("button", { name: /^luk$|^close$/i }).count(),
+);
 log("items", await panel.locator("li").count());
 await shot("1-list");
 
@@ -96,7 +102,7 @@ await shot("9-after-reset", 2500);
 // Narrow: over the map, below the buttons, and nothing moves.
 await page.setViewportSize({ width: 800, height: 1000 });
 await page.waitForTimeout(800);
-log("narrow: panel box", await boxOf(panel));
+log("narrow: panel bounds", await boxOf(panel));
 log("narrow: nothing moves", { ...(await lefts()), shift: await viewShift() });
 await shot("10-narrow");
 

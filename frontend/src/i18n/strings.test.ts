@@ -22,12 +22,10 @@ describe("language button", () => {
   it("names the other language, in that language", () => {
     expect(STRINGS.da.otherLanguage).toEqual({
       language: "en",
-      short: "EN",
       label: "Switch to English",
     });
     expect(STRINGS.en.otherLanguage).toEqual({
       language: "da",
-      short: "DA",
       label: "Skift til dansk",
     });
   });

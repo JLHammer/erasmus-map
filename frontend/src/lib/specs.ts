@@ -4,17 +4,10 @@
  * second at a time, and these turn it into the numbers shown.
  */
 
+import type { FrameSummary } from "../types/debug";
+
 /** A frame slower than this is a visible stutter: below 30 frames per second. */
 export const SLOW_FRAME_MS = 1000 / 30;
-
-export interface FrameSummary {
-  fps: number;
-  /** Average and slowest time between two frames, in ms. */
-  frameMs: number;
-  worstFrameMs: number;
-  /** Frames slower than SLOW_FRAME_MS. */
-  slowFrames: number;
-}
 
 /** The frame rate and frame times from the times between frames, in ms. */
 export function summarizeFrames(intervalsMs: readonly number[]): FrameSummary {

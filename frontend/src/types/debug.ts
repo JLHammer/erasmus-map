@@ -1,3 +1,5 @@
+import type { ScreenBox } from "./screen";
+
 /** The lines of the map seams overlay (scene/debug/MapSeams.tsx). */
 export type SeamLine = "cut" | "centralMeridian" | "imageEdge" | "primeMeridian";
 
@@ -7,7 +9,10 @@ export interface FrameSpecs {
   /** Average and slowest time between two frames. */
   frameMs: number;
   worstFrameMs: number;
-  /** Frames slower than SLOW_FRAME_MS (lib/specs.ts): in the last half second, and since the probe started. */
+  /**
+   * Frames slower than SLOW_FRAME_MS (lib/specs.ts): in the last half second, and since
+   * the probe started.
+   */
   slowFrames: number;
   slowFramesTotal: number;
   framesTotal: number;
@@ -37,6 +42,9 @@ export interface FrameSpecs {
   bufferHeight: number;
 }
 
+/** The part of FrameSpecs worked out from the times between frames (lib/specs.ts). */
+export type FrameSummary = Pick<FrameSpecs, "fps" | "frameMs" | "worstFrameMs" | "slowFrames">;
+
 /** What the screen and the graphics card are, read once when the probe starts. */
 export interface DeviceSpecs {
   gpu: string;
@@ -49,4 +57,23 @@ export interface DeviceSpecs {
   /** null where the browser doesn't tell. */
   cpuCores: number | null;
   memoryGb: number | null;
+}
+
+/**
+ * The tools the debug panel switches on and off. pauseIdleReset holds off the idle
+ * reset (hooks/useIdleReset.ts) through window.__pauseIdleReset, which it listens to.
+ */
+export type DebugTool = "specs" | "mapSeams" | "tapTargets" | "nameBoxes" | "pauseIdleReset";
+
+/**
+ * A box the names on the map (scene/Labels.tsx) were placed around this frame, for the
+ * name boxes overlay (scene/debug/NameBoxes.tsx):
+ * - ui: kept free for an open panel or a control over the map, before any name is placed.
+ * - marker: kept free for a pin or cluster, the same way.
+ * - placed: a name that got its place.
+ * - leftOut: a name on screen that had no room, and fades out.
+ */
+export interface NameBox {
+  kind: "ui" | "marker" | "placed" | "leftOut";
+  box: ScreenBox;
 }

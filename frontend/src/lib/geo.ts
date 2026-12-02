@@ -19,13 +19,19 @@ import type { GeoBuffer, LatLng } from "../types/geo";
 import type { ProjectionFrame } from "../types/map";
 import type { ScreenPoint, ScreenSize } from "../types/screen";
 
-/** Globe radius in world units. Altitudes and pan limits elsewhere in lib/ are measured in the same units. */
+/**
+ * Globe radius in world units. Altitudes and pan limits elsewhere in lib/ are measured in
+ * the same units.
+ */
 export const GLOBE_RADIUS = 1;
+
+/** The tilt of the Earth's axis, in degrees: where the tropics and polar circles lie. */
+export const AXIAL_TILT_DEG = 23.44;
 
 /** Distance once around the globe at the equator, which is also the flat map's width. */
 export const GLOBE_CIRCUMFERENCE = 2 * Math.PI * GLOBE_RADIUS;
 
-/** Techcollege, Aalborg. The default view and idle reset centre here. */
+/** Techcollege, Aalborg. The default view centres here. */
 export const HOME: LatLng = { lat: 57.05, lng: 9.92 };
 
 const { DEG2RAD, RAD2DEG, clamp, lerp } = MathUtils;
@@ -155,7 +161,8 @@ export function directionToLatLng(v: Vector3): LatLng {
 
 /**
  * World position of a lat/lng at a given morph (0 = globe, 1 = flat map).
- * Must stay identical to geoPosition in scene/shaders/geo.ts, so markers stay on the surface in both views.
+ * Must stay identical to geoPosition in scene/shaders/geo.ts, so markers stay on the
+ * surface in both views.
  */
 export function latLngToPosition(lat: number, lng: number, morph = 0, target = new Vector3()) {
   latLngToDirection(lat, lng, target);
@@ -249,15 +256,24 @@ export function cameraFacing(lat: number, lng: number, morph: number, cameraPosi
  */
 const FADE_START_FACING = 0.4;
 
-/** Something fainter than this can't be tapped, so a tap near the horizon doesn't pick what you can barely see. */
+/**
+ * Something fainter than this can't be tapped, so a tap near the horizon doesn't pick
+ * what you can barely see.
+ */
 export const MIN_TAPPABLE_OPACITY = 0.25;
 
-/** The opacity of a pin (and its info box) at a lat/lng: 1 facing the camera, fading to 0 at the horizon. */
+/**
+ * The opacity of a pin (and its activity panel) at a lat/lng: 1 facing the camera, fading
+ * to 0 at the horizon.
+ */
 export function horizonOpacity(lat: number, lng: number, morph: number, cameraPosition: Vector3) {
   return MathUtils.smoothstep(cameraFacing(lat, lng, morph, cameraPosition), 0, FADE_START_FACING);
 }
 
-/** False when the point is on the far side of the globe, e.g. to hide its HTML label or close its info box. */
+/**
+ * False when the point is on the far side of the globe, e.g. to hide its HTML label or
+ * close its activity panel.
+ */
 export function isFacingCamera(lat: number, lng: number, morph: number, cameraPosition: Vector3) {
   return cameraFacing(lat, lng, morph, cameraPosition) > 0;
 }

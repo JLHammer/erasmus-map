@@ -17,12 +17,12 @@
  * - Yellow: the frame's poles, which stretch into the flat map's top and bottom edges.
  * - Green: the projection centre (originLat, centralMeridian), the middle of the unfold.
  *
- * The central meridian only shows once the globe starts to unfold, and on the flat map.
- * On the globe the cut is right behind it, so they're the same line on screen, and the
- * green dot already shows where it runs.
+ * The cut only shows once the globe starts to unfold, and on the flat map. On the globe
+ * it's right behind the central meridian, so they're the same line on screen, and the
+ * central meridian is the half facing the user.
  *
  * What it shows depends on the state:
- * - On the globe at rest: a live preview of the cut the next press would make, with
+ * - On the globe at rest: a live preview of the unfold the next press would make, with
  *   the projection centre under the camera and the cut right behind it. (The real
  *   projection centre only moves when the toggle is pressed.) Turn the globe and it
  *   follows.
@@ -34,8 +34,9 @@
  * Everything is drawn through the globe; the parts on its far side are faded.
  *
  * Mounted by DebugScene, only while debug mode and its switch in the debug panel
- * are on. Its colours are theme.colors.debug in styles/theme.ts, and the names are in
- * i18n/strings.ts.
+ * are on. The debug panel then also shows a legend for full and dashed lines. Its
+ * colours are theme.colors.debug in styles/theme.ts, the line widths and dash length
+ * are in lib/debugOverlays.ts, and the names are in i18n/strings.ts.
  */
 
 import { useEffect, useRef, useState, type ComponentRef } from "react";
@@ -54,44 +55,42 @@ import {
 
 import { useMapStore } from "../../hooks/store/mapStore";
 import { useLanguage } from "../../hooks/useLanguage";
+import { DASH_PX, MERIDIAN_WIDTH_PX, SEAM_WIDTH_PX } from "../../lib/debugOverlays";
 import { cameraFacing, fromFrame, latLngToPosition, latLngToScreen, toFrame } from "../../lib/geo";
 import { PRIME_MERIDIAN } from "../../lib/graticule";
-import { LabelPlacer, type ScreenBox } from "../../lib/labels";
+import { LabelPlacer } from "../../lib/labels";
 import { lineLabelImage } from "../../lib/labelTexture";
-import { placeLineLabel, type LabelSide, type ScreenSegment } from "../../lib/lineLabels";
+import { placeLineLabel } from "../../lib/lineLabels";
 import { easedMorph } from "../../lib/morph";
 import { viewShiftOf } from "../../lib/newsDrawer";
+import { UiBounds } from "../../lib/placement";
+import { RENDER_ORDER } from "../../lib/renderOrder";
 import { unitsPerPixel } from "../../lib/zoom";
 import { theme } from "../../styles/theme";
 import type { SeamLine } from "../../types/debug";
 import type { LatLng } from "../../types/geo";
+import type { LabelSide } from "../../types/labels";
 import type { ProjectionFrame } from "../../types/map";
-import type { ScreenSize } from "../../types/screen";
+import type { ScreenBox, ScreenSegment, ScreenSize } from "../../types/screen";
 
 /** Points along each line, pole to pole. */
 const STEPS = 180;
 /** Above everything else in the scene, pins and clusters included. */
-const RENDER_ORDER = 1000;
+const SEAM_RENDER_ORDER = RENDER_ORDER.debugSeams;
 /**
  * The seams over the meridians, so a seam shows where they cross. But everything in
  * front over everything on the far side.
  */
-const MERIDIAN_RENDER_ORDER = RENDER_ORDER - 1;
+const MERIDIAN_RENDER_ORDER = SEAM_RENDER_ORDER - 1;
 /** How far under the parts in front the ones on the far side are drawn. */
 const HIDDEN_ORDER_STEP = 2;
-const DOT_RENDER_ORDER = RENDER_ORDER + 1;
-const LABEL_RENDER_ORDER = RENDER_ORDER + 2;
-const SEAM_WIDTH_PX = 3;
-const MERIDIAN_WIDTH_PX = 2;
-/** About this long on screen: the real length keeps to steps (see dashLength). */
-const DASH_PX = 12;
+const DOT_RENDER_ORDER = SEAM_RENDER_ORDER + 1;
+const LABEL_RENDER_ORDER = SEAM_RENDER_ORDER + 2;
 const DOT_RADIUS_PX = 7;
 /** How strongly the parts on the globe's far side are drawn. */
 const HIDDEN_OPACITY = 0.3;
 /** The same for a name beside a part on the far side, which has to stay readable. */
 const HIDDEN_LABEL_OPACITY = 0.85;
-/** Seconds between looking at where the panels are, so the names stay out from under them. */
-const PANELS_INTERVAL = 0.5;
 
 /** A frame-longitude jump bigger than this between two points means the line crossed the cut. */
 const MAX_STEP_LNG = 90;
@@ -182,8 +181,8 @@ function setSegments(line: ComponentRef<typeof Line> | null, part: LinePart) {
 
 /**
  * A dash's length in radians along the line, which is world units, for dashes of about
- * DASH_PX. In steps of two, so the dashes stay put while zooming instead of sliding
- * along the line.
+ * DASH_PX (only about: the real length keeps to steps). In steps of two, so the dashes
+ * stay put while zooming instead of sliding along the line.
  */
 function dashLength(scale: number) {
   return DASH_PX * 2 ** Math.round(Math.log2(scale));
@@ -210,13 +209,6 @@ function placeOnScreen(
   mesh.scale.setScalar(scale);
 }
 
-/** Where the open panels are. The canvas fills the page, so page and canvas positions are the same. */
-function panelBoxes(): ScreenBox[] {
-  return Array.from(document.querySelectorAll("aside, article"), (panel) =>
-    panel.getBoundingClientRect(),
-  );
-}
-
 /** What's drawn for one line. */
 interface LineObjects {
   front: ComponentRef<typeof Line> | null;
@@ -237,7 +229,8 @@ export function MapSeams() {
   const southRef = useRef<Mesh>(null);
   const projectionCenterRef = useRef<Mesh>(null);
   const [placer] = useState(() => new LabelPlacer());
-  const panels = useRef<{ boxes: ScreenBox[]; age: number }>({ boxes: [], age: Infinity });
+  // Its names stay out from under the panels and controls, like the names on the map.
+  const [ui] = useState(() => new UiBounds());
   const { t } = useLanguage();
 
   useFrame(({ camera, size }, delta) => {
@@ -291,16 +284,16 @@ export function MapSeams() {
     };
 
     // The cut: the shown frame's longitude ±180. On the flat map they're its two sides.
-    // On the globe both are the same line, so it's drawn once: twice would fade it less.
-    const west = meridian((lat) => place(lat, -180));
-    const east = morph > 0 ? meridian((lat) => place(lat, 180)) : emptyLine();
+    // On the globe it's right behind the central meridian, so only that one is drawn.
+    const unfolding = morph > 0;
+    const west = unfolding ? meridian((lat) => place(lat, -180)) : emptyLine();
+    const east = unfolding ? meridian((lat) => place(lat, 180)) : emptyLine();
     const parts: Record<SeamLine, { front: LinePart; hidden: LinePart }> = {
       cut: {
         front: joinParts(west.front, east.front),
         hidden: joinParts(west.hidden, east.hidden),
       },
-      // On the globe it would only cover the cut, which is right behind it.
-      centralMeridian: morph > 0 ? meridian((lat) => place(lat, 0)) : emptyLine(),
+      centralMeridian: meridian((lat) => place(lat, 0)),
       // The image's edge is the true antimeridian (180°).
       imageEdge: meridian((lat) => toFrame(lat, 180, s)),
       primeMeridian: meridian((lat) => toFrame(lat, PRIME_MERIDIAN, s)),
@@ -308,10 +301,8 @@ export function MapSeams() {
 
     const scale = unitsPerPixel(s.altitude, size.height);
     const dash = dashLength(scale);
-    panels.current.age += delta;
-    if (panels.current.age >= PANELS_INTERVAL) panels.current = { boxes: panelBoxes(), age: 0 };
     placer.reset();
-    for (const box of panels.current.boxes) placer.block(box);
+    for (const box of ui.get(delta)) placer.block(box);
 
     for (const { id, side, preferredHeight } of LINES) {
       const { front, hidden } = parts[id];
@@ -366,7 +357,7 @@ export function MapSeams() {
           depthWrite: false,
           frustumCulled: false,
         };
-        const order = seam ? RENDER_ORDER : MERIDIAN_RENDER_ORDER;
+        const order = seam ? SEAM_RENDER_ORDER : MERIDIAN_RENDER_ORDER;
         return (
           <group key={id}>
             <Line

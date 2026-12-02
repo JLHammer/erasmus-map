@@ -8,16 +8,9 @@
  * are CSS pixels, measured from the top-left corner of the canvas.
  */
 
-import type { ScreenPoint, ScreenSize } from "../types/screen";
-import { boxAt, type LabelPlacer, type ScreenBox } from "./labels";
-
-/** One piece of a line on screen. */
-export interface ScreenSegment {
-  from: ScreenPoint;
-  to: ScreenPoint;
-}
-
-export type LabelSide = "left" | "right";
+import type { LabelSide } from "../types/labels";
+import type { ScreenBox, ScreenSegment, ScreenSize } from "../types/screen";
+import { boxAt, type LabelPlacer } from "./labels";
 
 /** Space between a line and its name. */
 const LINE_GAP_PX = 6;

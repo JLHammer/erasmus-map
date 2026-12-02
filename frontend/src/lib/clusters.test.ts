@@ -95,14 +95,16 @@ describe("clusterLevel", () => {
 });
 
 describe("markersAt", () => {
-  // Supercluster's radius at zoom z covers 2π · 40 / (512 · 2^z) radians: 1.76° at zoom 4, 0.88° at 5.
+  // Supercluster's radius at zoom z covers 2π · 40 / (512 · 2^z) radians:
+  // 1.76° at zoom 4, 0.88° at 5.
   const arc = 1.2;
 
   it.each([
     ["the globe", (lat: number): ClusterFrame => ({ view: "globe", center: { lat, lng: 10 } })],
     ["the flat map", (): ClusterFrame => ({ view: "flat", centralMeridian: 10 })],
   ])("clusters the same way far north as at the equator on %s", (_, frameAt) => {
-    // The same distance on screen: on the globe the same arc, on the flat map the same longitude gap.
+    // The same distance on screen: on the globe the same arc, on the flat map the same
+    // longitude gap.
     const equator = pairAt(0, arc);
     const north =
       frameAt(60).view === "globe"

@@ -2,7 +2,7 @@
  * Stars: the real night sky behind the globe, turning with the real time like the
  * sun does (see lib/stars.ts). 3D only: the stars fade out with the atmosphere as
  * the globe unfolds. The dock's star switch fades them out (the `stars`
- * setting, see useFade); they stay built, so showing them again is cheap.
+ * setting, see useSkyFade); they stay built, so showing them again is cheap.
  */
 
 import { useMemo, useRef } from "react";
@@ -18,18 +18,13 @@ import {
 } from "three";
 
 import { useMapStore } from "../../hooks/store/mapStore";
-import { useSettingsStore } from "../../hooks/store/settingsStore";
-import { useFade } from "../../hooks/useFade";
-import { atmosphereFade } from "../../lib/atmosphere";
-import { SKY_RENDER_ORDER } from "../../lib/celestial";
-import { easedMorph } from "../../lib/morph";
+import { useSkyFade } from "../../hooks/useSkyFade";
+import { noRaycast } from "../../lib/noRaycast";
+import { RENDER_ORDER } from "../../lib/renderOrder";
 import { buildStars, skyRotation } from "../../lib/stars";
 import { starsFragmentShader, starsVertexShader } from "../shaders/stars";
 
 const STARS_URL = "/sky/stars.json";
-
-// Never hit by taps.
-const noRaycast = () => null;
 
 export function Stars() {
   const pointsRef = useRef<Points>(null);
@@ -54,14 +49,14 @@ export function Stars() {
     [],
   );
 
-  const switchFade = useFade(useSettingsStore((s) => s.stars));
+  const skyFade = useSkyFade("stars");
 
   useFrame(({ gl }) => {
     const mat = materialRef.current;
     const points = pointsRef.current;
     if (!mat || !points) return;
     const s = useMapStore.getState();
-    const fade = atmosphereFade(easedMorph(s)) * switchFade.current;
+    const fade = skyFade();
     points.visible = fade > 0;
     mat.uniforms.uFade.value = fade;
     mat.uniforms.uPixelRatio.value = gl.getPixelRatio();
@@ -75,7 +70,7 @@ export function Stars() {
       geometry={geometry}
       frustumCulled={false}
       raycast={noRaycast}
-      renderOrder={SKY_RENDER_ORDER.stars}
+      renderOrder={RENDER_ORDER.stars}
     >
       <shaderMaterial
         ref={materialRef}

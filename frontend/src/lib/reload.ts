@@ -24,7 +24,7 @@ const RECENT_WINDOW_MS = 10 * 60_000;
 const UNREACHABLE_RETRY_MS = 30_000;
 
 /** sessionStorage key: when the recent error reloads were (Date.now()). */
-const RECENT_KEY = "erasmus-map-reloads";
+const RELOAD_STORAGE_KEY = "erasmus-map-reloads";
 
 /** The wait before the next reload, after `recent` reloads: 5 s, 30 s, 3 min, then 10 min. */
 export function reloadDelay(recent: number) {
@@ -34,7 +34,7 @@ export function reloadDelay(recent: number) {
 /** When the error reloads of the last RECENT_WINDOW_MS were. */
 function recentReloads(now = Date.now()): number[] {
   try {
-    const saved: unknown = JSON.parse(sessionStorage.getItem(RECENT_KEY) ?? "[]");
+    const saved: unknown = JSON.parse(sessionStorage.getItem(RELOAD_STORAGE_KEY) ?? "[]");
     return Array.isArray(saved)
       ? saved.filter((t): t is number => typeof t === "number" && now - t < RECENT_WINDOW_MS)
       : [];
@@ -45,7 +45,7 @@ function recentReloads(now = Date.now()): number[] {
 
 function noteReload() {
   try {
-    sessionStorage.setItem(RECENT_KEY, JSON.stringify([...recentReloads(), Date.now()]));
+    sessionStorage.setItem(RELOAD_STORAGE_KEY, JSON.stringify([...recentReloads(), Date.now()]));
   } catch {
     // Without sessionStorage it just doesn't back off.
   }
@@ -105,12 +105,12 @@ const IGNORED_ERRORS = /^ResizeObserver loop/;
  */
 export function reloadOnUncaughtErrors() {
   let scheduled = false;
-  const onError = (event: ErrorEvent | PromiseRejectionEvent) => {
+  const handleError = (event: ErrorEvent | PromiseRejectionEvent) => {
     if (event instanceof ErrorEvent && IGNORED_ERRORS.test(event.message)) return;
     if (scheduled) return;
     scheduled = true;
     scheduleReload();
   };
-  window.addEventListener("error", onError);
-  window.addEventListener("unhandledrejection", onError);
+  window.addEventListener("error", handleError);
+  window.addEventListener("unhandledrejection", handleError);
 }

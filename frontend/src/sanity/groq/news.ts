@@ -7,9 +7,7 @@ import type { NewsQueryResult } from "../sanity.types";
 
 export type NewsItem = NewsQueryResult[number];
 
-/**
- * Query for fetching all active news items.
- */
+/** The news items showing now: active, started and not yet stopped, newest first. */
 export const newsQuery = defineQuery(`
   *[_type == "news" && isActive != false && startDate <= $now
     && (!defined(stopDate) || stopDate > $now)]
@@ -30,14 +28,18 @@ export const newsQuery = defineQuery(`
   }
 `);
 
-export function newsQueryOptions(lang: Language) {
+/**
+ * The query's key and fetch, shared by useNews and the prefetch of the other language
+ * (useLanguageSync).
+ */
+export function newsQueryOptions(language: Language) {
   return queryOptions({
-    queryKey: ["news", lang],
+    queryKey: ["news", language],
     // The time is read on every fetch, so news appears and drops off by itself.
     queryFn: ({ signal }) =>
       sanityClient.fetch<NewsQueryResult>(
         newsQuery,
-        { now: new Date().toISOString(), lang },
+        { now: new Date().toISOString(), lang: language },
         { signal },
       ),
   });

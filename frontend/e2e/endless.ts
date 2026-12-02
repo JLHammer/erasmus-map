@@ -9,7 +9,7 @@ import {
   log,
   openMap,
   outDir,
-  switchSlider,
+  switchToggle,
   viewToggle,
   waitForSwitch,
 } from "./common.ts";
@@ -46,7 +46,10 @@ async function openAdvanced() {
     .click();
 }
 
-/** Drags the map to the left `times` times, and returns how many degrees east it went, and the frame times. */
+/**
+ * Drags the map to the left `times` times, and returns how many degrees east it went, and
+ * the frame times.
+ */
 async function dragEast(times: number) {
   await page.evaluate(() => {
     const trip: Window["__trip"] = {
@@ -112,7 +115,7 @@ async function difference(a: Buffer, b: Buffer) {
 }
 const mapClip = () => page.screenshot({ clip: { x: 0, y: 90, width: 1480, height: 900 } });
 
-await switchSlider(viewToggle(page));
+await switchToggle(viewToggle(page));
 await waitForSwitch(page);
 log("off: dragged 12 times", await dragEast(12));
 log("off: stopped at the edge", await state());
@@ -167,13 +170,13 @@ await page.evaluate(() =>
 );
 await page.waitForTimeout(600);
 const beforeSwitch = await state();
-await switchSlider(viewToggle(page));
+await switchToggle(viewToggle(page));
 for (let i = 0; i < 4; i++) await shot(`6-to-3d-${i}`);
 await waitForSwitch(page);
 await page.waitForTimeout(500);
 const onGlobe = await state();
 log("3D: same place", { before: beforeSwitch.lng, after: onGlobe.lng });
-await switchSlider(viewToggle(page));
+await switchToggle(viewToggle(page));
 await waitForSwitch(page);
 await page.waitForTimeout(500);
 log("2D: same place", { after: (await state()).lng });
@@ -192,7 +195,7 @@ log("off: dragged 12 times", await dragEast(12));
 const edge = await state();
 log("off: kept its centre", off.centralMeridian === edge.centralMeridian);
 
-// Switched on, zoomed out and dragged, then the idle reset: home on the globe.
+// Switched on, zoomed out and dragged, then the idle reset: back on the globe, over the same spot.
 await page.evaluate(() => window.__store.getState().resetView());
 await waitForSwitch(page);
 await page.waitForTimeout(1500);
@@ -214,11 +217,11 @@ await endlessSwitch.click();
 await gear.click();
 await page.evaluate(() => window.__settings.getState().setSetting("reduceMotion", true));
 await page.evaluate(() => window.__store.getState().setNewsOpen(false));
-await switchSlider(viewToggle(page));
+await switchToggle(viewToggle(page));
 await waitForSwitch(page);
 log("reduced motion: dragged 12 times", await dragEast(12));
 const cutFrom = await state();
-await switchSlider(viewToggle(page));
+await switchToggle(viewToggle(page));
 await waitForSwitch(page);
 await page.waitForTimeout(800);
 log("reduced motion, 3D: same place", { before: cutFrom.lng, after: (await state()).lng });

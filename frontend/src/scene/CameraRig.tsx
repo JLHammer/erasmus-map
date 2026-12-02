@@ -8,20 +8,20 @@ import { useFrame } from "@react-three/fiber";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
-import { clampSpot, panCenter, stepFlick, STILL } from "../lib/controls";
+import { clampSpot, MAX_FRAME_SECONDS, panCenter, stepFlick, STILL } from "../lib/controls";
 import { endlessMeridian } from "../lib/endlessMap";
 import { FADE_IN_SECONDS, FADE_OUT_SECONDS, fadeToward } from "../lib/fade";
 import { toFrame } from "../lib/geo";
 import { idleSpinSpeed, maySpin, spinCenter, spinLatitude, spinStartsAt } from "../lib/idleSpin";
 import { easedMorph, isMorphing, placeCamera } from "../lib/morph";
-import { applyViewShift, mapAspect, followNewsDrawer, viewShiftPx } from "../lib/newsDrawer";
+import { applyViewShift, followNewsDrawer, mapAspect, viewShiftPx } from "../lib/newsDrawer";
 import { stepViewSwitch } from "../lib/viewSwitch";
 import type { Flight } from "../types/map";
 
-/** Longest step one frame may take, so the first frame after a stall (e.g. a hidden tab) doesn't jump. */
-const MAX_DT = 0.1;
-
-/** Negative: runs before the default 0 without taking over rendering, which positive priorities do. */
+/**
+ * Negative: runs before the default 0 without taking over rendering, which positive
+ * priorities do.
+ */
 const PRIORITY = -1;
 
 interface CameraRigProps {
@@ -30,13 +30,16 @@ interface CameraRigProps {
 }
 
 export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
-  // The view switch's current flight. Only this component steps it, so it lives here, not in the store.
+  // The view switch's current flight. Only this component steps it, so it lives here, not
+  // in the store.
   const flight = useRef<Flight | null>(null);
   // The idle spin's switch as of the last frame, and when it was last switched on,
   // so switching it on starts the spin straight away (see spinStartsAt). A reload
-  // with it already on waits as usual.
+  // with it already on waits as usual. Switching back from 2D to 3D counts as switching
+  // it on, so a spin that's on carries on once the globe has folded back.
   const spinWasOn = useRef(useSettingsStore.getState().idleSpin);
   const spinSwitchedOnAt = useRef<number | null>(null);
+  const viewWas = useRef(useMapStore.getState().view);
   // How long the current spin has lasted, in seconds; 0 while not spinning.
   const spunFor = useRef(0);
   // How visible the map is (0–1), for the fade round a reduced-motion cut.
@@ -46,7 +49,7 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
   const drawer = useRef(Number.NaN);
 
   useFrame(({ camera, gl, size }, delta) => {
-    const dt = Math.min(delta, MAX_DT);
+    const dt = Math.min(delta, MAX_FRAME_SECONDS);
     const s = useMapStore.getState();
     const now = performance.now();
     const { idleSpin: spinOn, reduceMotion, endlessMap } = useSettingsStore.getState();
@@ -54,8 +57,10 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
     const viewShift = viewShiftPx(drawer.current, size.width);
     // The space beside the drawer, which the zoom and pan limits keep the map inside.
     const aspect = mapAspect(size.width, size.height, viewShift);
-    if (spinOn && !spinWasOn.current) spinSwitchedOnAt.current = now;
+    const backToGlobe = s.view === "globe" && viewWas.current === "flat";
+    if (spinOn && (!spinWasOn.current || backToGlobe)) spinSwitchedOnAt.current = now;
     spinWasOn.current = spinOn;
+    viewWas.current = s.view;
 
     let { center, altitude, morphProgress, centralMeridian, originLat, flickVelocity, returnTo } =
       s;
@@ -66,7 +71,7 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
     const visible = fadeToward(cutFade.current, cutting ? 0 : 1, dt, seconds);
     if (visible !== cutFade.current) {
       cutFade.current = visible;
-      // The canvas's parent, so the chips and the info box (HtmlOverlay) fade along.
+      // The canvas's parent, so the chips and the activity panel (HtmlOverlay) fade along.
       const map = gl.domElement.parentElement;
       if (map) map.style.opacity = String(visible);
     }

@@ -1,20 +1,22 @@
 /*
- * Slider: a two-sided pill switch, shared by the DA/EN slider (LanguageToggle) and
- * the 2D/3D slider (ViewToggle).
+ * Toggle: a pill that picks one of two values, both shown on it, with a knob that's
+ * tapped or dragged across. Shared by the DA/EN toggle (LanguageToggle) and the 2D/3D
+ * toggle (ViewToggle). On/off controls are switches instead (SettingSwitch).
  */
 
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import styled from "styled-components";
 
 import { SPIN_IGNORE_ATTRIBUTE } from "../lib/idleSpin";
-import { DRAG_SLOP_PX, dragKnob, dragSide, grabPoint, knobRest, tapSide } from "../lib/slider";
-import {
-  SLIDER_KNOB_INSET_PX as KNOB_INSET_PX,
-  SLIDER_OPTION_WIDTH_PX as OPTION_WIDTH_PX,
-  ROUND_BUTTON_SIZE_PX,
-} from "./panelStyles";
+import { KEEP_CLEAR_ATTRIBUTE, ROUND_BUTTON_SIZE_PX } from "../lib/placement";
+import { DRAG_SLOP_PX, dragKnob, dragSide, grabPoint, knobRest, tapSide } from "../lib/toggle";
+import { darkGlass } from "../styles/darkGlass";
 
-/** A press on the slider, from the finger landing until it lifts. */
+/** One side's width, and the space round the knob. */
+const OPTION_WIDTH_PX = 44;
+const KNOB_INSET_PX = 4;
+
+/** A press on the toggle, from the finger landing until it lifts. */
 interface Press {
   pointerId: number;
   /** Where the finger landed, on the screen. */
@@ -23,7 +25,10 @@ interface Press {
   grab: number;
 }
 
-/** Where a pointer is, from the left edge of the left option. Measured each time, as the press scales the slider. */
+/**
+ * Where a pointer is, from the left edge of the left option. Measured each time, as the
+ * press scales the toggle.
+ */
 function optionX(event: MouseEvent<HTMLElement>) {
   const track = event.currentTarget;
   const rect = track.getBoundingClientRect();
@@ -31,20 +36,20 @@ function optionX(event: MouseEvent<HTMLElement>) {
   return (event.clientX - rect.left) / scale - track.clientLeft - KNOB_INSET_PX;
 }
 
-interface SliderProps {
+interface ToggleProps {
   /** The two sides' texts or icons, left to right. */
   options: [ReactNode, ReactNode];
   /** Whether the right-hand option is the one that's on. */
   onRight: boolean;
   /** What it switches to, for screen readers and the browser checks. */
   label: string;
-  /** The label's language, when it isn't the page's (the language slider's). */
+  /** The label's language, when it isn't the page's (the language toggle's). */
   lang?: string;
   onToggle: () => void;
   className?: string;
 }
 
-export function Slider({ options, onRight, label, lang, onToggle, className }: SliderProps) {
+export function Toggle({ options, onRight, label, lang, onToggle, className }: ToggleProps) {
   const [left, right] = options;
   const press = useRef<Press | null>(null);
   /** The last press became a drag, so the click that may follow it isn't a tap. */
@@ -52,7 +57,10 @@ export function Slider({ options, onRight, label, lang, onToggle, className }: S
   /** The dragged knob's left edge; null when it rests. */
   const [knob, setKnob] = useState<number | null>(null);
   const dragging = knob !== null;
-  /** The option the knob is over: its text or icon is the dark one, also before the finger lifts. */
+  /**
+   * The option the knob is over: its text or icon is the dark one, also before the finger
+   * lifts.
+   */
   const overRight = dragging ? dragSide(knob, OPTION_WIDTH_PX) : onRight;
 
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
@@ -75,7 +83,10 @@ export function Slider({ options, onRight, label, lang, onToggle, className }: S
     setKnob(dragKnob(optionX(event), held.grab, OPTION_WIDTH_PX));
   };
 
-  /** The finger lifted: a dragged knob switches to the option it's over. A tap is left to the click. */
+  /**
+   * The finger lifted: a dragged knob switches to the option it's over. A tap is left to
+   * the click.
+   */
   const handlePointerUp = (event: PointerEvent<HTMLButtonElement>) => {
     const held = press.current;
     if (held?.pointerId !== event.pointerId) return;
@@ -110,7 +121,7 @@ export function Slider({ options, onRight, label, lang, onToggle, className }: S
       lang={lang}
       aria-label={label}
       data-dragging={dragging || undefined}
-      {...{ [SPIN_IGNORE_ATTRIBUTE]: "" }}
+      {...{ [SPIN_IGNORE_ATTRIBUTE]: "", [KEEP_CLEAR_ATTRIBUTE]: "" }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -139,13 +150,13 @@ const Track = styled.button`
   display: flex;
   height: ${ROUND_BUTTON_SIZE_PX}px;
   padding: 0 ${KNOB_INSET_PX}px;
-  border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 999px;
-  background-color: ${({ theme }) => theme.colors.glass};
-  backdrop-filter: blur(8px);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  border: 1px solid ${({ theme }) => theme.colors.controlBorder};
+  border-radius: ${({ theme }) => theme.radiusPx.pill}px;
+  /* Dark glass, like the round buttons, so the dimmed option reads over a bright map. */
+  ${darkGlass}
+  font-size: ${({ theme }) => theme.fontSizePx.body}px;
+  font-weight: ${({ theme }) => theme.fontWeight.bold};
+  letter-spacing: ${({ theme }) => theme.upperCaseLetterSpacing};
   transition: transform 0.2s ease-out;
   /* A finger on it drags the knob, so the browser leaves the touch alone. */
   touch-action: none;
@@ -171,7 +182,7 @@ const Knob = styled.span<{ $dragging: boolean }>`
   bottom: ${KNOB_INSET_PX - 1}px;
   left: ${KNOB_INSET_PX}px;
   width: ${OPTION_WIDTH_PX}px;
-  border-radius: 999px;
+  border-radius: ${({ theme }) => theme.radiusPx.pill}px;
   background-color: ${({ theme }) => theme.colors.text};
   transition: transform ${({ $dragging }) => ($dragging ? "0.06s" : "0.2s")} ease-out;
 

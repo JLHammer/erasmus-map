@@ -4,7 +4,7 @@ import { useSettingsStore } from "./store/settingsStore";
 
 /**
  * Marks <html> with data-reduce-motion while the `reduceMotion` setting is on, for
- * the CSS that cuts transitions and animations (GlobalStyle, Slider). Code reads the
+ * the CSS that cuts transitions and animations (GlobalStyle, Toggle). Code reads the
  * setting itself.
  */
 export function useReduceMotionSync() {

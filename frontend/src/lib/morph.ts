@@ -12,10 +12,14 @@ import { Vector3, type Camera } from "three";
 
 import type { LatLng } from "../types/geo";
 import type { MapView } from "../types/map";
+import { easeInOutSine } from "./easing";
 import { latLngToPosition, surfaceNormal } from "./geo";
 
-/** Seconds for a full globe ↔ flat transition, zooming out and back in included (see viewSwitch.ts). */
-export const MORPH_DURATION = 2;
+/**
+ * Seconds for a full globe ↔ flat transition, zooming out and back in included (see
+ * viewSwitch.ts).
+ */
+export const MORPH_SECONDS = 2;
 
 /** The progress a view settles at: 0 = globe, 1 = flat. */
 export function targetProgress(view: MapView) {
@@ -30,32 +34,11 @@ export function advanceMorphProgress(
   progress: number,
   view: MapView,
   dt: number,
-  duration = MORPH_DURATION,
+  duration = MORPH_SECONDS,
 ) {
   const target = targetProgress(view);
   const step = dt / duration;
   return progress < target ? Math.min(progress + step, target) : Math.max(progress - step, target);
-}
-
-/**
- * Turns linear progress into the morph value. Use the eased value everywhere:
- * the shader's uMorph, latLngToPosition for pins and placeCamera.
- */
-export function easeInOutCubic(t: number) {
-  return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
-}
-
-/** Quick from the start and slowing down to a stop, e.g. for a marker growing in. */
-export function easeOutCubic(t: number) {
-  return 1 - (1 - t) ** 3;
-}
-
-/**
- * A gentler ease than easeInOutCubic: it gets going sooner and settles sooner, so
- * the unfold starts right after the tap instead of seeming to hesitate.
- */
-export function easeInOutSine(t: number) {
-  return (1 - Math.cos(Math.PI * t)) / 2;
 }
 
 /**

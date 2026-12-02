@@ -46,7 +46,8 @@ export function greatCircle(from: LatLng, to: LatLng, segments: number): LatLng[
   for (let i = 0; i <= segments; i++) {
     const t = i / segments;
     if (sinOmega < 1e-6) {
-      // Same point (or exactly opposite, where the path is undefined): fall back to a straight blend.
+      // Same point (or exactly opposite, where the path is undefined): fall back to a
+      // straight blend.
       _p.lerpVectors(_a, _b, t).normalize();
     } else {
       const wa = Math.sin((1 - t) * omega) / sinOmega;

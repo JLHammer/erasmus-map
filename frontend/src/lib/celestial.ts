@@ -16,23 +16,17 @@
 
 import { MathUtils } from "three";
 
-/**
- * The order the sky is drawn in, before everything else see-through: the sun's glow
- * over the stars, and the moon over both, so its dark side hides what's behind it.
- */
-export const SKY_RENDER_ORDER = { stars: -3, sun: -2, moon: -1 };
-
 /** The sun's and the moon's radius, in degrees at the middle of the screen (really 0.26). */
 export const DISC_RADIUS_DEG = 1.3;
-/** The same radius as the shader takes it, the tangent of the angle (uSize in shaders/celestial.ts). */
+/**
+ * The same radius as the shader takes it, the tangent of the angle (uSize in
+ * shaders/celestial.ts).
+ */
 export const DISC_SIZE = Math.tan(DISC_RADIUS_DEG * MathUtils.DEG2RAD);
 
 /** How far the sun's glow reaches, in disc radii. */
 export const SUN_GLOW_RADII = 9;
 
-/** The sun's disc, and the warm glow around it. */
-export const SUN_COLOR = "#FFFDF5";
-export const SUN_GLOW_COLOR = "#FFD9A0";
 /** How bright the glow is right at the disc's edge (0 = off). */
 export const SUN_GLOW_STRENGTH = 0.55;
 

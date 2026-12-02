@@ -1,7 +1,7 @@
 // The quick fades of the dock's switches (lib/fade.ts): samples the map's picture every
 // frame while each layer is switched off and on again, and logs how far it has changed
 // (0 = as before, 1 = done) at a few moments. A cut would show only 0 and 1. Then a
-// switch tapped again halfway, the pins with an expanded location (its chips or info box
+// switch tapped again halfway, the pins with an expanded location (its chips or activity panel
 // fade along, can't be tapped at once, and it collapses after the fade), and the
 // "Reduce motion" setting, which cuts.
 import type { KeyOfKind } from "../src/lib/settings.ts";
@@ -57,7 +57,10 @@ async function open() {
       for (let i = 0; i < a.length; i += 4) sum += Math.abs(a[i] - b[i]);
       return sum;
     };
-    /** Runs `changes` ([ms, key, on]), and returns [ms, how far it has changed] for every frame sampled. */
+    /**
+     * Runs `changes` ([ms, key, on]), and returns [ms, how far it has changed] for every
+     * frame sampled.
+     */
     window.__sample = async (changes, ms) => {
       const before = (await nextFrame()).data;
       const start = performance.now();

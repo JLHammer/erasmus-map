@@ -1,7 +1,7 @@
 // The DA/EN button: starts in Danish, switches the interface and the content to
 // English, keeps English after a reload, and switches back. Prints what it finds
 // after each step and saves screenshots.
-import { collectErrors, launch, log, openMap, outDir, switchSlider, viewToggle } from "./common.ts";
+import { collectErrors, launch, log, openMap, outDir, switchToggle, viewToggle } from "./common.ts";
 
 const OUT = outDir("language");
 const browser = await launch();
@@ -31,7 +31,7 @@ async function snapshot() {
 log("start (Danish)", await snapshot());
 await page.screenshot({ path: `${OUT}/1-danish.png` });
 
-await switchSlider(languageButton());
+await switchToggle(languageButton());
 await page.waitForTimeout(1500);
 log("after EN", await snapshot());
 await page.screenshot({ path: `${OUT}/2-english.png` });
@@ -39,7 +39,7 @@ await page.screenshot({ path: `${OUT}/2-english.png` });
 await openMap(page, 3000);
 log("after reload", await snapshot());
 
-await switchSlider(languageButton());
+await switchToggle(languageButton());
 await page.waitForTimeout(1500);
 log("after DA", await snapshot());
 await page.screenshot({ path: `${OUT}/3-danish-again.png` });

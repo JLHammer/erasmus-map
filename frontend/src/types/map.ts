@@ -32,9 +32,10 @@ export interface CameraState {
   centralMeridian: number;
   /**
    * The latitude of origin: with centralMeridian, the projection centre the globe
-   * unfolds around. The frame is turned north or south so this latitude lies on its equator (see toFrame in
-   * lib/geo.ts). The user's latitude when a view switch starts, easing to 0 (the
-   * usual north-up flat map) as it unfolds. 0 whenever no switch is running.
+   * unfolds around. The frame is turned north or south so this latitude lies on its
+   * equator (see toFrame in lib/geo.ts). The user's latitude when a view switch starts,
+   * easing to 0 (the usual north-up flat map) as it unfolds. 0 whenever no switch is
+   * running.
    */
   originLat: number;
   /** The two ends of the view switch that's running, fixed when it starts. null otherwise. */
@@ -45,7 +46,7 @@ export interface CameraState {
   flickVelocity: Vec2;
   /**
    * Where the camera ends up (see lib/viewSwitch.ts): the user's spot during a view
-   * switch, home on an idle reset, or an expanded location. null when nothing is running.
+   * switch, or an expanded location. null when nothing is running.
    */
   returnTo: CameraSpot | null;
   /**
@@ -64,7 +65,10 @@ export interface SwitchPath {
   flat: CameraSpot;
 }
 
-/** The projection centre: the parts of the camera state that set the scene's frame (see toFrame in lib/geo.ts). */
+/**
+ * The projection centre: the parts of the camera state that set the scene's frame (see
+ * toFrame in lib/geo.ts).
+ */
 export type ProjectionFrame = Pick<CameraState, "centralMeridian" | "originLat">;
 
 /**
@@ -79,7 +83,8 @@ export interface Flight {
   from: CameraSpot;
   /**
    * The goal as a concrete spot, within the limits of the view it ends in. Its
-   * longitude may lie past ±180, so interpolating to it goes the right way round (see flightTarget).
+   * longitude may lie past ±180, so interpolating to it goes the right way round (see
+   * flightTarget).
    */
   to: CameraSpot;
   elapsed: number;
@@ -102,11 +107,45 @@ export interface SwitchStep extends CameraSpot {
   morphProgress: number;
   centralMeridian: number;
   originLat: number;
-  /** The camera is on the switch's path: the rig must not apply the pan limits, or it would move off it. */
+  /**
+   * The camera is on the switch's path: the rig must not apply the pan limits, or it
+   * would move off it.
+   */
   followsPath: boolean;
   switchPath: SwitchPath | null;
   lastSwitchPath: SwitchPath | null;
   returnTo: CameraSpot | null;
   /** The flight to pass into the next frame. */
   flight: Flight | null;
+}
+
+/** The parts of the map's state that decide whether it may spin. */
+export interface SpinState {
+  view: MapView;
+  morphProgress: number;
+  isTouching: boolean;
+  /** The finger down is the one that closed the docks, which doesn't stop the spin. */
+  closingTouch: boolean;
+  expandedLocationIds: readonly string[];
+  returnTo: unknown;
+  flickVelocity: { x: number; y: number };
+}
+
+/** The parts of the map's state the idle reset looks at. */
+export interface ResetState {
+  view: MapView;
+  morphProgress: number;
+  expandedLocationIds: readonly string[];
+  selectedActivityId: string | null;
+  infoOpen: boolean;
+  newsOpen: boolean;
+  newsItemId: string | null;
+  settingsOpen: boolean;
+  accessibilityOpen: boolean;
+  creditsOpen: boolean;
+  docksOpen: { left: boolean; right: boolean };
+  altitude: number;
+  returnTo: unknown;
+  switchPath: unknown;
+  flickVelocity: { x: number; y: number };
 }

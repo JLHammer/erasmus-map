@@ -24,8 +24,9 @@
  */
 
 import { HAZE_FALLOFF, HAZE_STRENGTH } from "../../lib/atmosphere";
-import { atmosphereGlsl, glslFloat } from "./atmosphere";
+import { atmosphereGlsl } from "./atmosphere";
 import { geoGlsl } from "./geo";
+import { glslFloat } from "./glsl";
 
 export const globeVertexShader = /* glsl */ `
   uniform float uMorph;

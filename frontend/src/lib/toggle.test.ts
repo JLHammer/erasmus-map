@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dragKnob, dragSide, grabPoint, knobRest, tapSide } from "./slider";
+import { dragKnob, dragSide, grabPoint, knobRest, tapSide } from "./toggle";
 
 const WIDTH = 44;
 const HALF = WIDTH / 2;

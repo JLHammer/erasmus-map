@@ -46,11 +46,11 @@ export const activitiesQuery = defineQuery(`
  * The query's key and fetch, shared by the hooks in hooks/queries/useActivities.ts so
  * they read one cache entry.
  */
-export function activitiesQueryOptions(lang: Language) {
+export function activitiesQueryOptions(language: Language) {
   return queryOptions({
-    queryKey: ["activities", lang],
+    queryKey: ["activities", language],
     // Today is read on every fetch, so an activity drops off the day after it ends.
     queryFn: ({ signal }) =>
-      sanityClient.fetch(activitiesQuery, { today: localDate(), lang }, { signal }),
+      sanityClient.fetch(activitiesQuery, { today: localDate(), lang: language }, { signal }),
   });
 }

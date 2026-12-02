@@ -36,7 +36,7 @@ const SwitchRow = styled.button`
   justify-content: space-between;
   gap: 16px;
   min-height: 44px;
-  font-size: 15px;
+  font-size: ${({ theme }) => theme.fontSizePx.body}px;
   text-align: left;
 `;
 
@@ -46,7 +46,7 @@ const Track = styled.span<{ $on: boolean }>`
   width: 44px;
   height: 26px;
   border: 1px solid ${({ theme }) => theme.colors.glassBorder};
-  border-radius: 999px;
+  border-radius: ${({ theme }) => theme.radiusPx.pill}px;
   background-color: ${({ theme, $on }) => ($on ? theme.colors.text : theme.colors.glass)};
   transition: background-color 0.15s ease-out;
 `;
@@ -57,7 +57,7 @@ const Knob = styled.span<{ $on: boolean }>`
   left: 2px;
   width: 20px;
   height: 20px;
-  border-radius: 50%;
+  border-radius: ${({ theme }) => theme.radiusPercent.round}%;
   background-color: ${({ theme, $on }) => ($on ? theme.colors.background : theme.colors.text)};
   transform: translateX(${({ $on }) => ($on ? 18 : 0)}px);
   transition:

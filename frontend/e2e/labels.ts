@@ -9,7 +9,7 @@ import {
   log,
   openMap,
   outDir,
-  switchSlider,
+  switchToggle,
   waitForSwitch,
 } from "./common.ts";
 
@@ -65,7 +65,7 @@ const { home, farthest } = await page.evaluate(() => ({
 for (const language of ["en", "da"]) {
   if (language === "da") {
     const button = page.getByRole("button", { name: /dansk/i });
-    await switchSlider(button).catch(() => log("language", "no button"));
+    await switchToggle(button).catch(() => log("language", "no button"));
   }
   for (const [width, height] of [
     [1280, 720],

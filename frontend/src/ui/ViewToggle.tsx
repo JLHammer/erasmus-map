@@ -1,5 +1,5 @@
 /*
- * ViewToggle: the 2D/3D slider (Slider.tsx), which switches the map between the
+ * ViewToggle: the 2D/3D toggle (Toggle.tsx), which switches the map between the
  * flat 2D map (a map icon) and the 3D globe (an earth icon).
  * It sits in the top-right corner, just left of the info button.
  */
@@ -10,9 +10,8 @@ import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { SCREEN_MARGIN_PX } from "../lib/placement";
-import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX } from "./panelStyles";
-import { Slider } from "./Slider";
+import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX, SCREEN_MARGIN_PX } from "../lib/placement";
+import { Toggle } from "./Toggle";
 
 /** The two sides' icons: the flat map on the left, the globe on the right. */
 const VIEW_ICONS: [ReactNode, ReactNode] = [
@@ -21,7 +20,7 @@ const VIEW_ICONS: [ReactNode, ReactNode] = [
 ];
 
 /**
- * Switches the view, which counts as using the screen (the slider's touches don't),
+ * Switches the view, which counts as using the screen (the toggle's touches don't),
  * even when the same touch closed the docks.
  */
 const switchView = () => {
@@ -44,7 +43,7 @@ export function ViewToggle() {
   );
 }
 
-const Placed = styled(Slider)`
+const Placed = styled(Toggle)`
   position: fixed;
   top: ${SCREEN_MARGIN_PX}px;
   right: ${SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX}px;

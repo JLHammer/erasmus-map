@@ -1,6 +1,6 @@
 /*
  * HtmlOverlay: HTML on top of the map that belongs to a place on it, e.g. a
- * location's chips or the info box of one of its activities.
+ * location's chips or the activity panel for one of its activities.
  *
  * It wraps drei's <Html>, which renders a DOM element from inside the Canvas and
  * repositions it every frame. The caller only says where the overlay goes
@@ -25,6 +25,7 @@ import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useFade } from "../hooks/useFade";
 import { horizonOpacity, MIN_TAPPABLE_OPACITY, toFrame } from "../lib/geo";
 import { easedMorph } from "../lib/morph";
+import { handlePanelPointerDown, handlePanelPointerUp } from "../lib/panelTouch";
 import type { LatLng } from "../types/geo";
 import type { ScreenPoint, ScreenSize } from "../types/screen";
 
@@ -36,11 +37,11 @@ const stop = (event: SyntheticEvent) => event.stopPropagation();
 
 const handlePointerDown = (event: PointerEvent) => {
   stop(event);
-  useMapStore.getState().touchStart(event.timeStamp);
+  handlePanelPointerDown(event);
 };
 const handlePointerUp = (event: PointerEvent) => {
   stop(event);
-  useMapStore.getState().touchEnd(event.timeStamp);
+  handlePanelPointerUp(event);
 };
 
 interface HtmlOverlayProps {
@@ -48,12 +49,12 @@ interface HtmlOverlayProps {
    * The overlay's top-left corner in CSS pixels, given its measured size, the
    * canvas's size and this frame's camera. Called every frame.
    */
-  place: (box: ScreenSize, screen: ScreenSize, camera: Camera) => ScreenPoint;
+  place: (size: ScreenSize, screen: ScreenSize, camera: Camera) => ScreenPoint;
   /** The place on the map this overlay belongs to: it fades out as that turns over the horizon. */
   fadeAt: LatLng;
   /**
    * Its stacking level against the fixed UI: 0 (the default) under it, 1 over the
-   * docks, for a panel-like overlay in a side column (the info box).
+   * docks, for a panel-like overlay in a side column (the activity panel).
    */
   layer?: 0 | 1;
   children: ReactNode;
@@ -110,7 +111,8 @@ export function HtmlOverlay({
   });
 
   return (
-    // zIndex 0 keeps overlays under the fixed UI (e.g. ViewToggle) instead of drei's default of on top.
+    // zIndex 0 keeps overlays under the fixed UI (e.g. ViewToggle) instead of drei's
+    // default of on top.
     <Html calculatePosition={calculatePosition} zIndexRange={[layer, layer]}>
       <ThemeProvider theme={theme}>
         <div

@@ -4,7 +4,7 @@ import {
   clampCenter,
   clampSpot,
   degreesPerPixel,
-  FLICK_TIME_CONSTANT,
+  FLICK_TIME_CONSTANT_SECONDS,
   GLOBE_MAX_LAT,
   panCenter,
   releaseVelocity,
@@ -106,7 +106,7 @@ describe("stepFlick", () => {
       return total;
     };
     expect(glide(1 / 60)).toBeCloseTo(glide(1 / 144), 3);
-    expect(glide(1 / 60)).toBeCloseTo(1000 * FLICK_TIME_CONSTANT, 0);
+    expect(glide(1 / 60)).toBeCloseTo(1000 * FLICK_TIME_CONSTANT_SECONDS, 0);
   });
 
   it("stops once slow", () => {

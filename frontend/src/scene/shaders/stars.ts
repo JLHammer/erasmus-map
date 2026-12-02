@@ -8,7 +8,7 @@
  */
 
 import { STAR_BRIGHTNESS } from "../../lib/stars";
-import { glslFloat } from "./atmosphere";
+import { glslFloat } from "./glsl";
 
 export const starsVertexShader = /* glsl */ `
   uniform mat3 uSky; // sky to scene (skyRotation)

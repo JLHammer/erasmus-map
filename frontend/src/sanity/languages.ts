@@ -1,4 +1,11 @@
-export type Language = "da" | "en";
+/** The screen's languages, in the DA/EN toggle's order (left to right). */
+export const LANGUAGES = ["da", "en"] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+/** True for a language the screen has, e.g. to check a saved value. */
+export function isLanguage(value: unknown): value is Language {
+  return LANGUAGES.includes(value as Language);
+}
 
 /** The language every translated field is filled in for. Mirrors studio/lib/languages.ts. */
 export const DEFAULT_LANGUAGE: Language = "da";

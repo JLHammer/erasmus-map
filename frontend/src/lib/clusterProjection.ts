@@ -104,7 +104,10 @@ export function toClusterSpace(p: LatLng, frame: ClusterFrame): [number, number]
   return [x * RAD2DEG, Math.asin(Math.tanh(y)) * RAD2DEG];
 }
 
-/** Inverse of toClusterSpace: a position supercluster returns (e.g. a cluster's middle) as a real lat/lng. */
+/**
+ * Inverse of toClusterSpace: a position supercluster returns (e.g. a cluster's middle) as
+ * a real lat/lng.
+ */
 export function fromClusterSpace([lng, lat]: readonly number[], frame: ClusterFrame): LatLng {
   return fromPlane([lng * DEG2RAD, Math.atanh(Math.sin(lat * DEG2RAD))], frame);
 }

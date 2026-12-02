@@ -26,8 +26,8 @@ export const GlobalStyle = createGlobalStyle`
 
   /*
    * The news drawer (lib/newsDrawer.ts): --news-progress runs from 0 (shut) to 1
-   * (open), and the drawer and the things beside it (besideNewsDrawer in
-   * ui/panelStyles.ts) are placed from it, so they all slide as one. Registered, so
+   * (open), and the drawer and the things beside it (besideNewsDrawer, also in
+   * lib/newsDrawer.ts) are placed from it, so they all slide as one. Registered, so
    * it can be animated. --news-push is how far the things beside it move: nothing on
    * a narrow screen, where the panel opens over the map instead.
    */
@@ -72,7 +72,7 @@ export const GlobalStyle = createGlobalStyle`
     background-color: ${({ theme }) => theme.colors.background};
     color: ${({ theme }) => theme.colors.text};
     font-family: ${({ theme }) => theme.fonts.body};
-    line-height: 1.5;
+    line-height: ${({ theme }) => theme.lineHeight.body};
   }
 
   #root {
@@ -84,7 +84,7 @@ export const GlobalStyle = createGlobalStyle`
   h2,
   h3 {
     margin: 0;
-    line-height: 1.2;
+    line-height: ${({ theme }) => theme.lineHeight.tight};
     text-wrap: balance;
   }
 
@@ -117,7 +117,10 @@ export const GlobalStyle = createGlobalStyle`
   button {
     background-color: transparent;
     cursor: pointer;
-    /* On the touchscreen: quick taps don't zoom the page, and a long press doesn't select the label. */
+    /*
+     * On the touchscreen: quick taps don't zoom the page, and a long press doesn't
+     * select the label.
+     */
     touch-action: manipulation;
     user-select: none;
   }

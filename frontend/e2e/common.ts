@@ -46,7 +46,7 @@ export const TIMING: {
   idleSpinMs: typeof IDLE_SPIN_DELAY_MS;
   idleResetMs: typeof IDLE_RESET_DELAY_MS;
   nightlyReloadHour: typeof NIGHTLY_RELOAD_HOUR;
-} = { idleSpinMs: 10_000, idleResetMs: 60_000, nightlyReloadHour: 4 };
+} = { idleSpinMs: 10_000, idleResetMs: 180_000, nightlyReloadHour: 4 };
 
 /** The settings as settingsStore saves them. */
 export type SavedSettings = StorageValue<Partial<Settings>>;
@@ -185,7 +185,7 @@ export function shiftClock(page: Page, time: string) {
  *
  * The idle spin is switched off, as it would turn the globe in the middle of a check;
  * `spin: true` leaves it as it is. The idle reset is paused (window.__pauseIdleReset),
- * as a check changes the map without touching it and may run past the reset's minute;
+ * as a check changes the map without touching it and may run past the reset's delay;
  * `idleReset: true` leaves it on.
  *
  * If the page then loads again by itself, the script stops (watchForReloads), unless
@@ -221,7 +221,7 @@ export async function openMap(
 
 /**
  * Finds a place with exactly `count` activities, for a check that depends on it (one
- * activity opens its info box by itself; more show chips). Fails if there is none.
+ * activity opens its activity panel by itself; more show chips). Fails if there is none.
  */
 export function locationWith(page: Page, count: number) {
   return page.evaluate((count) => {
@@ -245,22 +245,28 @@ export const waitForSwitch = (page: Page) =>
     { timeout: 30000 },
   );
 
-/** The 2D/3D toggle, by its label in either language ("Skift til 2D-visning", "Switch to 3D view"). */
+/**
+ * The 2D/3D toggle, by its label in either language ("Skift til 2D-visning", "Switch to
+ * 3D view").
+ */
 export const viewToggle = (page: Page) =>
   page.getByRole("button", { name: /Skift til \dD|Switch to \dD/ });
 
 /**
- * Switches a two-sided slider (the 2D/3D or DA/EN one) with a tap on its other side, the
+ * Switches a two-sided toggle (the 2D/3D or DA/EN one) with a tap on its other side, the
  * one its label names. A tap on the side that's already on does nothing.
  */
-export async function switchSlider(button: Locator, { touch = false }: { touch?: boolean } = {}) {
+export async function switchToggle(button: Locator, { touch = false }: { touch?: boolean } = {}) {
   const right = /3D|English/.test((await button.getAttribute("aria-label")) ?? "");
   const { width, height } = await boxOf(button);
   const position = { x: width * (right ? 0.75 : 0.25), y: height / 2 };
   await (touch ? button.tap({ position }) : button.click({ position }));
 }
 
-/** The touch events the scripts send through the Chrome DevTools Protocol (Input.dispatchTouchEvent). */
+/**
+ * The touch events the scripts send through the Chrome DevTools Protocol
+ * (Input.dispatchTouchEvent).
+ */
 export type TouchType = "touchStart" | "touchMove" | "touchEnd";
 
 /** Where an element is on the screen. Throws if it isn't shown. */

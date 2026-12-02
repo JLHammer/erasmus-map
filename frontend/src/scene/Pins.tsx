@@ -19,8 +19,8 @@
  * once it lands.
  *
  * The dock's pin switch (the `pins` setting) fades out everything that belongs to the
- * pins: the markers (MapMarker), the city names (Labels), and the chips and the info
- * box (HtmlOverlay). They stay built, and can't be tapped from the moment it's off. An
+ * pins: the markers (MapMarker), the city names (Labels), and the chips and the activity
+ * panel (HtmlOverlay). They stay built, and can't be tapped from the moment it's off. An
  * expanded location collapses once they have faded, not before: collapsing puts its
  * pin back among the clusters, which would replace markers in the middle of the fade.
  */

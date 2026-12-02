@@ -16,12 +16,10 @@
  * screen at every zoom.
  */
 
-import { CanvasTexture, SRGBColorSpace } from "three";
-
 import { theme } from "../styles/theme";
+import type { LabelImage, LabelKind } from "../types/labels";
+import { drawTexture } from "./canvasTexture";
 import { wrapLabel } from "./labels";
-
-export type LabelKind = "country" | "city";
 
 /** Drawn at 3x: sharp on high-DPI screens, and still small enough for a couple of hundred names. */
 const RESOLUTION = 3;
@@ -39,24 +37,23 @@ interface LabelStyle {
 }
 
 function styleFor(kind: LabelKind, rank: number): LabelStyle {
-  const { colors, fonts } = theme;
+  const { colors, fonts, fontWeight, mapTextPx } = theme;
   if (kind === "city") {
-    return { font: `600 13px ${fonts.body}`, letterSpacing: 0, lineHeight: 16, color: colors.text };
+    const font = `${fontWeight.semibold} ${mapTextPx.city}px ${fonts.body}`;
+    return { font, letterSpacing: 0, lineHeight: 16, color: colors.text };
   }
-  const size = rank <= 2 ? 12 : rank <= 4 ? 11 : 10;
+  const size =
+    rank <= 2
+      ? mapTextPx.countryLarge
+      : rank <= 4
+        ? mapTextPx.countryMedium
+        : mapTextPx.countrySmall;
   return {
-    font: `600 ${size}px ${fonts.body}`,
+    font: `${fontWeight.semibold} ${size}px ${fonts.body}`,
     letterSpacing: size * 0.12,
     lineHeight: Math.round(size * 1.25),
     color: colors.countryLabel,
   };
-}
-
-/** A label's texture and its size on screen in CSS pixels. */
-export interface LabelImage {
-  texture: CanvasTexture;
-  width: number;
-  height: number;
 }
 
 /** Shared between textures, only for measuring. */
@@ -82,9 +79,14 @@ export function labelImage(text: string, kind: LabelKind, rank = 1): LabelImage 
   );
 }
 
-/** The image for a line's name in the debug overlay (scene/debug/MapSeams.tsx). Shared, like labelImage's. */
+/**
+ * The image for a line's name in the debug overlay (scene/debug/MapSeams.tsx). Shared,
+ * like labelImage's.
+ */
 export function lineLabelImage(text: string, color: string): LabelImage {
-  const style = { font: `700 14px ${theme.fonts.body}`, letterSpacing: 0, lineHeight: 18, color };
+  const { fonts, fontWeight, mapTextPx } = theme;
+  const font = `${fontWeight.bold} ${mapTextPx.debugLine}px ${fonts.body}`;
+  const style = { font, letterSpacing: 0, lineHeight: 18, color };
   return drawImage(text, style, Infinity);
 }
 
@@ -103,32 +105,23 @@ function drawImage(text: string, style: LabelStyle, maxWidth: number): LabelImag
 
   const width = Math.ceil(Math.max(...lines.map(measure)) + 2 * HALO_PX);
   const height = Math.ceil(lines.length * style.lineHeight + 2 * HALO_PX);
-  const canvas = document.createElement("canvas");
-  canvas.width = width * RESOLUTION;
-  canvas.height = height * RESOLUTION;
-  const ctx = canvas.getContext("2d")!;
-  ctx.scale(RESOLUTION, RESOLUTION);
-  setUp(ctx, style);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineJoin = "round";
-  ctx.lineWidth = 2 * HALO_PX;
-  ctx.strokeStyle = theme.colors.labelHalo;
-  ctx.fillStyle = style.color;
-  lines.forEach((line, i) => {
-    // Centred, with the trailing letter spacing (see measure) taken back off.
-    const x = width / 2 + style.letterSpacing / 2;
-    const y = HALO_PX + (i + 0.5) * style.lineHeight;
-    // The halo is the outer half of a doubled stroke: the fill covers the inner half.
-    ctx.strokeText(line, x, y);
-    ctx.fillText(line, x, y);
+  const texture = drawTexture(width, height, RESOLUTION, (ctx) => {
+    setUp(ctx, style);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 2 * HALO_PX;
+    ctx.strokeStyle = theme.colors.labelHalo;
+    ctx.fillStyle = style.color;
+    lines.forEach((line, i) => {
+      // Centred, with the trailing letter spacing (see measure) taken back off.
+      const x = width / 2 + style.letterSpacing / 2;
+      const y = HALO_PX + (i + 0.5) * style.lineHeight;
+      // The halo is the outer half of a doubled stroke: the fill covers the inner half.
+      ctx.strokeText(line, x, y);
+      ctx.fillText(line, x, y);
+    });
   });
-
-  const texture = new CanvasTexture(canvas);
-  // The Canvas is `flat`, so with the sRGB colour space the theme colours come out exact.
-  texture.colorSpace = SRGBColorSpace;
-  // Premultiplied, so the halo's soft edges don't blend into fringes when shrunk.
-  texture.premultiplyAlpha = true;
   image = { texture, width, height };
   images.set(key, image);
   return image;

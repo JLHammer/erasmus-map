@@ -12,26 +12,10 @@
  * depends on the line of sight, the glow keeps its shape at any zoom.
  */
 
-import { Color } from "three";
-
-import {
-  ATMOSPHERE_RADIUS,
-  DAY_GLOW_COLOR,
-  DUSK_GLOW_COLOR,
-  HALO_FALLOFF,
-  HALO_STRENGTH,
-  NIGHT_GLOW,
-} from "../../lib/atmosphere";
+import { ATMOSPHERE_RADIUS, HALO_FALLOFF, HALO_STRENGTH, NIGHT_GLOW } from "../../lib/atmosphere";
 import { GLOBE_RADIUS } from "../../lib/geo";
-
-/** A colour as a GLSL vec3, in the linear colour space the shaders work in. */
-export function glslColor(hex: string) {
-  const { r, g, b } = new Color(hex);
-  return `vec3(${r.toFixed(4)}, ${g.toFixed(4)}, ${b.toFixed(4)})`;
-}
-
-/** A number as a GLSL float literal (GLSL needs the decimal point). */
-export const glslFloat = (n: number) => n.toFixed(4);
+import { theme } from "../../styles/theme";
+import { glslColor, glslFloat } from "./glsl";
 
 export const atmosphereGlsl = /* glsl */ `
   // The glow's colour and brightness for air where the sun stands at sunHeight (as
@@ -41,7 +25,7 @@ export const atmosphereGlsl = /* glsl */ `
   vec3 atmosphereLight(float sunHeight) {
     float lit = max(smoothstep(-0.3, 0.15, sunHeight), ${glslFloat(NIGHT_GLOW)});
     float blue = smoothstep(-0.1, 0.3, sunHeight);
-    return mix(${glslColor(DUSK_GLOW_COLOR)}, ${glslColor(DAY_GLOW_COLOR)}, blue) * lit;
+    return mix(${glslColor(theme.colors.duskGlow)}, ${glslColor(theme.colors.dayGlow)}, blue) * lit;
   }
 `;
 
@@ -69,10 +53,10 @@ export const haloFragmentShader = /* glsl */ `
     // The line of sight's closest point to the Earth's centre (the centre is at the origin).
     vec3 ray = normalize(vWorldPosition - cameraPosition);
     vec3 closest = cameraPosition - ray * dot(cameraPosition, ray);
-    float distanceToCentre = length(closest);
+    float distanceToCenter = length(closest);
 
     // 1 just above the surface, 0 at the halo's outer edge.
-    float height = (distanceToCentre - GLOBE_RADIUS) / (ATMOSPHERE_RADIUS - GLOBE_RADIUS);
+    float height = (distanceToCenter - GLOBE_RADIUS) / (ATMOSPHERE_RADIUS - GLOBE_RADIUS);
     float glow = pow(clamp(1.0 - height, 0.0, 1.0), ${glslFloat(HALO_FALLOFF)});
 
     float sunHeight = dot(normalize(closest), uSunDirection);

@@ -14,32 +14,22 @@
  *   has no room for it. That's often covered by the country's own pins, and those
  *   are the countries this map is about. See countryCaptions.
  *
- * Labels never overlap each other or the markers. Every frame the scene places
- * them in priority order (pins and clusters first, then city names, the names of the
- * countries with activities, their captions, and the other countries by importance),
- * and a label that would touch one already placed is left out. LabelPlacer does that.
+ * Labels never overlap each other, the markers, or the open panels and the controls
+ * over the map. Every frame the scene places them in priority order (the panels and
+ * controls, pins and clusters first, then city names, the names of the countries with
+ * activities, their captions, and the other countries by importance), and a label
+ * that would touch one already placed is left out. LabelPlacer does that.
  * Left-out labels fade out rather than vanish, so a label crossing another one
  * doesn't flicker.
  *
- * Names come from countryNames.ts in the screen's language, as in the info box.
+ * Names come from countryNames.ts in the screen's language, as in the activity panel.
  * All sizes are CSS pixels, measured from the top-left corner of the canvas.
  */
 
 import type { MapMarkerItem } from "../types/clusters";
-import type { LatLng } from "../types/geo";
-import type { ScreenPoint } from "../types/screen";
+import type { CountryCaption, CountryLabel } from "../types/labels";
+import type { ScreenBox, ScreenPoint } from "../types/screen";
 import { fadeToward } from "./fade";
-
-/** A country's label, as stored in public/geo/country-labels.json. */
-export interface CountryLabel {
-  /** ISO 3166-1 alpha-2, e.g. "DK". */
-  code: string;
-  position: LatLng;
-  /** The web-map zoom level (see zoomFromAltitude) from which the name shows. */
-  minZoom: number;
-  /** Natural Earth's label rank: 1 for the most important countries, higher for smaller ones. */
-  rank: number;
-}
 
 /**
  * Natural Earth's MIN_LABEL counts zoom levels for 256 px map tiles. Our zoom levels
@@ -68,13 +58,6 @@ export function parseCountryLabels(rows: unknown): CountryLabel[] {
   }
   // Most important first, which is the order they're placed in.
   return labels.sort((a, b) => a.rank - b.rank || a.minZoom - b.minZoom);
-}
-
-/** A country's name to write under one of its markers. */
-export interface CountryCaption {
-  /** ISO 3166-1 alpha-2, e.g. "ES". */
-  code: string;
-  marker: MapMarkerItem;
 }
 
 const markerLocationIds = (marker: MapMarkerItem) =>
@@ -111,14 +94,6 @@ export function captionMaxZoom(marker: MapMarkerItem) {
   return marker.kind === "cluster" ? Infinity : CITY_MIN_ZOOM;
 }
 
-/** A box on screen. */
-export interface ScreenBox {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-}
-
 /** A box of `width` × `height` with its top-left corner `offset` away from `point`. */
 export function boxAt(
   point: ScreenPoint,
@@ -153,7 +128,10 @@ export class LabelPlacer {
     this.placed.push(box);
   }
 
-  /** Places the box if it overlaps nothing placed so far (with `padding` around it), and says if it did. */
+  /**
+   * Places the box if it overlaps nothing placed so far (with `padding` around it), and
+   * says if it did.
+   */
   tryPlace(box: ScreenBox, padding = LABEL_PADDING_PX) {
     const padded = {
       left: box.left - padding,

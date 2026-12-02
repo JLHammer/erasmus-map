@@ -7,7 +7,7 @@ import {
   openMap,
   outDir,
   SAVED,
-  switchSlider,
+  switchToggle,
   viewToggle,
 } from "./common.ts";
 
@@ -44,7 +44,7 @@ async function drag(dx: number, dy: number) {
 /** Presses the toggle and screenshots as fast as possible until the switch is over. */
 async function burst(name: string, seconds = 3.2) {
   const t0 = Date.now();
-  await switchSlider(viewToggle(page));
+  await switchToggle(viewToggle(page));
   let i = 0;
   while (Date.now() - t0 < seconds * 1000) {
     const ms = String(Date.now() - t0).padStart(4, "0");

@@ -16,16 +16,17 @@ import styled from "styled-components";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { DOCK_ATTRIBUTE, dockButtonId, dockId } from "../lib/dock";
-import { SCREEN_MARGIN_PX } from "../lib/placement";
-import { dockKeys, type DockSide } from "../lib/settings";
-import { besideNewsDrawer, ROUND_BUTTON_SIZE_PX } from "./panelStyles";
+import { DOCK_ATTRIBUTE, dockButtonId, dockId, INSTANT_TRANSITION } from "../lib/dock";
+import { besideNewsDrawer } from "../lib/newsDrawer";
+import { KEEP_CLEAR_ATTRIBUTE, ROUND_BUTTON_SIZE_PX, SCREEN_MARGIN_PX } from "../lib/placement";
+import { dockKeys } from "../lib/settings";
+import { focusRing } from "../styles/focusRing";
+import type { DockSide } from "../types/settings";
 
 /** How much closer to the edge than the corner buttons it sits. */
 const CLOSER_PX = 8;
 
 const FADE = { duration: 0.15 };
-const INSTANT = { duration: 0 };
 
 const ICONS = { left: Move, right: Layers } as const satisfies Record<DockSide, unknown>;
 
@@ -54,13 +55,13 @@ export function DockButton({ side }: { side: DockSide }) {
           id={dockButtonId(side)}
           type="button"
           $side={side}
-          {...{ [DOCK_ATTRIBUTE]: side }}
+          {...{ [DOCK_ATTRIBUTE]: side, [KEEP_CLEAR_ATTRIBUTE]: "" }}
           aria-label={t.docks[side]}
           onClick={open}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={reduceMotion ? INSTANT : FADE}
+          transition={reduceMotion ? INSTANT_TRANSITION : FADE}
         >
           <Icon size={26} aria-hidden="true" />
         </Button>
@@ -69,7 +70,10 @@ export function DockButton({ side }: { side: DockSide }) {
   );
 }
 
-/** Just the icon, with a finger-sized tap area round it and a soft shadow so it reads over a bright map. */
+/**
+ * Just the icon, with a finger-sized tap area round it and a soft shadow so it reads over
+ * a bright map.
+ */
 const Button = styled(motion.button)<{ $side: DockSide }>`
   position: fixed;
   top: 50%;
@@ -85,7 +89,7 @@ const Button = styled(motion.button)<{ $side: DockSide }>`
   height: ${ROUND_BUTTON_SIZE_PX}px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: ${({ theme }) => theme.radiusPercent.round}%;
   background: none;
   color: ${({ theme }) => theme.colors.text};
   filter: drop-shadow(0 1px 3px ${({ theme }) => theme.colors.shadow});
@@ -98,8 +102,5 @@ const Button = styled(motion.button)<{ $side: DockSide }>`
     transition-duration: 0.06s;
   }
 
-  &:focus-visible {
-    outline: 2px solid ${({ theme }) => theme.colors.text};
-    outline-offset: 2px;
-  }
+  ${focusRing()}
 `;

@@ -1,6 +1,6 @@
 // When the idle spin runs (lib/idleSpin.ts): starting 10 s after the last touch, held
-// while a location is expanded, going on through the DA/EN slider (tapped and dragged),
-// and through the 2D/3D slider too unless it's let go on the other view. The spin
+// while a location is expanded, going on through the DA/EN toggle (tapped and dragged),
+// and through the 2D/3D toggle too unless it's let go on the other view. The spin
 // itself and its dock switch are checked in dock.ts, its latitude in sky.ts.
 import type { Locator } from "playwright-core";
 
@@ -41,9 +41,9 @@ const leaveAlone = () =>
 const cdp = await page.context().newCDPSession(page);
 const touch = (type: TouchType, point?: { x: number; y: number }) =>
   cdp.send("Input.dispatchTouchEvent", { type, touchPoints: point ? [point] : [] });
-/** A point on a slider, at a fraction of its width. */
-const pointOn = async (slider: Locator, fraction: number) => {
-  const box = await boxOf(slider);
+/** A point on a toggle, at a fraction of its width. */
+const pointOn = async (toggle: Locator, fraction: number) => {
+  const box = await boxOf(toggle);
   return { x: box.x + box.width * fraction, y: box.y + box.height / 2 };
 };
 
@@ -113,12 +113,16 @@ await waitForSwitch(page);
 const opened = await page.evaluate(() => window.__store.getState().centralMeridian);
 log("2D/3D let go on 2D", { view: await mapView(), before, opened, after: await lng() });
 
-// And a tap, back to 3D: then it waits the usual 10 s.
+// A touch on the flat map, then a tap back to 3D: the spin carries on straight away
+// once the globe has folded back, without the usual 10 s wait.
+await page.touchscreen.tap(960, 60);
 const to3d = await pointOn(view, 0.75);
 await page.touchscreen.tap(to3d.x, to3d.y);
 await waitForSwitch(page);
-await page.waitForTimeout(1500);
-log("tapped to 3D: turns", [await turns(), await mapView()]);
+log("tapped to 3D: turns at once", [await turns(), await mapView()]);
+// The next touch brings the usual wait back.
+await page.touchscreen.tap(960, 60);
+log("touched on 3D: turns", await turns());
 // A tap on 2D: turning while the finger is down.
 await leaveAlone();
 await page.waitForTimeout(300);

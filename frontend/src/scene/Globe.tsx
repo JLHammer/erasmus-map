@@ -1,20 +1,18 @@
+/*
+ * Globe: the Earth's surface, one mesh the globe shader bends between the globe and
+ * the flat map (uMorph), with the day and night textures blended by the sun.
+ */
+
 import { useMemo, useRef } from "react";
 import { useTexture } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import {
-  MathUtils,
-  RepeatWrapping,
-  SRGBColorSpace,
-  Vector3,
-  type ShaderMaterial,
-  type Texture,
-} from "three";
+import { RepeatWrapping, SRGBColorSpace, Vector3, type ShaderMaterial, type Texture } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { atmosphereFade } from "../lib/atmosphere";
 import { GLOBE_RADIUS } from "../lib/geo";
-import { easedMorph } from "../lib/morph";
 import { sunDirection } from "../lib/sun";
+import { writeFrameUniforms } from "./shaders/geo";
 import { globeFragmentShader, globeVertexShader } from "./shaders/globe";
 
 const DAY_TEXTURE_URL = "/textures/earth_day.jpg";
@@ -71,13 +69,8 @@ export function Globe() {
   useFrame(() => {
     const mat = materialRef.current;
     if (!mat) return;
-    // CameraRig advances the morph earlier in the frame, so this is the same value the camera used.
-    const s = useMapStore.getState();
-    const morph = easedMorph(s);
-    mat.uniforms.uMorph.value = morph;
+    const morph = writeFrameUniforms(mat.uniforms, useMapStore.getState());
     mat.uniforms.uAtmosphere.value = atmosphereFade(morph);
-    mat.uniforms.uCentralMeridian.value = s.centralMeridian * MathUtils.DEG2RAD;
-    mat.uniforms.uOriginLat.value = s.originLat * MathUtils.DEG2RAD;
     // The sun from the real clock, so day and night move by themselves. A few lines
     // of trigonometry, cheap enough to do every frame.
     sunDirection(new Date(), mat.uniforms.uSunDirection.value);

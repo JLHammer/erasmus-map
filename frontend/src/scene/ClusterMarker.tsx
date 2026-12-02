@@ -10,9 +10,9 @@
 import { CircleGeometry, PlaneGeometry } from "three";
 
 import { clusterSizePx, clusterTexture } from "../lib/pinMarker";
+import { RENDER_ORDER } from "../lib/renderOrder";
 import type { MapMarkerItem } from "../types/clusters";
 import { MapMarker } from "./MapMarker";
-import { PIN_RENDER_ORDER } from "./Pin";
 
 /** At least a 48px finger target, also for the smallest disc. */
 const MIN_HIT_RADIUS_PX = 24;
@@ -47,7 +47,7 @@ export function ClusterMarker({ cluster, onTap }: ClusterMarkerProps) {
       geometry={disc}
       hitGeometry={hit}
       texture={clusterTexture(count)}
-      renderOrder={PIN_RENDER_ORDER + count}
+      renderOrder={RENDER_ORDER.pin + count}
       onTap={onTap}
     />
   );

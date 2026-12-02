@@ -1,5 +1,5 @@
 /*
- * slider.ts: the maths for dragging the knob of a two-sided slider (ui/Slider.tsx).
+ * toggle.ts: the maths for dragging the knob of a two-sided toggle (ui/Toggle.tsx).
  *
  * Positions are in CSS pixels from the left edge of the left option. The knob is as
  * wide as one option, so its left edge goes from 0 (left option) to one option's

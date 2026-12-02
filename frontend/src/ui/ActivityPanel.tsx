@@ -1,8 +1,8 @@
 /*
- * InfoBox: the details of one activity, in a panel on the right of the screen.
+ * ActivityPanel: the details of one activity, in a panel on the right of the screen.
  *
  * It is an R3F component: an HtmlOverlay (drei's <Html>) inside the Canvas, which
- * docks it on the right, lined up with the info button (see placement.ts), and
+ * places it on the right, lined up with the info button (see placement.ts), and
  * fades it out as the activity's pin turns towards the horizon.
  */
 
@@ -12,7 +12,7 @@ import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { countryNames } from "../lib/countryNames";
+import { countryNames } from "../i18n/countryNames";
 import { formatDateRange, isUpcoming } from "../lib/dates";
 import { activityDurationInWeeks } from "../lib/duration";
 import { sidePanelPosition } from "../lib/placement";
@@ -21,11 +21,11 @@ import { HtmlOverlay } from "../scene/HtmlOverlay";
 import type { MapLocation } from "../types/locations";
 import { CloseButton, Content, Panel, Photos, RichText, Scroller, Title } from "./Panel";
 
-interface InfoBoxProps {
+interface ActivityPanelProps {
   locations: readonly MapLocation<Activity>[];
 }
 
-export function InfoBox({ locations }: InfoBoxProps) {
+export function ActivityPanel({ locations }: ActivityPanelProps) {
   const expandedIds = useMapStore((s) => s.expandedLocationIds);
   const selectedActivityId = useMapStore((s) => s.selectedActivityId);
 
@@ -57,7 +57,7 @@ function close() {
   else s.expandLocation(null);
 }
 
-/** The box itself: photos, title, facts and description. */
+/** The panel itself: photos, title, facts and description. */
 function ActivityDetails({ activity }: { activity: Activity }) {
   const titleId = useId();
   const { locale, t } = useLanguage();
@@ -69,7 +69,7 @@ function ActivityDetails({ activity }: { activity: Activity }) {
   const place = [location.city, countryName(location.country)].filter(Boolean).join(", ");
 
   return (
-    <Box aria-labelledby={titleId}>
+    <Frame aria-labelledby={titleId}>
       <CloseButton onClick={close} />
 
       <Scroller>
@@ -98,32 +98,32 @@ function ActivityDetails({ activity }: { activity: Activity }) {
           )}
         </Content>
       </Scroller>
-    </Box>
+    </Frame>
   );
 }
 
 /** Fits between the screen's top and bottom margins, as it's centred vertically. */
-const Box = styled(Panel)`
+const Frame = styled(Panel)`
   max-height: min(640px, calc(100dvh - 32px));
 `;
 
 const Badge = styled.span`
   align-self: flex-start;
   padding: 2px 10px;
-  border-radius: 999px;
+  border-radius: ${({ theme }) => theme.radiusPx.pill}px;
   background-color: ${({ theme }) => theme.colors.pin};
   color: ${({ theme }) => theme.colors.background};
-  font-size: 13px;
-  font-weight: 700;
+  font-size: ${({ theme }) => theme.fontSizePx.small}px;
+  font-weight: ${({ theme }) => theme.fontWeight.bold};
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: ${({ theme }) => theme.upperCaseLetterSpacing};
 `;
 
 const Eyebrow = styled.p`
   margin-bottom: -8px;
   color: ${({ theme }) => theme.colors.pin};
-  font-size: 14px;
-  font-weight: 600;
+  font-size: ${({ theme }) => theme.fontSizePx.detail}px;
+  font-weight: ${({ theme }) => theme.fontWeight.semibold};
 `;
 
 const Facts = styled.ul`
@@ -131,10 +131,10 @@ const Facts = styled.ul`
   flex-direction: column;
   gap: 2px;
   color: ${({ theme }) => theme.colors.textMuted};
-  font-size: 15px;
+  font-size: ${({ theme }) => theme.fontSizePx.body}px;
 
   strong {
     color: ${({ theme }) => theme.colors.text};
-    font-weight: 600;
+    font-weight: ${({ theme }) => theme.fontWeight.semibold};
   }
 `;

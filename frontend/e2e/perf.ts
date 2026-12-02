@@ -40,7 +40,7 @@ import {
   collectErrors,
   SAVED,
   shiftClock,
-  switchSlider,
+  switchToggle,
   viewToggle,
   type SavedSettings,
 } from "./common.ts";
@@ -336,10 +336,10 @@ async function measureScenes(
   await zoom(page, size, -150);
   add("zoomed in", await measure(page));
   await zoom(page, size, 150);
-  add("switch to 2D", await during(() => switchSlider(viewToggle(page))));
+  add("switch to 2D", await during(() => switchToggle(viewToggle(page))));
   await page.waitForTimeout(2500);
   add("flat map", await measure(page));
-  add("switch to 3D", await during(() => switchSlider(viewToggle(page))));
+  add("switch to 3D", await during(() => switchToggle(viewToggle(page))));
   await app.close();
 
   const spin = await openApp(browser, size, {
@@ -420,7 +420,8 @@ const setup = {
   system: `${version()} ${release()}`,
   chrome: browser.version(),
 };
-// The card's plain name, out of e.g. "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x3E9B) Direct3D11 ...)".
+// The card's plain name, out of e.g.
+// "ANGLE (Intel, Intel(R) UHD Graphics 630 (0x3E9B) Direct3D11 ...)".
 const card = gpu.replace(/^ANGLE \([^,]*, /, "").replace(/ (\(0x|Direct3D|OpenGL|Vulkan).*$/, "");
 const device = slug(DEVICE || `${setup.cpu.replace(/ (CPU )?@.*$/, "")} ${card}`);
 const deviceDir = join(BENCHMARKS, device);
