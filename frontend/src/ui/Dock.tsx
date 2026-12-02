@@ -369,8 +369,6 @@ const Bar = styled.div<{ $side: DockSide }>`
   backdrop-filter: blur(${({ theme }) => theme.blurPx.glass}px);
   /* A finger sliding along it magnifies; it never scrolls or zooms the page. */
   touch-action: none;
-  user-select: none;
-  -webkit-touch-callout: none;
 `;
 
 const Item = styled.div`

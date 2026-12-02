@@ -180,8 +180,6 @@ function ZoomButton({ direction, press, release }: ZoomButtonProps) {
       onPointerCancel={handlePointerEnd}
       onLostPointerCapture={handlePointerEnd}
       onKeyDown={handleKeyDown}
-      // A long press is a hold here, not a call for the browser's menu.
-      onContextMenu={(event) => event.preventDefault()}
     >
       {direction === "in" ? (
         <Plus size={28} aria-hidden="true" />
@@ -226,7 +224,6 @@ const Button = styled.button`
   height: ${BUTTON_SIZE_PX}px;
   border: none;
   color: ${({ theme }) => theme.colors.text};
-  -webkit-touch-callout: none;
   transition:
     background-color 0.25s ease-out,
     color 0.25s ease-out;

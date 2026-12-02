@@ -14,6 +14,11 @@ import { ErrorBoundary } from "./ui/ErrorBoundary";
 // Before the app starts, so an error while it starts reloads the page too.
 reloadOnUncaughtErrors();
 
+// The page lock: a long press (a right-click on a Windows touchscreen) never opens the
+// browser's menu, which offers Back, Print and Save image on the kiosk. The rest of the
+// lock is in GlobalStyle.
+document.addEventListener("contextmenu", (event) => event.preventDefault());
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ErrorBoundary>

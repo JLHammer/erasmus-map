@@ -69,6 +69,12 @@ export const GlobalStyle = createGlobalStyle`
     overflow: hidden;
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
+    /*
+     * The page lock: a long press selects no text and opens no callout anywhere on
+     * the page. The browser's menu is blocked in main.tsx.
+     */
+    user-select: none;
+    -webkit-touch-callout: none;
     background-color: ${({ theme }) => theme.colors.background};
     color: ${({ theme }) => theme.colors.text};
     font-family: ${({ theme }) => theme.fonts.body};
@@ -118,11 +124,10 @@ export const GlobalStyle = createGlobalStyle`
     background-color: transparent;
     cursor: pointer;
     /*
-     * On the touchscreen: quick taps don't zoom the page, and a long press doesn't
-     * select the label.
+     * On the touchscreen: neither quick taps nor a pinch that starts on a button zoom
+     * the page. A drag still scrolls the panel the button is in.
      */
-    touch-action: manipulation;
-    user-select: none;
+    touch-action: pan-x pan-y;
   }
 
   img,

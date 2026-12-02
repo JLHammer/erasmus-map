@@ -97,7 +97,6 @@ export function ActivityChips({ locations }: ActivityChipsProps) {
 const Stack = styled(Panel).attrs({ as: "nav" })`
   width: min(${STACK_WIDTH_PX}px, calc(100vw - 32px));
   max-height: min(${STACK_MAX_HEIGHT_PX}px, calc(100dvh - 32px));
-  user-select: none;
 `;
 
 const Header = styled.p`
