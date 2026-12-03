@@ -59,10 +59,13 @@ log(
 await page.waitForTimeout(1500);
 log(`turns after ${(TIMING.idleSpinMs + 500) / 1000} s`, await turns());
 
-// Only a touch on the scene stops it: not a zoom button, nor a panel's button. Nor a tap on the scene that closes a panel: the next one does.
+// Only a touch on the scene stops it: not the zoom buttons or their reset, nor a
+// panel's button. Nor a tap on the scene that closes a panel: the next one does.
 const creditsOpen = () => page.evaluate(() => window.__store.getState().creditsOpen);
 await page.getByRole("button", { name: /^(zoom ind|zoom in)$/i }).tap();
 log("zoom button tapped: turns", await turns());
+await page.getByRole("button", { name: /^(nulstil zoom|reset zoom)$/i }).tap();
+log("zoom reset tapped: turns", await turns());
 await page.getByRole("button", { name: /^(kreditering|credits)$/i }).tap();
 log("credits opened: turns", [await turns(), await creditsOpen()]);
 await page.touchscreen.tap(960, 300);

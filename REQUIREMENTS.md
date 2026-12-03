@@ -71,6 +71,7 @@ Everything is operated by touch. Besides tapping a pin and closing its activity 
 - **Pinch** to zoom in and out, in both views, within set zoom limits
   - Fully zoomed out, the flat map fills the screen's width, so every country from east to west shows without panning. On a 16:9 screen the whole world shows, centred, with empty bands above and below. On a screen wider than the map's 2:1, the polar regions are trimmed instead and can be dragged into view
 - **Tap the + and − zoom buttons** (bottom centre) to zoom one step in or out, or hold one down to zoom smoothly until you let go, for anyone who can't pinch (WCAG 2.5.1, Pointer Gestures). A button greys out at its zoom limit
+- **Reset the zoom** with the button between − and +: the map glides back to the default zoom over the spot it shows (with "Reduce motion" on it jumps there). It greys out at the default zoom, and like the other zoom buttons it doesn't stop the idle spin
 - **Flick** the globe or map and it glides to a stop instead of stopping dead
 - **Zoom-aware dragging:** the further you zoom in, the slower the globe rotates per swipe, so the ground stays under the finger instead of jumping across continents
 - **Tap the 2D / 3D toggle** to switch between the globe and the flat map, or drag its knob across

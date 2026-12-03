@@ -18,9 +18,13 @@
  * With reduced motion there's no speeding up or slowing down: a press jumps one step
  * at once, a hold zooms at a steady speed after ZOOM_HOLD_DELAY_MS, and letting go
  * stops it dead.
+ *
+ * The reset button glides back to the default zoom over ZOOM_RESET_SECONDS instead
+ * (resetZoomAltitude), or jumps there with reduced motion.
  */
 
 import type { ZoomDirection, ZoomMotion } from "../types/zoom";
+import { easeInOutCubic } from "./easing";
 
 /** Full speed, in zoom steps per second: one step every 0.6 s. */
 export const ZOOM_BUTTON_SPEED = 1 / 0.6;
@@ -118,4 +122,16 @@ export function stepZoomMotion(
     steps,
     motion: { ...motion, speed, travelled: motion.travelled + steps, heldFor: motion.heldFor + dt },
   };
+}
+
+/** How long the reset button's glide back to the default zoom takes, in seconds. */
+export const ZOOM_RESET_SECONDS = 0.5;
+
+/**
+ * The altitude `elapsed` seconds into the reset button's glide from `from` to `to`.
+ * Even in zoom steps (a log scale, like the buttons), easing in and out.
+ */
+export function resetZoomAltitude(from: number, to: number, elapsed: number) {
+  const t = Math.min(Math.max(elapsed / ZOOM_RESET_SECONDS, 0), 1);
+  return t === 1 ? to : from * (to / from) ** easeInOutCubic(t);
 }

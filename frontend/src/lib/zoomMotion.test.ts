@@ -4,8 +4,10 @@ import type { ZoomMotion } from "../types/zoom";
 import {
   pressZoom,
   releaseZoom,
+  resetZoomAltitude,
   stepZoomMotion,
   ZOOM_BUTTON_SPEED,
+  ZOOM_RESET_SECONDS,
   ZOOM_TAP_SECONDS,
 } from "./zoomMotion";
 
@@ -101,5 +103,18 @@ describe("zoom button motion", () => {
     const m = pressZoom(null, "in");
     expect(stepZoomMotion(m, FRAME, true).steps).toBeCloseTo(ZOOM_BUTTON_SPEED * FRAME);
     expect(stepZoomMotion(releaseZoom(m), FRAME, true)).toEqual({ steps: 0, motion: null });
+  });
+});
+
+describe("resetZoomAltitude", () => {
+  it("starts where it was and ends at the default", () => {
+    expect(resetZoomAltitude(1, 4, 0)).toBe(1);
+    expect(resetZoomAltitude(1, 4, ZOOM_RESET_SECONDS)).toBe(4);
+    expect(resetZoomAltitude(1, 4, ZOOM_RESET_SECONDS * 2)).toBe(4);
+  });
+
+  it("is halfway in zoom steps halfway through", () => {
+    expect(resetZoomAltitude(1, 4, ZOOM_RESET_SECONDS / 2)).toBeCloseTo(2);
+    expect(resetZoomAltitude(4, 1, ZOOM_RESET_SECONDS / 2)).toBeCloseTo(2);
   });
 });

@@ -120,6 +120,22 @@ export function atZoomLimit(
     : altitude >= max * (1 - LIMIT_TOLERANCE);
 }
 
+/**
+ * The default zoom, which the reset button (ui/ZoomButtons.tsx) and the idle reset go
+ * back to: the globe's default altitude, on the flat map too, within the view's
+ * limits. (A switch to the flat map can open it a little closer, so the map fills the
+ * screen around a northern spot: lib/viewSwitch.ts.)
+ */
+export function defaultAltitude(morph: number, aspect: number) {
+  return clampAltitude(GLOBE_ALTITUDE.default, morph, aspect);
+}
+
+/** The camera is at the default zoom, so the reset button has nothing to do. */
+export function atDefaultZoom(altitude: number, morph: number, aspect: number) {
+  const target = defaultAltitude(morph, aspect);
+  return Math.abs(altitude - target) <= target * LIMIT_TOLERANCE;
+}
+
 const WHEEL_SPEED = 0.001;
 
 /** Mouse-wheel zoom, for development on a desktop. */

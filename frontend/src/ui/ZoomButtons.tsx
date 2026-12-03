@@ -1,5 +1,5 @@
 /*
- * ZoomButtons: a − and a + button, side by side in one dark glass pill at the bottom
+ * ZoomButtons: a −, a reset and a + button, side by side in one dark glass pill at the bottom
  * centre of the screen, below the globe (so they move over with it when the news
  * drawer opens). They zoom without a pinch, for visitors who can't pinch or
  * don't know they can (WCAG 2.5.1, Pointer Gestures). The bottom centre is the one
@@ -11,13 +11,19 @@
  * the zoom limits, where that button greys out. With reduced motion a press jumps a
  * step at once instead, and a hold zooms on at a steady speed.
  *
- * It waits during a 2D/3D switch or another flight (e.g. to an expanded location),
+ * The reset button between them glides back to the default zoom (lib/zoom.ts) over
+ * the spot where the camera is, or jumps there with reduced motion. It greys out at
+ * the default zoom. A press on − or + stops its glide, and it stops theirs.
+ *
+ * They wait during a 2D/3D switch or another flight (e.g. to an expanded location),
  * as a pinch does. A press counts as using the screen even when the same touch closed
- * the docks, like the 2D/3D toggle, and a hold keeps counting, so the idle spin waits.
+ * the docks, and a hold keeps counting, so the idle reset waits. Like every button they
+ * never stop the idle spin, which only a touch on the map does: the globe keeps
+ * turning while they zoom.
  */
 
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
-import { Minus, Plus } from "lucide-react";
+import { Minus, Plus, ScanSearch } from "lucide-react";
 import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
@@ -27,8 +33,22 @@ import { MAX_FRAME_SECONDS, STILL } from "../lib/controls";
 import { easedMorph, isMorphing } from "../lib/morph";
 import { MAP_CENTER_LEFT, mapAspect } from "../lib/newsDrawer";
 import { KEEP_CLEAR_ATTRIBUTE, SCREEN_MARGIN_PX } from "../lib/placement";
-import { atZoomLimit, clampAltitude, steppedAltitude, ZOOM_STEP } from "../lib/zoom";
-import { pressZoom, releaseZoom, stepZoomMotion, ZOOM_HOLD_DELAY_MS } from "../lib/zoomMotion";
+import {
+  atDefaultZoom,
+  atZoomLimit,
+  clampAltitude,
+  defaultAltitude,
+  steppedAltitude,
+  ZOOM_STEP,
+} from "../lib/zoom";
+import {
+  pressZoom,
+  releaseZoom,
+  resetZoomAltitude,
+  stepZoomMotion,
+  ZOOM_HOLD_DELAY_MS,
+  ZOOM_RESET_SECONDS,
+} from "../lib/zoomMotion";
 import { darkGlass } from "../styles/darkGlass";
 import { focusRing } from "../styles/focusRing";
 import type { ZoomDirection, ZoomMotion } from "../types/zoom";
@@ -58,18 +78,25 @@ export function ZoomButtons() {
   const pointer = useRef<number | null>(null);
   // With reduced motion, the wait between a press's jump and the hold's steady zoom.
   const holdTimer = useRef(0);
+  // The reset button's glide: where it started (null until the camera is free) and
+  // how far in it is, in seconds.
+  const glide = useRef<{ from: number | null; elapsed: number } | null>(null);
 
   const tick = (now: number) => {
     const dt = Math.min((now - lastFrameAt.current) / 1000, MAX_FRAME_SECONDS);
     lastFrameAt.current = now;
     const m = motion.current;
-    if (!m) {
-      frame.current = 0;
-      return;
-    }
+    const g = glide.current;
     const s = useMapStore.getState();
-    if (m.held) s.claimTouch(now);
-    if (!cameraBusy()) {
+    if (g && !cameraBusy()) {
+      g.from ??= s.altitude;
+      g.elapsed += dt;
+      const target = defaultAltitude(easedMorph(s), screenAspect());
+      s.setCamera({ altitude: resetZoomAltitude(g.from, target, g.elapsed), flickVelocity: STILL });
+      if (g.elapsed >= ZOOM_RESET_SECONDS) glide.current = null;
+    }
+    if (m?.held) s.claimTouch(now);
+    if (m && !cameraBusy()) {
       const { reduceMotion } = useSettingsStore.getState();
       const { steps, motion: next } = stepZoomMotion(m, dt, reduceMotion);
       const factor = ZOOM_STEP ** (m.direction === "in" ? -steps : steps);
@@ -78,7 +105,7 @@ export function ZoomButtons() {
       // At the limit it has nowhere left to go.
       motion.current = steps > 0 && altitude === s.altitude ? null : next;
     }
-    frame.current = motion.current ? requestAnimationFrame(tick) : 0;
+    frame.current = motion.current || glide.current ? requestAnimationFrame(tick) : 0;
   };
 
   const run = () => {
@@ -93,6 +120,7 @@ export function ZoomButtons() {
     const s = useMapStore.getState();
     s.claimTouch();
     clearTimeout(holdTimer.current);
+    glide.current = null;
     if (!useSettingsStore.getState().reduceMotion) {
       motion.current = pressZoom(motion.current, direction);
       run();
@@ -118,6 +146,18 @@ export function ZoomButtons() {
     if (motion.current) motion.current = releaseZoom(motion.current);
   };
 
+  /** The reset button: back to the default zoom, gliding or, with reduced motion, at once. */
+  const reset = () => {
+    useMapStore.getState().claimTouch();
+    clearTimeout(holdTimer.current);
+    pointer.current = null;
+    motion.current = null;
+    // With reduced motion, the glide is already over: it jumps on its first frame.
+    const elapsed = useSettingsStore.getState().reduceMotion ? ZOOM_RESET_SECONDS : 0;
+    glide.current = { from: null, elapsed };
+    run();
+  };
+
   useEffect(
     () => () => {
       clearTimeout(holdTimer.current);
@@ -131,6 +171,8 @@ export function ZoomButtons() {
   return (
     <Pill role="group" aria-label={t.zoom} {...{ [KEEP_CLEAR_ATTRIBUTE]: "" }}>
       <ZoomButton direction="out" {...handlers} />
+      <Divider aria-hidden="true" />
+      <ResetButton reset={reset} />
       <Divider aria-hidden="true" />
       <ZoomButton direction="in" {...handlers} />
     </Pill>
@@ -186,6 +228,28 @@ function ZoomButton({ direction, press, release }: ZoomButtonProps) {
       ) : (
         <Minus size={28} aria-hidden="true" />
       )}
+    </Button>
+  );
+}
+
+function ResetButton({ reset }: { reset: () => void }) {
+  const { t } = useLanguage();
+  // Re-renders only when the zoom reaches or leaves the default.
+  const atDefault = useMapStore((s) =>
+    atDefaultZoom(s.altitude, easedMorph(s), screenAspect(s.viewShiftPx)),
+  );
+
+  return (
+    <Button
+      type="button"
+      aria-label={t.zoomReset}
+      // Not `disabled`, as with the other two.
+      aria-disabled={atDefault}
+      onClick={() => {
+        if (!atDefault) reset();
+      }}
+    >
+      <ScanSearch size={24} aria-hidden="true" />
     </Button>
   );
 }

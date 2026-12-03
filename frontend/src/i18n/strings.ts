@@ -21,10 +21,11 @@ export interface Strings {
   /** The 2D/3D toggle's label (for screen readers), which names the view it switches to. */
   switchToFlat: string;
   switchToGlobe: string;
-  /** The zoom buttons (ui/ZoomButtons.tsx): the pair's label and each button's. */
+  /** The zoom buttons (ui/ZoomButtons.tsx): the group's label and each button's. */
   zoom: string;
   zoomIn: string;
   zoomOut: string;
+  zoomReset: string;
   /**
    * The sky calendar (ui/SkyCalendar.tsx): its button's label, the reset to the real
    * time, the month and year arrows, and the time-of-day slider's label.
@@ -158,6 +159,7 @@ const da: Strings = {
   zoom: "Zoom",
   zoomIn: "Zoom ind",
   zoomOut: "Zoom ud",
+  zoomReset: "Nulstil zoom",
   calendar: "Vælg dato og tid for himlen",
   resetToNow: "Nu",
   previousMonth: "Forrige måned",
@@ -300,6 +302,7 @@ const en: Strings = {
   zoom: "Zoom",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
+  zoomReset: "Reset zoom",
   calendar: "Pick a date and time for the sky",
   resetToNow: "Now",
   previousMonth: "Previous month",

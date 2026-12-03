@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   altitudeFromZoom,
+  atDefaultZoom,
   atZoomLimit,
   clampAltitude,
+  defaultAltitude,
   flatMaxAltitude,
   GLOBE_ALTITUDE,
   pinchAltitude,
@@ -111,5 +113,28 @@ describe("atZoomLimit", () => {
   });
   it("allows for rounding just short of the limit", () => {
     expect(atZoomLimit(GLOBE_ALTITUDE.min * 1.0001, "in", 0, aspect)).toBe(true);
+  });
+});
+
+describe("defaultAltitude", () => {
+  it("is the globe's default zoom, on the flat map too while it fits", () => {
+    expect(defaultAltitude(0, 16 / 9)).toBe(GLOBE_ALTITUDE.default);
+    expect(defaultAltitude(1, 16 / 9)).toBe(GLOBE_ALTITUDE.default);
+  });
+
+  it("stays inside a flat map that can't zoom out that far", () => {
+    expect(defaultAltitude(1, 8)).toBe(flatMaxAltitude(8));
+  });
+});
+
+describe("atDefaultZoom", () => {
+  it("is true at the default zoom, give or take rounding", () => {
+    expect(atDefaultZoom(GLOBE_ALTITUDE.default, 0, 16 / 9)).toBe(true);
+    expect(atDefaultZoom(GLOBE_ALTITUDE.default * 1.0001, 0, 16 / 9)).toBe(true);
+  });
+
+  it("is false zoomed in or out", () => {
+    expect(atDefaultZoom(GLOBE_ALTITUDE.default / 2, 0, 16 / 9)).toBe(false);
+    expect(atDefaultZoom(GLOBE_ALTITUDE.max, 0, 16 / 9)).toBe(false);
   });
 });
