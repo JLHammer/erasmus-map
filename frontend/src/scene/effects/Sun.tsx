@@ -14,6 +14,7 @@ import { useSkyFade } from "../../hooks/useSkyFade";
 import { DISC_SIZE, SUN_GLOW_RADII } from "../../lib/celestial";
 import { noRaycast } from "../../lib/noRaycast";
 import { RENDER_ORDER } from "../../lib/renderOrder";
+import { skyDate } from "../../lib/skyTime";
 import { sunDirectionInFrame } from "../../lib/sun";
 import type { ShaderMaterialWith } from "../../types/shaders";
 import { celestialVertexShader } from "../shaders/celestial";
@@ -42,7 +43,7 @@ export function Sun() {
     mesh.visible = fade > 0;
     if (!mesh.visible) return;
     mat.uniforms.uFade.value = fade;
-    sunDirectionInFrame(new Date(), s, mat.uniforms.uDirection.value);
+    sunDirectionInFrame(skyDate(s.skyTimeOffsetMs), s, mat.uniforms.uDirection.value);
   });
 
   return (

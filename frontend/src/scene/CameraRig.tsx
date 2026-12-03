@@ -15,6 +15,7 @@ import { toFrame } from "../lib/geo";
 import { idleSpinSpeed, maySpin, spinCenter, spinLatitude, spinStartsAt } from "../lib/idleSpin";
 import { easedMorph, isMorphing, placeCamera } from "../lib/morph";
 import { applyViewShift, followNewsDrawer, mapAspect, viewShiftPx } from "../lib/newsDrawer";
+import { skyDate } from "../lib/skyTime";
 import { stepViewSwitch } from "../lib/viewSwitch";
 import type { Flight } from "../types/map";
 
@@ -95,7 +96,13 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
       const speed = idleSpinSpeed(now - spinStartsAt(s.lastTouchAt, spinSwitchedOnAt.current));
       if (speed > 0) {
         spinning = true;
-        center = spinCenter(center, speed, dt, spinLatitude(new Date()), spunFor.current);
+        center = spinCenter(
+          center,
+          speed,
+          dt,
+          spinLatitude(skyDate(s.skyTimeOffsetMs)),
+          spunFor.current,
+        );
       }
     }
     spunFor.current = spinning ? spunFor.current + dt : 0;

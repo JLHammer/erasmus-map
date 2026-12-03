@@ -1,7 +1,8 @@
 // The idle reset and the nightly reload (lib/idleReset.ts, hooks/useIdleReset.ts). Three
 // minutes after the last touch the panels go back to how they start: from the flat map
-// with the information panel open and the spin switched off, the map folds back into
-// the globe over the same spot, the news list opens and the spin comes back on. Not
+// with the information panel and the sky calendar open, a sky moment picked and the spin
+// switched off, the map folds back into the globe over the same spot, the news list
+// opens, the sky comes back to now and the spin comes back on. Not
 // before the three minutes; only once per quiet spell; not while a dock is open; and
 // a zoom on the globe goes back to the default over the same spot. Then the nightly
 // reload at 04:00, which waits until nobody uses the screen. Instead of waiting, each
@@ -41,6 +42,8 @@ const snapshot = () =>
       info: s.infoOpen,
       news: s.newsOpen,
       settings: s.settingsOpen,
+      calendar: s.calendarOpen,
+      skyOffset: s.skyTimeOffsetMs,
       docks: s.docksOpen,
       spin: window.__settings.getState().idleSpin,
       center: [+s.center.lat.toFixed(2), +s.center.lng.toFixed(2)] as const,
@@ -53,12 +56,18 @@ const spinOff = () => store(() => window.__settings.getState().setSetting("idleS
 const start = await snapshot();
 log("at start", start);
 
-// From the flat map, dragged away from home, with the information panel open.
+// From the flat map, dragged away from home, with the information panel and the sky
+// calendar open and a sky moment picked: midsummer midday.
 await store(() => window.__store.getState().setView("flat"));
 await waitForSwitch(page);
 await store(() => window.__store.getState().setCamera({ center: { lat: 40, lng: -3 } }));
 await page.waitForTimeout(500);
-await store(() => window.__store.getState().setInfoOpen(true));
+await store(() => {
+  const s = window.__store.getState();
+  s.setInfoOpen(true);
+  s.setCalendarOpen(true);
+  s.setSkyTime(new Date(2027, 5, 21, 12, 0));
+});
 const flat = await snapshot();
 log("flat, over Spain", flat);
 await idleFor(TIMING.idleResetMs - 10_000);
@@ -79,6 +88,7 @@ log(
     Math.abs(reset.center[1] - flat.center[1]) < 1 &&
     reset.altitude === start.altitude,
 );
+log("sky calendar closed, sky back to now", !reset.calendar && reset.skyOffset === 0);
 await page.screenshot({ path: `${OUT}/after-reset.png` });
 
 // Once per quiet spell: something opened without a touch stays open.

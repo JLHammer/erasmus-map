@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { DOCK_ATTRIBUTE } from "../lib/dock";
 import { SPIN_IGNORE_ATTRIBUTE } from "../lib/idleSpin";
+import { SKY_CALENDAR_ATTRIBUTE } from "../lib/skyTime";
 import { useMapStore } from "./store/mapStore";
 
 /**
@@ -16,14 +17,14 @@ import { useMapStore } from "./store/mapStore";
  * and 3D is noted by ViewToggle instead, so the globe keeps turning until the visitor has
  * let go on the other side.
  *
- * Nor does the touch that closes the docks, a touch anywhere outside them while one is
- * open (mapStore's closingTouch): folding a dock away doesn't stop the spin, the next
- * touch does. Each touch is marked here as it starts, before the map, the panels and
- * the docks hear of it.
+ * Nor does the touch that closes the docks or the sky calendar, a touch anywhere
+ * outside them while one is open (mapStore's closingTouch): folding them away doesn't
+ * stop the spin, the next touch does. Each touch is marked here as it starts, before
+ * the map, the panels, the docks and the calendar hear of it.
  *
  * Listens in the capture phase, so a handler that stops the event still counts. It's
- * added when the app starts, so on the window it hears a touch before an open dock's
- * own listener (ui/Dock.tsx) closes the dock.
+ * added when the app starts, so on the window it hears a touch before an open dock's or
+ * the calendar's own listener (ui/Dock.tsx, ui/SkyCalendar.tsx) closes it.
  */
 export function useTouchTracking() {
   useEffect(() => {
@@ -33,7 +34,10 @@ export function useTouchTracking() {
       const target = event.target instanceof Element ? event.target : null;
       if (event.type === "pointerdown") {
         const inDock = target?.closest(`[${DOCK_ATTRIBUTE}]`) != null;
-        s.beginTouch((s.docksOpen.left || s.docksOpen.right) && !inDock);
+        const inCalendar = target?.closest(`[${SKY_CALENDAR_ATTRIBUTE}]`) != null;
+        s.beginTouch(
+          ((s.docksOpen.left || s.docksOpen.right) && !inDock) || (s.calendarOpen && !inCalendar),
+        );
       }
       if (target?.closest(ignored)) return;
       // The wheel and keys have no closing touch: they always count.

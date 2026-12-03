@@ -13,6 +13,7 @@ import { useMapStore } from "../../hooks/store/mapStore";
 import { ATMOSPHERE_RADIUS, atmosphereFade } from "../../lib/atmosphere";
 import { easedMorph } from "../../lib/morph";
 import { noRaycast } from "../../lib/noRaycast";
+import { skyDate } from "../../lib/skyTime";
 import { sunDirectionInFrame } from "../../lib/sun";
 import type { ShaderMaterialWith } from "../../types/shaders";
 import { haloFragmentShader, haloVertexShader } from "../shaders/atmosphere";
@@ -40,7 +41,7 @@ export function Atmosphere() {
     // Not drawn at all on the flat map.
     mesh.visible = fade > 0;
     mat.uniforms.uFade.value = fade;
-    sunDirectionInFrame(new Date(), s, mat.uniforms.uSunDirection.value);
+    sunDirectionInFrame(skyDate(s.skyTimeOffsetMs), s, mat.uniforms.uSunDirection.value);
   });
 
   return (

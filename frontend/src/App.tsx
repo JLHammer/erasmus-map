@@ -21,6 +21,7 @@ import { NewsButton } from "./ui/NewsButton";
 import { NewsPanel } from "./ui/NewsPanel";
 import { SettingsButton } from "./ui/SettingsButton";
 import { SettingsPanel } from "./ui/SettingsPanel";
+import { SkyCalendar } from "./ui/SkyCalendar";
 import { ViewToggle } from "./ui/ViewToggle";
 import { ZoomButtons } from "./ui/ZoomButtons";
 
@@ -57,6 +58,7 @@ function App() {
       <ViewToggle />
       <ZoomButtons />
       <MapStatus />
+      <SkyCalendar />
       <AccessibilityButton />
       <AccessibilityPanel />
       <SettingsButton />

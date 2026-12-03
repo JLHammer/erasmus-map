@@ -4,7 +4,8 @@
  *
  * The idle reset comes IDLE_RESET_DELAY_MS after the last touch (lastTouchAt in
  * mapStore, see useTouchTracking), once per quiet spell: the activity panel and the
- * other panels close, the expanded location collapses, the news list opens, the flat
+ * other panels and the sky calendar close, the sky goes back to the real time, the
+ * expanded location collapses, the news list opens, the flat
  * map folds back into the globe and the idle spin is switched back on (mapStore's
  * resetView, and the idleSpin setting). It waits while anything still moves and while
  * a dock is open, as the docks' switches don't count as touches and the docks close by
@@ -42,6 +43,8 @@ export interface ResetState
       | "accessibilityOpen"
       | "creditsOpen"
       | "docksOpen"
+      | "calendarOpen"
+      | "skyTimeOffsetMs"
     > {}
 
 /**
@@ -56,8 +59,8 @@ export const NIGHTLY_RELOAD_HOUR = 4;
 /**
  * What the idle reset should do once the screen has been left alone long enough:
  * - "wait": something still moves (a flight, a switch, a glide) or a dock is open. Ask again.
- * - "reset": a panel, the view, the zoom or the spin switch differs from how the screen
- *   starts. Where the globe faces doesn't count.
+ * - "reset": a panel, the view, the zoom, the sky's time or the spin switch differs from
+ *   how the screen starts. Where the globe faces doesn't count.
  * - "none": they already are as the screen starts.
  *
  * `spinOn`: the idleSpin setting, which the reset switches back on.
@@ -81,6 +84,8 @@ export function idleResetAction(s: ResetState, spinOn: boolean): "wait" | "reset
     s.settingsOpen ||
     s.accessibilityOpen ||
     s.creditsOpen ||
+    s.calendarOpen ||
+    s.skyTimeOffsetMs !== 0 ||
     Math.abs(s.altitude - GLOBE_ALTITUDE.default) > GLOBE_ALTITUDE.default * 1e-3 ||
     !spinOn;
   return changed ? "reset" : "none";

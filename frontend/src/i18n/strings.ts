@@ -26,6 +26,17 @@ export interface Strings {
   zoomIn: string;
   zoomOut: string;
   /**
+   * The sky calendar (ui/SkyCalendar.tsx): its button's label, the reset to the real
+   * time, the month and year arrows, and the time-of-day slider's label.
+   */
+  calendar: string;
+  resetToNow: string;
+  previousMonth: string;
+  nextMonth: string;
+  previousYear: string;
+  nextYear: string;
+  timeOfDay: string;
+  /**
    * The language button, which names the language it switches to, in that language
    * (so a visitor who doesn't read the current one still finds it).
    */
@@ -147,6 +158,13 @@ const da: Strings = {
   zoom: "Zoom",
   zoomIn: "Zoom ind",
   zoomOut: "Zoom ud",
+  calendar: "Vælg dato og tid for himlen",
+  resetToNow: "Nu",
+  previousMonth: "Forrige måned",
+  nextMonth: "Næste måned",
+  previousYear: "Forrige år",
+  nextYear: "Næste år",
+  timeOfDay: "Tidspunkt",
   otherLanguage: { language: "en", label: "Switch to English" },
   info: "Information",
   infoTitle: "Globaliseringskontoret og Erasmus+",
@@ -282,6 +300,13 @@ const en: Strings = {
   zoom: "Zoom",
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
+  calendar: "Pick a date and time for the sky",
+  resetToNow: "Now",
+  previousMonth: "Previous month",
+  nextMonth: "Next month",
+  previousYear: "Previous year",
+  nextYear: "Next year",
+  timeOfDay: "Time of day",
   otherLanguage: { language: "da", label: "Skift til dansk" },
   info: "Information",
   infoTitle: "The Globalisation Office and Erasmus+",

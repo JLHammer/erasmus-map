@@ -11,6 +11,7 @@ import { RepeatWrapping, SRGBColorSpace, Vector3, type Texture } from "three";
 import { useMapStore } from "../hooks/store/mapStore";
 import { atmosphereFade } from "../lib/atmosphere";
 import { GLOBE_RADIUS } from "../lib/geo";
+import { skyDate } from "../lib/skyTime";
 import { sunDirection } from "../lib/sun";
 import type { ShaderMaterialWith } from "../types/shaders";
 import { writeFrameUniforms } from "./shaders/geo";
@@ -70,11 +71,13 @@ export function Globe() {
   useFrame(() => {
     const mat = materialRef.current;
     if (!mat) return;
-    const morph = writeFrameUniforms(mat.uniforms, useMapStore.getState());
+    const s = useMapStore.getState();
+    const morph = writeFrameUniforms(mat.uniforms, s);
     mat.uniforms.uAtmosphere.value = atmosphereFade(morph);
-    // The sun from the real clock, so day and night move by themselves. A few lines
+    // The sun at the sky's time (lib/skyTime.ts): the real time unless the sky
+    // calendar picked another, so day and night move by themselves. A few lines
     // of trigonometry, cheap enough to do every frame.
-    sunDirection(new Date(), mat.uniforms.uSunDirection.value);
+    sunDirection(skyDate(s.skyTimeOffsetMs), mat.uniforms.uSunDirection.value);
   });
 
   return (

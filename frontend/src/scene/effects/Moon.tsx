@@ -15,6 +15,7 @@ import { DISC_SIZE, moonVisibility } from "../../lib/celestial";
 import { moonDirectionInFrame, moonNorthInFrame } from "../../lib/moon";
 import { noRaycast } from "../../lib/noRaycast";
 import { RENDER_ORDER } from "../../lib/renderOrder";
+import { skyDate } from "../../lib/skyTime";
 import { sunDirectionInFrame } from "../../lib/sun";
 import type { ShaderMaterialWith } from "../../types/shaders";
 import { celestialVertexShader } from "../shaders/celestial";
@@ -59,7 +60,7 @@ export function Moon() {
     mesh.visible = fade > 0;
     if (!mesh.visible) return;
 
-    const now = new Date();
+    const now = skyDate(s.skyTimeOffsetMs);
     const { uDirection, uSunDirection, uNorth, uFade } = mat.uniforms;
     moonDirectionInFrame(now, s, uDirection.value);
     sunDirectionInFrame(now, s, uSunDirection.value);

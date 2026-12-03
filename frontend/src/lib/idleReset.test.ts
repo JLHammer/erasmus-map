@@ -17,6 +17,8 @@ const start: ResetState = {
   accessibilityOpen: false,
   creditsOpen: false,
   docksOpen: { left: false, right: false },
+  calendarOpen: false,
+  skyTimeOffsetMs: 0,
   altitude: GLOBE_ALTITUDE.default,
   returnTo: null,
   switchPath: null,
@@ -38,6 +40,8 @@ describe("idleResetAction", () => {
     ["the settings", { settingsOpen: true }],
     ["the accessibility panel", { accessibilityOpen: true }],
     ["the credits", { creditsOpen: true }],
+    ["the sky calendar", { calendarOpen: true }],
+    ["a picked sky time", { skyTimeOffsetMs: -3_600_000 }],
     ["a zoom", { altitude: GLOBE_ALTITUDE.default * 0.6 }],
   ])("resets %s", (_, change) => {
     expect(idleResetAction({ ...start, ...change }, true)).toBe("reset");

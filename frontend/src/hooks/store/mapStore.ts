@@ -4,8 +4,10 @@
  * Holds two kinds of state, and they are read in different ways:
  *
  * - UI state (view, expanded location, selected activity, info, news, settings and
- *   credits panels, docks, touching): changes on user actions. Read it with the hook,
- *   e.g. useMapStore((s) => s.view), so the UI re-renders.
+ *   credits panels, docks, sky calendar and sky time, touching): changes on user
+ *   actions. Read it with the hook, e.g. useMapStore((s) => s.view), so the UI
+ *   re-renders. The scene reads the sky time with getState() inside useFrame instead,
+ *   so picking a moment doesn't re-render it.
  * - Camera state (centre, altitude, morph progress, flick velocity, return spot):
  *   changes every frame. The controls write it, and the scene reads it with
  *   useMapStore.getState() inside useFrame. Never subscribe to it with the hook:
@@ -27,6 +29,7 @@ import { create } from "zustand";
 import { STILL } from "../../lib/controls";
 import { HOME } from "../../lib/geo";
 import { isMorphing } from "../../lib/morph";
+import { offsetFor } from "../../lib/skyTime";
 import { GLOBE_ALTITUDE } from "../../lib/zoom";
 import type { LatLng } from "../../types/geo";
 import type { CameraSpot, CameraState, MapUiState, MapView } from "../../types/map";
@@ -103,6 +106,12 @@ export interface MapState extends CameraState, MapUiState {
   setDockOpen: (side: DockSide, open: boolean) => void;
   toggleDock: (side: DockSide) => void;
   closeDocks: () => void;
+  setCalendarOpen: (open: boolean) => void;
+  toggleCalendar: () => void;
+  /** Makes the sky show `date` now, and run on from it (lib/skyTime.ts). */
+  setSkyTime: (date: Date) => void;
+  /** The sky back to the real time. */
+  resetSkyTime: () => void;
   /** Camera writes from the controls and the camera rig. Called every frame, so keep it cheap. */
   setCamera: (camera: Partial<CameraState>) => void;
   /** A finger down and up. Both count as use of the screen, except for a closing touch. */
@@ -115,10 +124,10 @@ export interface MapState extends CameraState, MapUiState {
    */
   noteTouch: (timeMs?: number) => void;
   /**
-   * A touch starts, before anything else hears of it (useTouchTracking): whether it's
-   * the one that closes the docks (see closingTouch).
+   * A touch starts, before anything else hears of it (useTouchTracking): whether it
+   * closes something (see closingTouch).
    */
-  beginTouch: (closesDocks: boolean) => void;
+  beginTouch: (closes: boolean) => void;
   /**
    * Counts the touch as use of the screen after all, even a closing one: the map was
    * dragged, pinched or switched between 2D and 3D, or a key was pressed.
@@ -126,7 +135,8 @@ export interface MapState extends CameraState, MapUiState {
   claimTouch: (timeMs?: number) => void;
   /**
    * Idle reset: closes the activity panel, the information, settings, accessibility and
-   * credits panels and the docks, collapses the location and opens the news list. The
+   * credits panels, the docks and the sky calendar, puts the sky back to the real time,
+   * collapses the location and opens the news list. The
    * camera stays over the same spot, back at the default globe zoom: from the flat map
    * it folds back into the globe there. hooks/useIdleReset.ts calls it three minutes
    * after the last touch, and switches the idle spin back on.
@@ -195,6 +205,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
   accessibilityOpen: false,
   creditsOpen: false,
   docksOpen: DOCKS_CLOSED,
+  calendarOpen: false,
+  skyTimeOffsetMs: 0,
   isTouching: false,
   lastTouchAt: 0,
   closingTouch: false,
@@ -315,6 +327,10 @@ export const useMapStore = create<MapState>()((set, get) => ({
     set((s) => (s.docksOpen[side] === open ? s : { docksOpen: { ...s.docksOpen, [side]: open } })),
   toggleDock: (side) => get().setDockOpen(side, !get().docksOpen[side]),
   closeDocks: () => set({ docksOpen: DOCKS_CLOSED }),
+  setCalendarOpen: (calendarOpen) => set({ calendarOpen }),
+  toggleCalendar: () => get().setCalendarOpen(!get().calendarOpen),
+  setSkyTime: (date) => set({ skyTimeOffsetMs: offsetFor(date) }),
+  resetSkyTime: () => set({ skyTimeOffsetMs: 0 }),
   setCamera: (camera) => set(camera),
   touchStart: (timeMs = performance.now()) =>
     set((s) => ({ isTouching: true, ...(!s.closingTouch && { lastTouchAt: timeMs }) })),
@@ -355,6 +371,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
       accessibilityOpen: false,
       creditsOpen: false,
       docksOpen: DOCKS_CLOSED,
+      calendarOpen: false,
+      skyTimeOffsetMs: 0,
     });
   },
 }));

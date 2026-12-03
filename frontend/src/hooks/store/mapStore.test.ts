@@ -588,3 +588,32 @@ describe("touch", () => {
     expect(useMapStore.getState().lastTouchAt).toBe(2000);
   });
 });
+
+describe("sky calendar and sky time", () => {
+  it("toggles the calendar", () => {
+    const s = useMapStore.getState();
+    expect(useMapStore.getState().calendarOpen).toBe(false);
+    s.toggleCalendar();
+    expect(useMapStore.getState().calendarOpen).toBe(true);
+    s.toggleCalendar();
+    expect(useMapStore.getState().calendarOpen).toBe(false);
+  });
+
+  it("shows a picked moment, and goes back to now", () => {
+    const s = useMapStore.getState();
+    expect(useMapStore.getState().skyTimeOffsetMs).toBe(0);
+    s.setSkyTime(new Date(Date.now() - 86_400_000));
+    // A millisecond or two pass between the date above and the store's own now.
+    expect(useMapStore.getState().skyTimeOffsetMs).toBeCloseTo(-86_400_000, -2);
+    s.resetSkyTime();
+    expect(useMapStore.getState().skyTimeOffsetMs).toBe(0);
+  });
+
+  it("are reset by the idle reset", () => {
+    const s = useMapStore.getState();
+    s.setCalendarOpen(true);
+    s.setSkyTime(new Date(2027, 5, 21, 12));
+    s.resetView();
+    expect(useMapStore.getState()).toMatchObject({ calendarOpen: false, skyTimeOffsetMs: 0 });
+  });
+});

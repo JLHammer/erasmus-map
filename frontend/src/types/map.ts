@@ -120,6 +120,18 @@ export interface MapUiState {
    * a dock's side cover it, so opening one closes that dock.
    */
   docksOpen: Readonly<Record<DockSide, boolean>>;
+  /**
+   * The sky calendar (ui/SkyCalendar.tsx) is unfolded below its button at the top
+   * centre. A touch outside it closes it, as does the idle reset.
+   */
+  calendarOpen: boolean;
+  /**
+   * How far the sky's time is from the real time, in milliseconds (lib/skyTime.ts): 0
+   * is now. The sky calendar sets it, and the idle reset puts it back to 0. It changes
+   * only when a visitor picks a moment, but the scene reads it every frame with
+   * useMapStore.getState(), like the camera state.
+   */
+  skyTimeOffsetMs: number;
   /** A finger (or mouse button) is down. Background refetches wait until it lifts. */
   isTouching: boolean;
   /**
@@ -128,10 +140,11 @@ export interface MapUiState {
    */
   lastTouchAt: number;
   /**
-   * The last touch to start closed the docks (a touch outside them while one was
-   * open). It still does whatever it touched, but doesn't count as using the screen,
-   * so a visitor folding a dock away doesn't stop the idle spin: the next touch does.
-   * Unless it turns into a drag or a pinch on the map (see claimTouch).
+   * The last touch to start closed the docks or the sky calendar (a touch anywhere
+   * outside them while one was open). It still does whatever it touched, but doesn't
+   * count as using the screen, so a visitor folding them away doesn't stop the idle
+   * spin: the next touch does. Unless it turns into a drag or a pinch on the map (see
+   * claimTouch).
    */
   closingTouch: boolean;
 }

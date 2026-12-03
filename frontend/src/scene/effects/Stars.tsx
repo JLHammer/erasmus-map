@@ -20,6 +20,7 @@ import { useMapStore } from "../../hooks/store/mapStore";
 import { useSkyFade } from "../../hooks/useSkyFade";
 import { noRaycast } from "../../lib/noRaycast";
 import { RENDER_ORDER } from "../../lib/renderOrder";
+import { skyDate } from "../../lib/skyTime";
 import { buildStars, skyRotation } from "../../lib/stars";
 import type { ShaderMaterialWith } from "../../types/shaders";
 import { starsFragmentShader, starsVertexShader } from "../shaders/stars";
@@ -60,7 +61,7 @@ export function Stars() {
     points.visible = fade > 0;
     mat.uniforms.uFade.value = fade;
     mat.uniforms.uPixelRatio.value = gl.getPixelRatio();
-    skyRotation(new Date(), s, mat.uniforms.uSky.value);
+    skyRotation(skyDate(s.skyTimeOffsetMs), s, mat.uniforms.uSky.value);
   });
 
   return (
