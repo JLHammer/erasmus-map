@@ -266,10 +266,10 @@ const da: Strings = {
       pauseIdleReset: "Pause nulstilling",
     },
     seamLines: {
-      cut: "Central antimeridian",
-      centralMeridian: "Centralmeridian",
-      imageEdge: "Antimeridian",
-      primeMeridian: "Nulmeridian",
+      cut: "Central antimeridian · snit",
+      centralMeridian: "Centralmeridian · kortmidte",
+      imageEdge: "Antimeridian · billedkant",
+      primeMeridian: "Nulmeridian · billedmidte",
     },
     seamLegend: {
       seam: "Søm, hvor kloden er skåret op, eller billedets kanter mødes",
@@ -415,10 +415,10 @@ const en: Strings = {
       pauseIdleReset: "Pause idle reset",
     },
     seamLines: {
-      cut: "Central antimeridian",
-      centralMeridian: "Central meridian",
-      imageEdge: "Antimeridian",
-      primeMeridian: "Prime meridian",
+      cut: "Central antimeridian · cut",
+      centralMeridian: "Central meridian · map middle",
+      imageEdge: "Antimeridian · image edge",
+      primeMeridian: "Prime meridian · image middle",
     },
     seamLegend: {
       seam: "Seam, where the globe is cut open or the image's edges meet",

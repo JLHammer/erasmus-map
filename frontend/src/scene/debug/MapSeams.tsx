@@ -17,9 +17,9 @@
  * - Yellow: the frame's poles, which stretch into the flat map's top and bottom edges.
  * - Green: the projection centre (originLat, centralMeridian), the middle of the unfold.
  *
- * The cut only shows once the globe starts to unfold, and on the flat map. On the globe
- * it's right behind the central meridian, so they're the same line on screen, and the
- * central meridian is the half facing the user.
+ * Every line shows in both views, so the globe and the flat map tell the same story. On
+ * the globe the cut is right behind the central meridian, so they're the same line on
+ * screen: the green dashes in front, the faded cut showing through their gaps.
  *
  * What it shows depends on the state:
  * - On the globe at rest: a live preview of the unfold the next press would make, with
@@ -49,7 +49,6 @@ import {
   MeshBasicMaterial,
   PlaneGeometry,
   Vector3,
-  type Camera,
   type InterleavedBufferAttribute,
 } from "three";
 
@@ -60,9 +59,8 @@ import { cameraFacing, fromFrame, latLngToPosition, latLngToScreen, toFrame } fr
 import { PRIME_MERIDIAN } from "../../lib/graticule";
 import { LabelPlacer } from "../../lib/labels";
 import { lineLabelImage } from "../../lib/labelTexture";
-import { placeLineLabel } from "../../lib/lineLabels";
+import { placeLineLabel, placeOnScreen } from "../../lib/lineLabels";
 import { easedMorph } from "../../lib/morph";
-import { viewShiftOf } from "../../lib/newsDrawer";
 import { UiBounds } from "../../lib/placement";
 import { RENDER_ORDER } from "../../lib/renderOrder";
 import { unitsPerPixel } from "../../lib/zoom";
@@ -71,7 +69,7 @@ import type { SeamLine } from "../../types/debug";
 import type { LatLng } from "../../types/geo";
 import type { LabelSide } from "../../types/labels";
 import type { ProjectionFrame } from "../../types/map";
-import type { ScreenBox, ScreenSegment, ScreenSize } from "../../types/screen";
+import type { ScreenSegment } from "../../types/screen";
 
 /** Points along each line, pole to pole. */
 const STEPS = 180;
@@ -188,27 +186,6 @@ function dashLength(scale: number) {
   return DASH_PX * 2 ** Math.round(Math.log2(scale));
 }
 
-/** Places a quad measured in CSS pixels at a box on screen, facing the camera. */
-function placeOnScreen(
-  mesh: Mesh,
-  box: ScreenBox,
-  camera: Camera,
-  screen: ScreenSize,
-  altitude: number,
-) {
-  // On the plane through the middle of the picture (the screen's, unless the news
-  // drawer has shifted it: lib/newsDrawer.ts), where a pixel is `scale` units.
-  const scale = unitsPerPixel(altitude, screen.height);
-  const x = (box.left + box.right) / 2 - screen.width / 2 - viewShiftOf(camera);
-  const y = (box.top + box.bottom) / 2 - screen.height / 2;
-  mesh.position
-    .set(x * scale, -y * scale, -altitude)
-    .applyQuaternion(camera.quaternion)
-    .add(camera.position);
-  mesh.quaternion.copy(camera.quaternion);
-  mesh.scale.setScalar(scale);
-}
-
 /** What's drawn for one line. */
 interface LineObjects {
   front: ComponentRef<typeof Line> | null;
@@ -286,10 +263,9 @@ export function MapSeams() {
     };
 
     // The cut: the shown frame's longitude ±180. On the flat map they're its two sides.
-    // On the globe it's right behind the central meridian, so only that one is drawn.
-    const unfolding = morph > 0;
-    const west = unfolding ? meridian((lat) => place(lat, -180)) : emptyLine();
-    const east = unfolding ? meridian((lat) => place(lat, 180)) : emptyLine();
+    // On the globe both are the same line, so it's drawn once: twice would fade it less.
+    const west = meridian((lat) => place(lat, -180));
+    const east = morph > 0 ? meridian((lat) => place(lat, 180)) : emptyLine();
     const parts: Record<SeamLine, { front: LinePart; hidden: LinePart }> = {
       cut: {
         front: joinParts(west.front, east.front),
