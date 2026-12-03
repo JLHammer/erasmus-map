@@ -18,6 +18,11 @@
  * band. As it uses the real position, the night side sits in the same place on
  * the globe, on the flat map and during the morph.
  *
+ * Map brightness: the day texture can be dimmed (uMapBrightness, see
+ * lib/mapBrightness.ts), so pins and names read better over bright land. It keeps its
+ * colours. It's dimmed before day and night are blended: the night side is the same
+ * picture made darker, so the land dims on both sides. The city lights don't.
+ *
  * Atmosphere: towards the globe's edge a haze in the air's colour is added on top
  * (atmosphereGlsl, shared with the halo around the globe), lit by the same sun.
  * It fades out as the globe unfolds.
@@ -60,6 +65,7 @@ export const globeFragmentShader = /* glsl */ `
   uniform float uCityLights; // strength of the city lights
   uniform float uTwilight; // half the twilight band's width, as a sine of the sun's height
   uniform float uAtmosphere; // how visible the haze on the edge is (atmosphereFade)
+  uniform float uMapBrightness; // a factor on the day texture, 1 as it is
   varying vec2 vFrame;
   varying vec3 vPosition;
   varying vec3 vNormal;
@@ -95,6 +101,9 @@ export const globeFragmentShader = /* glsl */ `
     vec2 gradY = vec2(du.y, dv.y);
     vec3 day = textureGrad(uDayTexture, vec2(u, v), gradX, gradY).rgb;
     vec3 lights = textureGrad(uNightTexture, vec2(u, v), gradX, gradY).rgb;
+
+    // Dimmed, keeping its colours (lib/mapBrightness.ts). 1 leaves it as it is.
+    day *= uMapBrightness;
 
     // At night the countries stay visible, just dimmer, with the city lights on top.
     vec3 night = day * uNightBrightness + lights * uCityLights;

@@ -20,15 +20,16 @@ The React app shown on the touchscreen: a 3D globe that unfolds into a flat map,
 
 `npm run dev` and the profile build have debug tools; the real build (`npm run build`) leaves them out entirely (`__DEBUG_TOOLS__` in `vite.config.ts`).
 
-A round bug button, just left of the accessibility button in the bottom-right corner, switches debug mode on and off. Debug mode shows the debug panel on the right-hand side. It steps aside while the settings, the accessibility panel, the information or an expanded location is open there, and the bug button closes those to bring it back. Along its top is a switch for each tool:
+A round bug button, just left of the accessibility button in the bottom-right corner, switches debug mode on and off. Debug mode shows the debug panel on the right-hand side. It steps aside while the settings, the accessibility panel, the information or an expanded location is open there, and the bug button closes those to bring it back. Below its heading is a switch for each tool:
 
 - **Specs** (on by default): how the app runs on this screen. Frame rate, frame time (average and worst), slow frames, CPU and GPU time per frame, draw calls, triangles, lines and points, the geometries, textures and shaders held on the GPU, JS memory, the canvas size, the screen, the graphics card and its largest texture, CPU cores and RAM, and how long the page has been open.
 - **Map seams**: where the globe is cut open and where the map image wraps round (full lines), and the meridian opposite each (dashed), each named on the map.
 - **Tap targets**: each pin's and cluster's hit area as a see-through disc, darker where two overlap and compete for the same tap.
 - **Name boxes**: how the names on the map were placed this frame. Amber is space kept free for a panel or control, white for a pin or cluster, green a name that got its place, red a name that had no room and fades out.
+- **Map brightness**: dims the satellite map with a slider, keeping its colours, to test how the pins and names read over bright land such as the Sahara and the polar ice. The land dims on both the day and the night side; the city lights don't. Switching it off shows the map's own look again, for comparison, and **Reset** puts the slider back to it. The real build always draws the map's own look, `MAP_BRIGHTNESS` in [`src/lib/mapBrightness.ts`](src/lib/mapBrightness.ts): to keep a dimmer map, put the chosen value there.
 - **Pause idle reset**: stops the idle reset (not the nightly reload) while you work on the map.
 
-Each overlay that's on gets a legend in the panel. Nothing is saved: a reload starts with debug mode off and the idle reset running.
+Each overlay that's on gets a legend in the panel. Nothing is saved: a reload starts with debug mode off, the map at its own brightness and the idle reset running.
 
 ### Measuring the TV
 

@@ -118,6 +118,8 @@ export interface DebugStrings {
   tapTargetLegend: string;
   /** The legend for the name boxes overlay, one line per colour. */
   nameBoxLegend: Record<NameBox["kind"], string>;
+  /** The Map brightness switch's slider, and the button back to the map's own look. */
+  mapBrightness: { slider: string; reset: string };
   /** The specs readout's group headings and row labels. */
   performance: string;
   rendering: string;
@@ -260,6 +262,7 @@ const da: Strings = {
       mapSeams: "Kortets sømme",
       tapTargets: "Trykflader",
       nameBoxes: "Navnefelter",
+      mapBrightness: "Kortets lysstyrke",
       pauseIdleReset: "Pause nulstilling",
     },
     seamLines: {
@@ -279,6 +282,7 @@ const da: Strings = {
       placed: "Navn, der fik plads",
       leftOut: "Navn uden plads, som toner ud",
     },
+    mapBrightness: { slider: "Lysstyrke", reset: "Nulstil" },
     performance: "Ydelse",
     rendering: "Tegning",
     device: "Enhed",
@@ -407,6 +411,7 @@ const en: Strings = {
       mapSeams: "Map seams",
       tapTargets: "Tap targets",
       nameBoxes: "Name boxes",
+      mapBrightness: "Map brightness",
       pauseIdleReset: "Pause idle reset",
     },
     seamLines: {
@@ -426,6 +431,7 @@ const en: Strings = {
       placed: "Name that got its place",
       leftOut: "Name with no room, fading out",
     },
+    mapBrightness: { slider: "Brightness", reset: "Reset" },
     performance: "Performance",
     rendering: "Rendering",
     device: "Device",

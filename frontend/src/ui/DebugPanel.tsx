@@ -1,9 +1,10 @@
 /*
  * DebugPanel: shown on the right-hand side while debug mode is on
- * (the bug button, DebugButton). A switch for each debug tool along its top. Below
- * them a legend for each overlay that's on (map seams, tap targets, name boxes), and
- * while the specs are on, the specs readout: how the app runs on this screen, to see
- * what the kiosk's TV can handle.
+ * (the bug button, DebugButton). Its heading at the top, and below it a switch for
+ * each debug tool. Below them a legend for each overlay that's on (map seams, tap
+ * targets, name boxes), the map brightness slider while its switch is on
+ * (lib/mapBrightness.ts), and while the specs are on, the specs readout: how the app
+ * runs on this screen, to see what the kiosk's TV can handle.
  *
  * Only in builds with the debug tools (__DEBUG_TOOLS__ in vite.config.ts): App
  * loads it lazily.
@@ -21,10 +22,12 @@ import {
   SEAM_WIDTH_PX,
   TAP_TARGET_FILL_OPACITY,
 } from "../lib/debugOverlays";
+import { MAP_BRIGHTNESS_SLIDER } from "../lib/mapBrightness";
 import { panelTouchHandlers } from "../lib/panelTouch";
 import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
 import { formatUptime } from "../lib/specs";
 import { pillButton } from "../styles/pillButton";
+import { rangeSlider } from "../styles/rangeSlider";
 import { theme } from "../styles/theme";
 import { upperCaseHeading } from "../styles/upperCaseHeading";
 import type { DebugTool, NameBox } from "../types/debug";
@@ -33,10 +36,15 @@ import { Panel, Scroller } from "./Panel";
 /** For the bug button's aria-controls. */
 export const DEBUG_PANEL_ID = "debug-panel";
 
-/** The switches along the top, in this order. */
+/**
+ * The switches under the heading, in this order. Ordered by width, not by kind: three to
+ * a row, in Danish and in English alike, so the two rows come out about as wide. Each
+ * pill then grows a little (Pill) to fill its row. Check the rows again when adding one.
+ */
 const TOOLS: readonly DebugTool[] = [
   "specs",
   "mapSeams",
+  "mapBrightness",
   "tapTargets",
   "nameBoxes",
   "pauseIdleReset",
@@ -46,6 +54,7 @@ export function DebugPanel() {
   const on = useDebugStore((s) => s.on);
   const rightSideTaken = useMapStore(isRightSideTaken);
   const showSpecs = useDebugStore((s) => s.specs);
+  const showMapBrightness = useDebugStore((s) => s.mapBrightness);
   const { t } = useLanguage();
   const titleId = useId();
 
@@ -55,11 +64,14 @@ export function DebugPanel() {
     <Frame as="aside" id={DEBUG_PANEL_ID} aria-labelledby={titleId} {...panelTouchHandlers}>
       <Header>
         <Title id={titleId}>{t.debug.mode}</Title>
-        {TOOLS.map((tool) => (
-          <ToolSwitch key={tool} tool={tool} />
-        ))}
+        <Tools>
+          {TOOLS.map((tool) => (
+            <ToolSwitch key={tool} tool={tool} />
+          ))}
+        </Tools>
       </Header>
       <Legends />
+      {showMapBrightness && <MapBrightness />}
       {showSpecs && (
         <Scroller>
           <Specs />
@@ -187,6 +199,41 @@ function Legends() {
   ));
 }
 
+/**
+ * The map brightness slider, and Reset back to the map's own look (MAP_BRIGHTNESS). The
+ * switch above compares: on draws this brightness, off the map's own look.
+ */
+function MapBrightness() {
+  const value = useDebugStore((s) => s.mapBrightnessValue);
+  const setMapBrightnessValue = useDebugStore((s) => s.setMapBrightnessValue);
+  const resetMapBrightnessValue = useDebugStore((s) => s.resetMapBrightnessValue);
+  const { locale, t } = useLanguage();
+  const id = useId();
+  const text = new Intl.NumberFormat(locale, { style: "percent" }).format(value);
+
+  return (
+    <SliderGroup aria-label={t.debug.tools.mapBrightness}>
+      <SliderField>
+        <SliderLine>
+          <label htmlFor={id}>{t.debug.mapBrightness.slider}</label>
+          <SliderValue>{text}</SliderValue>
+        </SliderLine>
+        <Range
+          id={id}
+          type="range"
+          {...MAP_BRIGHTNESS_SLIDER}
+          value={value}
+          aria-valuetext={text}
+          onChange={(event) => setMapBrightnessValue(Number(event.target.value))}
+        />
+      </SliderField>
+      <ResetPill type="button" onClick={resetMapBrightnessValue}>
+        {t.debug.mapBrightness.reset}
+      </ResetPill>
+    </SliderGroup>
+  );
+}
+
 /** The readout. "…" until the probe's first numbers, half a second after it starts. */
 function Specs() {
   const frame = useDebugStore((s) => s.frame);
@@ -302,21 +349,28 @@ const Frame = styled(Panel)`
   max-height: calc(100dvh - ${PANEL_TOP_PX + PANEL_BOTTOM_PX}px);
 `;
 
+/** The heading on its own line at the top, with the switches below it. */
 const Header = styled.div`
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  gap: 10px;
   padding: 12px 16px;
 `;
 
+const Tools = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+`;
+
 const Title = styled.h2`
-  flex: 1;
   font-size: ${({ theme }) => theme.fontSizePx.subheading}px;
 `;
 
 const Pill = styled.button<{ $on: boolean }>`
   ${pillButton}
+  /* Shares out what's left of its row, so every row of switches is filled. */
+  flex-grow: 1;
   min-height: 36px;
   padding: 0 14px;
   background-color: ${({ theme, $on }) => ($on ? theme.colors.text : theme.colors.glass)};
@@ -340,6 +394,45 @@ const LegendItem = styled.li`
   svg {
     flex: none;
   }
+`;
+
+const SliderGroup = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 16px 12px;
+`;
+
+const SliderField = styled.div`
+  display: flex;
+  flex-direction: column;
+  font-size: ${({ theme }) => theme.fontSizePx.small}px;
+`;
+
+const SliderLine = styled.div`
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+`;
+
+const SliderValue = styled.span`
+  color: ${({ theme }) => theme.colors.textMuted};
+  font-variant-numeric: tabular-nums;
+`;
+
+const Range = styled.input`
+  ${rangeSlider}
+  margin: 0;
+`;
+
+const ResetPill = styled.button`
+  ${pillButton}
+  align-self: flex-start;
+  min-height: 36px;
+  padding: 0 14px;
+  background-color: ${({ theme }) => theme.colors.glass};
+  color: ${({ theme }) => theme.colors.text};
+  font-size: ${({ theme }) => theme.fontSizePx.detail}px;
 `;
 
 const Groups = styled.div`

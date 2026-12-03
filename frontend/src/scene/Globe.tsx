@@ -11,6 +11,7 @@ import { RepeatWrapping, SRGBColorSpace, Vector3, type Texture } from "three";
 import { useMapStore } from "../hooks/store/mapStore";
 import { atmosphereFade } from "../lib/atmosphere";
 import { GLOBE_RADIUS } from "../lib/geo";
+import { MAP_BRIGHTNESS } from "../lib/mapBrightness";
 import { skyDate } from "../lib/skyTime";
 import { sunDirection } from "../lib/sun";
 import type { ShaderMaterialWith } from "../types/shaders";
@@ -63,6 +64,7 @@ export function Globe() {
       uCityLights: { value: CITY_LIGHTS },
       uTwilight: { value: TWILIGHT },
       uAtmosphere: { value: 1 },
+      uMapBrightness: { value: MAP_BRIGHTNESS },
     }),
     [dayTexture, nightTexture],
   );
@@ -78,6 +80,10 @@ export function Globe() {
     // calendar picked another, so day and night move by themselves. A few lines
     // of trigonometry, cheap enough to do every frame.
     sunDirection(skyDate(s.skyTimeOffsetMs), mat.uniforms.uSunDirection.value);
+    // The debug panel's Map brightness slider while its switch is on; the real build
+    // has only MAP_BRIGHTNESS.
+    mat.uniforms.uMapBrightness.value =
+      (__DEBUG_TOOLS__ ? window.__mapBrightness : undefined) ?? MAP_BRIGHTNESS;
   });
 
   return (
