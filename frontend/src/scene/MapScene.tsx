@@ -26,6 +26,7 @@ import { Graticule } from "./Graticule";
 import { Labels } from "./Labels";
 import { Pins } from "./Pins";
 import { ReloadOnContextLoss } from "./ReloadOnContextLoss";
+import { SunTime } from "./SunTime";
 import { TouchControls } from "./TouchControls";
 
 /** No locations yet: still loading, or Sanity unreachable at startup. */
@@ -84,6 +85,7 @@ export function MapScene() {
           <Atmosphere />
           {/* Before the coastlines, so it sits under them. */}
           <Graticule />
+          <SunTime />
           <GeoLines
             {...COASTLINES}
             color={theme.colors.coastline}

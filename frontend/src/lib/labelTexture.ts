@@ -5,6 +5,7 @@
  *   printed maps. A bit bigger for the most important countries. Long names wrap
  *   onto two lines.
  * - City names: bold white, under the location's pin.
+ * - The sun-time lines' hours: semibold, in the lines' pale yellow.
  * - The debug overlay's line names: bold, in their line's colour.
  *
  * All have a dark halo, so they read over the bright day side of the globe, the
@@ -22,7 +23,7 @@ import { drawTexture } from "./canvasTexture";
 import { wrapLabel } from "./labels";
 
 /** Which kind of name a label is: they're drawn in different sizes and colours. */
-export type LabelKind = "country" | "city";
+export type LabelKind = "country" | "city" | "sunTimeHour";
 
 /** Drawn at 3x: sharp on high-DPI screens, and still small enough for a couple of hundred names. */
 const RESOLUTION = 3;
@@ -44,6 +45,10 @@ function styleFor(kind: LabelKind, rank: number): LabelStyle {
   if (kind === "city") {
     const font = `${fontWeight.semibold} ${mapTextPx.city}px ${fonts.body}`;
     return { font, letterSpacing: 0, lineHeight: 16, color: colors.text };
+  }
+  if (kind === "sunTimeHour") {
+    const font = `${fontWeight.semibold} ${mapTextPx.sunTimeHour}px ${fonts.body}`;
+    return { font, letterSpacing: 0, lineHeight: 16, color: colors.sunTime };
   }
   const size =
     rank <= 2

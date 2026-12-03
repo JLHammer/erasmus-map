@@ -35,7 +35,8 @@
     "e2e:recovery": "node e2e/recovery.ts",
     "e2e:zoom-buttons": "node e2e/zoom-buttons.ts",
     "e2e:content-status": "node e2e/content-status.ts",
-    "e2e:calendar": "node e2e/calendar.ts"
+    "e2e:calendar": "node e2e/calendar.ts",
+    "e2e:sun-time": "node e2e/sun-time.ts"
   },
   "dependencies": {
     "@portabletext/react": "^8.0.1",

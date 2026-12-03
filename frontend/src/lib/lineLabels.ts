@@ -1,6 +1,6 @@
 /*
- * lineLabels.ts: where a line's name goes on screen, for the debug overlay
- * (scene/debug/MapSeams.tsx).
+ * lineLabels.ts: where a line's label goes on screen: the debug overlay's line names
+ * (scene/debug/MapSeams.tsx) and the sun-time lines' hours (scene/Labels.tsx).
  *
  * A name sits just beside its line, at the height on screen the line prefers, or as
  * near to it as there's room: whole on screen, and clear of the names and panels
@@ -8,9 +8,13 @@
  * are CSS pixels, measured from the top-left corner of the canvas.
  */
 
+import type { Camera, Mesh } from "three";
+
 import type { LabelSide } from "../types/labels";
-import type { ScreenBox, ScreenSegment, ScreenSize } from "../types/screen";
+import type { ScreenBox, ScreenPoint, ScreenSegment, ScreenSize } from "../types/screen";
 import { boxAt, type LabelPlacer } from "./labels";
+import { viewShiftOf } from "./newsDrawer";
+import { unitsPerPixel } from "./zoom";
 
 /** Space between a line and its name. */
 const LINE_GAP_PX = 6;
@@ -55,6 +59,15 @@ interface LineLabel {
   preferredHeight: number;
 }
 
+/**
+ * The box of an upright label beside a point on a line, LINE_GAP_PX clear of it: to its
+ * right or left, centred on it top to bottom.
+ */
+export function besideBox(point: ScreenPoint, label: ScreenSize, side: LabelSide): ScreenBox {
+  const offsetX = side === "right" ? LINE_GAP_PX : -label.width - LINE_GAP_PX;
+  return boxAt(point, { x: offsetX, y: -label.height / 2 }, label.width, label.height);
+}
+
 /** Places a line's name, and returns its box. null when there's no room for it. */
 export function placeLineLabel(
   { line, label, side, preferredHeight }: LineLabel,
@@ -66,22 +79,70 @@ export function placeLineLabel(
     BUTTON_ROW_PX + label.height / 2,
     screen.height - BUTTON_ROW_PX - label.height / 2,
   );
-  const right = LINE_GAP_PX;
-  const left = -label.width - LINE_GAP_PX;
-  const offsets = side === "right" ? [right, left] : [left, right];
+  const sides: LabelSide[] = side === "right" ? ["right", "left"] : ["left", "right"];
   for (const y of heights) {
     for (const x of crossingsAt(line, y)) {
-      for (const offsetX of offsets) {
-        const box = boxAt(
-          { x, y },
-          { x: offsetX, y: -label.height / 2 },
-          label.width,
-          label.height,
-        );
+      for (const tried of sides) {
+        const box = besideBox({ x, y }, label, tried);
         const fits = box.left >= SIDE_MARGIN_PX && box.right <= screen.width - SIDE_MARGIN_PX;
         if (fits && placer.tryPlace(box)) return box;
       }
     }
   }
   return null;
+}
+
+/** Places a quad measured in CSS pixels at a box on screen, facing the camera. */
+export function placeOnScreen(
+  mesh: Mesh,
+  box: ScreenBox,
+  camera: Camera,
+  screen: ScreenSize,
+  altitude: number,
+) {
+  // On the plane through the middle of the picture (the screen's, unless the news
+  // drawer has shifted it: lib/newsDrawer.ts), where a pixel is `scale` units.
+  const scale = unitsPerPixel(altitude, screen.height);
+  const x = (box.left + box.right) / 2 - screen.width / 2 - viewShiftOf(camera);
+  const y = (box.top + box.bottom) / 2 - screen.height / 2;
+  mesh.position
+    .set(x * scale, -y * scale, -altitude)
+    .applyQuaternion(camera.quaternion)
+    .add(camera.position);
+  mesh.quaternion.copy(camera.quaternion);
+  mesh.scale.setScalar(scale);
+}
+
+/**
+ * The box of an upright label beside a point on a line that runs in `direction` on
+ * screen: LINE_GAP_PX clear of the line, measured square to it, so a label beside a line
+ * that runs sideways sits above or below it rather than on it. It goes on the side
+ * `toward` lies on, or the other one with `otherSide`.
+ */
+export function besideLineBox(
+  point: ScreenPoint,
+  direction: ScreenPoint,
+  toward: ScreenPoint,
+  label: ScreenSize,
+  otherSide = false,
+): ScreenBox {
+  const length = Math.hypot(direction.x, direction.y) || 1;
+  // Square to the line, pointing to the side `toward` is on.
+  let nx = -direction.y / length;
+  let ny = direction.x / length;
+  const flip = nx * (toward.x - point.x) + ny * (toward.y - point.y) < 0;
+  if (flip !== otherSide) {
+    nx = -nx;
+    ny = -ny;
+  }
+  // How far the box reaches towards the line from its middle, plus the gap.
+  const reach = LINE_GAP_PX + (Math.abs(nx) * label.width + Math.abs(ny) * label.height) / 2;
+  const x = point.x + nx * reach;
+  const y = point.y + ny * reach;
+  return {
+    left: x - label.width / 2,
+    right: x + label.width / 2,
+    top: y - label.height / 2,
+    bottom: y + label.height / 2,
+  };
 }

@@ -70,6 +70,11 @@ export const theme = {
     border: "#FFFFFF",
     /** The latitude and longitude lines (Graticule). Their opacity is a setting. */
     graticule: "#CFE3F5",
+    /**
+     * The sun-time lines and their hours (SunTime, Labels): a pale sun yellow, apart from
+     * the graticule's blue. Their opacity is set in SunTime.
+     */
+    sunTime: "#FFE6A6",
     /** Country names on the map (Labels). Softer than the city names, which belong to the pins. */
     countryLabel: "#FFFFFFBF",
     /** The dark outline around names on the map, so they read over any part of it. */
@@ -170,6 +175,8 @@ export const theme = {
     /** The count on a pin's badge: one digit, and two or more. */
     badge: 10.5,
     badgeLong: 8.5,
+    /** A sun-time line's hour (Labels). */
+    sunTimeHour: 12,
     /** A line's name in the map seams debug overlay. */
     debugLine: 14,
   },

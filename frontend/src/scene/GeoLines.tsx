@@ -24,7 +24,7 @@ import { useLayoutEffect, useMemo, useRef, type ComponentRef } from "react";
 import { Line } from "@react-three/drei";
 import { useFrame, useLoader } from "@react-three/fiber";
 import type { FeatureCollection } from "geojson";
-import { FileLoader } from "three";
+import { FileLoader, MathUtils } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
@@ -34,8 +34,8 @@ import { geoLineSegments } from "../lib/geoLines";
 import { wantsDetail } from "../lib/lineDetail";
 import { zoomFromAltitude } from "../lib/zoom";
 import type { GeoBuffer } from "../types/geo";
-import { writeFrameUniforms, type FrameUniforms } from "./shaders/geo";
-import { makeGeoLineMaterial } from "./shaders/geoLine";
+import { writeFrameUniforms } from "./shaders/geo";
+import { makeGeoLineMaterial, type GeoLineUniforms } from "./shaders/geoLine";
 
 interface LineStyle {
   color: string;
@@ -95,6 +95,11 @@ interface GeoLineLayerProps extends LineStyle {
    * two levels with it. At 0 the lines aren't drawn at all.
    */
   share?: () => number;
+  /**
+   * Degrees to turn the whole layer east about the poles, read every frame: the
+   * sun-time lines follow the sun with it (SunTime.tsx). None leaves the layer put.
+   */
+  lngShift?: () => number;
 }
 
 export function GeoLineLayer({
@@ -104,11 +109,12 @@ export function GeoLineLayer({
   lineWidth,
   visible = true,
   share,
+  lngShift,
 }: GeoLineLayerProps) {
   // <Line> takes a plain number array. It copies it into its own buffer once.
   const points = useMemo(() => Array.from(segments), [segments]);
   const lineRef = useRef<ComponentRef<typeof Line>>(null);
-  const uniforms = useRef<FrameUniforms | null>(null);
+  const uniforms = useRef<GeoLineUniforms | null>(null);
 
   // Runs after drei's <Line> has created its material, before the first frame draws it.
   useLayoutEffect(() => {
@@ -132,7 +138,10 @@ export function GeoLineLayer({
       uploaded.current = true;
       line.material.opacity = opacity * shown;
     }
-    if (uniforms.current) writeFrameUniforms(uniforms.current, useMapStore.getState());
+    if (uniforms.current) {
+      writeFrameUniforms(uniforms.current, useMapStore.getState());
+      uniforms.current.uLngShift.value = (lngShift?.() ?? 0) * MathUtils.DEG2RAD;
+    }
   });
 
   return (

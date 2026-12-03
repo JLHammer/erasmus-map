@@ -15,7 +15,7 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from "react";
-import { Flag, Globe, MapPin, Moon, Rotate3d, Star, Sun, Tag, Waves } from "lucide-react";
+import { Clock, Flag, Globe, MapPin, Moon, Rotate3d, Star, Sun, Tag, Waves } from "lucide-react";
 import {
   AnimatePresence,
   motion,
@@ -61,6 +61,7 @@ type Icon = ComponentType<{ "aria-hidden"?: "true" }>;
 const ICONS: Record<DockKey, Icon> = {
   idleSpin: Rotate3d,
   graticule: Globe,
+  sunTime: Clock,
   pins: MapPin,
   borders: Flag,
   coastlines: Waves,

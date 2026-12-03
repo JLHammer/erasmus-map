@@ -202,6 +202,7 @@ const da: Strings = {
     reduceMotion: "Reducer bevægelse",
     idleSpin: "Drej langsomt, når ingen bruger skærmen",
     graticule: "Vis længde- og breddegrader",
+    sunTime: "Vis soltid",
     pins: "Vis aktivitetsnåle",
     borders: "Vis grænser",
     coastlines: "Vis kystlinjer",
@@ -218,6 +219,7 @@ const da: Strings = {
   dockActions: {
     idleSpin: { on: "Stop drejningen", off: "Drej jorden" },
     graticule: { on: "Skjul længde- og breddegrader", off: "Vis længde- og breddegrader" },
+    sunTime: { on: "Skjul soltid", off: "Vis soltid" },
     pins: { on: "Skjul aktivitetsnåle", off: "Vis aktivitetsnåle" },
     borders: { on: "Skjul grænser", off: "Vis grænser" },
     coastlines: { on: "Skjul kystlinjer", off: "Vis kystlinjer" },
@@ -347,6 +349,7 @@ const en: Strings = {
     reduceMotion: "Reduce motion",
     idleSpin: "Turn slowly when nobody is using the screen",
     graticule: "Show latitude and longitude lines",
+    sunTime: "Show sun time",
     pins: "Show pins",
     borders: "Show borders",
     coastlines: "Show coastlines",
@@ -363,6 +366,7 @@ const en: Strings = {
   dockActions: {
     idleSpin: { on: "Stop the turn", off: "Turn the Earth" },
     graticule: { on: "Hide latitude and longitude", off: "Show latitude and longitude" },
+    sunTime: { on: "Hide sun time", off: "Show sun time" },
     pins: { on: "Hide pins", off: "Show pins" },
     borders: { on: "Hide borders", off: "Show borders" },
     coastlines: { on: "Hide coastlines", off: "Show coastlines" },

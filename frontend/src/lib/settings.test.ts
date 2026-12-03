@@ -46,6 +46,7 @@ describe("the settings list", () => {
     expect(DOCK_KEYS.left).toEqual(["idleSpin"]);
     expect(DOCK_KEYS.right).toEqual([
       "graticule",
+      "sunTime",
       "pins",
       "borders",
       "coastlines",
@@ -68,6 +69,7 @@ describe("the settings list", () => {
     expect(dockKeys("left", "flat")).toEqual([]);
     expect(dockKeys("right", "flat")).toEqual([
       "graticule",
+      "sunTime",
       "pins",
       "borders",
       "coastlines",

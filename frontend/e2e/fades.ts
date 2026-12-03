@@ -39,6 +39,7 @@ async function open() {
     window.__set = (key, on) => window.__settings.getState().setSetting(key, on);
     window.__set("idleSpin", false);
     window.__set("graticule", true);
+    window.__set("sunTime", true);
 
     const canvas = document.querySelector("canvas");
     if (!canvas) throw new Error("No map canvas");
@@ -116,6 +117,7 @@ for (const key of [
   "coastlines",
   "borders",
   "graticule",
+  "sunTime",
   "labels",
   "pins",
   "stars",

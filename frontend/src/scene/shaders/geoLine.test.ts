@@ -24,6 +24,14 @@ describe("makeGeoLineMaterial", () => {
     );
   });
 
+  it("turns every point by the layer's longitude shift, which starts at 0", () => {
+    const material = new LineMaterial();
+    const uniforms = makeGeoLineMaterial(material);
+    expect(uniforms.uLngShift.value).toBe(0);
+    expect(material.uniforms.uLngShift).toBe(uniforms.uLngShift);
+    expect(material.vertexShader).toContain("radians(p.y) + uLngShift");
+  });
+
   it("patches once and returns the same uniforms when called again", () => {
     const material = new LineMaterial();
     const first = makeGeoLineMaterial(material);
@@ -32,6 +40,7 @@ describe("makeGeoLineMaterial", () => {
     expect(again.uMorph).toBe(first.uMorph);
     expect(again.uCentralMeridian).toBe(first.uCentralMeridian);
     expect(again.uOriginLat).toBe(first.uOriginLat);
+    expect(again.uLngShift).toBe(first.uLngShift);
     expect(material.vertexShader).toBe(shader);
   });
 });

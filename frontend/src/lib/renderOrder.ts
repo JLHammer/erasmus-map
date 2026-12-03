@@ -14,6 +14,8 @@ export const RENDER_ORDER = {
   moon: -1,
   /** Names: under the pins, over the map. City names and captions over country names. */
   countryLabel: 8,
+  /** The sun-time lines' hours: names on the map, like the countries'. */
+  sunTimeLabel: 8,
   cityLabel: 9,
   /**
    * Pins, after the globe and the map lines. A cluster adds its count, so bigger ones

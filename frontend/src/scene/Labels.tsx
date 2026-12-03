@@ -15,6 +15,19 @@
  * Country names are in the screen's language (i18n/countryNames.ts), and city names
  * come with the activities, in the same language.
  *
+ * The sun-time lines' hours (lib/sunTime.ts) are placed here too, before the names,
+ * so the names make room for them. They're a row that follows a line of latitude: the
+ * one that crosses the middle of the view a little under the screen's middle on the
+ * globe, and near the bottom on the flat map, like a printed world map's strip of
+ * hours. Each hour stands upright just east of where its line crosses the row, so the
+ * row curves with the globe while the hours stay level. As the globe unfolds, the row
+ * slides down and straightens out. An hour shows as soon as its
+ * line comes over the horizon at the row, and never anywhere else, so none jumps in
+ * from the top or bottom as the globe turns. Near the edge, where the lines bunch up,
+ * the ones that don't fit are left out. Near a pole, where all the lines meet, the row
+ * moves towards the equator until the hours have room, so they make a ring round it. They come and go with the lines' own switch
+ * (`sunTime`), not the name switch.
+ *
  * The dock's name switch (the `labels` setting) fades all of them out, and the pin
  * switch the city names and captions, which belong to the pins (see useFade). Country
  * names then take the space they leave. They stay built, but while they're all off
@@ -26,7 +39,14 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
-import { FileLoader, MeshBasicMaterial, PlaneGeometry, type Mesh, type Quaternion } from "three";
+import {
+  FileLoader,
+  MathUtils,
+  MeshBasicMaterial,
+  PlaneGeometry,
+  type Mesh,
+  type Quaternion,
+} from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
@@ -36,11 +56,13 @@ import { useMapMarkers } from "../hooks/useMapMarkers";
 import { countryNames } from "../i18n/countryNames";
 import { overlayMaterial } from "../lib/canvasTexture";
 import {
+  GLOBE_RADIUS,
   horizonOpacity,
   latLngToPosition,
   latLngToScreen,
   MIN_TAPPABLE_OPACITY,
   toFrame,
+  wrapLng,
 } from "../lib/geo";
 import {
   boxAt,
@@ -54,11 +76,20 @@ import {
   stepLabelFade,
 } from "../lib/labels";
 import { labelImage } from "../lib/labelTexture";
+import { besideLineBox, placeOnScreen } from "../lib/lineLabels";
 import { easedMorph } from "../lib/morph";
 import { noRaycast } from "../lib/noRaycast";
 import { EXPANDED_SCALE, markerBox } from "../lib/pinMarker";
 import { UiBounds } from "../lib/placement";
 import { RENDER_ORDER } from "../lib/renderOrder";
+import { skyDate } from "../lib/skyTime";
+import {
+  formatSunHour,
+  HOUR_DEG,
+  noonLongitude,
+  SUN_TIME_OFFSETS,
+  sunTimeHour,
+} from "../lib/sunTime";
 import { unitsPerPixel, zoomFromAltitude } from "../lib/zoom";
 import type { Activity } from "../sanity/groq/activities";
 import type { LatLng } from "../types/geo";
@@ -82,6 +113,35 @@ const MARKER_GAP_PX = LABEL_PADDING_PX + 1;
  * at the horizon doesn't push out the clearly visible names next to it.
  */
 const MIN_PLACED_OPACITY = MIN_TAPPABLE_OPACITY;
+
+/**
+ * Where the row of sun-time hours crosses the middle of the view: on the globe this far
+ * down the screen, a little under the middle the camera looks at...
+ */
+const HOUR_ROW_GLOBE = 0.55;
+/** ...and on the flat map this far above the bottom edge, clear of the zoom buttons. */
+const HOUR_ROW_FLAT_FROM_BOTTOM_PX = 96;
+/**
+ * Towards the poles the lines crowd together, as all of them meet there. Where two
+ * neighbouring hours would be closer than this on screen, the row moves towards the
+ * equator until they aren't: looking down on a pole, the hours make a ring round it...
+ */
+const HOUR_MIN_SPACING_PX = 56;
+/**
+ * ...or closer than this share of the most two lines are ever apart (at the equator,
+ * facing the camera), on a globe zoomed out so far that they never get 56 px apart.
+ */
+const HOUR_MIN_SPACING_SHARE = 0.7;
+/** The row's latitude is found along the meridian through the middle of the view, in these steps. */
+const HOUR_ROW_STEP_DEG = 1;
+/** The row is looked for up to this close to the poles. */
+const HOUR_ROW_MAX_LAT = 89;
+/**
+ * An hour only goes where its line is at least this far faded in over the horizon (see
+ * horizonOpacity), like the pins and names: half, so it comes in close to the globe's
+ * edge, but not on the very rim.
+ */
+const HOUR_MIN_OPACITY = 0.5;
 
 /** One name to place. */
 interface LabelItem {
@@ -189,6 +249,20 @@ export function Labels({ locations }: LabelsProps) {
     const keys = new Set(items.map((item) => item.key));
     for (const key of fades.current.keys()) if (!keys.has(key)) fades.current.delete(key);
   }, [items]);
+  // The sun-time hours, one per line, as degrees east of the noon line.
+  const hours = useMemo(
+    () =>
+      SUN_TIME_OFFSETS.map((offset) => ({
+        key: `hour:${offset}`,
+        offset,
+        image: labelImage(formatSunHour(sunTimeHour(offset), locale), "sunTimeHour"),
+      })),
+    [locale],
+  );
+  const hourMeshes = useRef(new Map<string, Mesh<PlaneGeometry, MeshBasicMaterial>>());
+  const hourFades = useRef(new Map<string, number>());
+  // Where each hour was last placed, so one that's left out fades out where it was.
+  const hourBoxes = useRef(new Map<string, ScreenBox>());
   const [placer] = useState(() => new LabelPlacer());
   const [ui] = useState(() => new UiBounds());
   // The countries named at their own label point this frame, which need no caption.
@@ -198,9 +272,11 @@ export function Labels({ locations }: LabelsProps) {
   const pinsFade = useFade(pinsShown);
   const labelsShown = useSettingsStore((s) => s.labels);
   const labelsFade = useFade(labelsShown);
+  const sunTimeShown = useSettingsStore((s) => s.sunTime);
+  const sunTimeFade = useFade(sunTimeShown);
   // Last frame's fades, which are below 1 while a layer is being switched on. This
   // frame's isn't with reduced motion: that goes straight from 0 to 1.
-  const lastFades = useRef({ pins: 1, labels: 1 });
+  const lastFades = useRef({ pins: 1, labels: 1, sunTime: 1 });
 
   useFrame(({ camera, size }, delta) => {
     // The name boxes debug overlay's list, while it's on: this frame's boxes, from scratch.
@@ -208,14 +284,23 @@ export function Labels({ locations }: LabelsProps) {
     if (debugBoxes) debugBoxes.length = 0;
     const labelsComing = labelsShown && lastFades.current.labels < 1;
     const pinsComing = pinsShown && lastFades.current.pins < 1;
+    const sunTimeComing = sunTimeShown && lastFades.current.sunTime < 1;
     lastFades.current.labels = labelsFade.current;
     lastFades.current.pins = pinsFade.current;
-    if (labelsFade.current === 0) {
+    lastFades.current.sunTime = sunTimeFade.current;
+    const namesOff = labelsFade.current === 0;
+    const hoursOff = sunTimeFade.current === 0;
+    // Places are given out anew when they're switched back on.
+    if (namesOff) {
       for (const mesh of meshes.current.values()) mesh.visible = false;
-      // Places are given out anew when they're switched back on.
       fades.current.clear();
-      return;
     }
+    if (hoursOff) {
+      for (const mesh of hourMeshes.current.values()) mesh.visible = false;
+      hourFades.current.clear();
+      hourBoxes.current.clear();
+    }
+    if (namesOff && hoursOff) return;
     const s = useMapStore.getState();
     const morph = easedMorph(s);
     const zoom = zoomFromAltitude(s.altitude, size.height);
@@ -252,6 +337,100 @@ export function Labels({ locations }: LabelsProps) {
       }
     }
 
+    // The latitude at height `y` on screen along the meridian `lng`, or null where it
+    // doesn't get there on this side of the horizon.
+    const latitudeAt = (lng: number, y: number) => {
+      let last: ScreenPoint | null = null;
+      for (let lat = -HOUR_ROW_MAX_LAT; lat <= HOUR_ROW_MAX_LAT; lat += HOUR_ROW_STEP_DEG) {
+        const point = project({ lat, lng })?.point ?? null;
+        if (point && last && last.y >= y !== point.y >= y) {
+          return lat - HOUR_ROW_STEP_DEG * (1 - (last.y - y) / (last.y - point.y));
+        }
+        last = point;
+      }
+      return null;
+    };
+
+    // How far apart two neighbouring hours would be on the row at `lat`, in the middle of
+    // the view. 0 where either is over the horizon.
+    const hourSpacing = (lat: number) => {
+      const a = project({ lat, lng: s.center.lng });
+      const b = project({ lat, lng: s.center.lng + HOUR_DEG });
+      return a && b ? Math.hypot(b.point.x - a.point.x, b.point.y - a.point.y) : 0;
+    };
+
+    // The row's latitude: where the meridian through the middle of the view crosses
+    // height `y`, or nearest the pole the camera is over when it doesn't (looking down on
+    // a pole). Then moved towards the equator while the hours would be too close.
+    const rowLatitude = (y: number) => {
+      let lat = latitudeAt(s.center.lng, y) ?? Math.sign(s.center.lat) * HOUR_ROW_MAX_LAT;
+      const widest = (GLOBE_RADIUS * HOUR_DEG * MathUtils.DEG2RAD) / scale;
+      const minSpacing = Math.min(HOUR_MIN_SPACING_PX, HOUR_MIN_SPACING_SHARE * widest);
+      while (lat !== 0 && hourSpacing(lat) < minSpacing) {
+        const step = Math.min(HOUR_ROW_STEP_DEG, Math.abs(lat));
+        lat -= Math.sign(lat) * step;
+      }
+      return lat;
+    };
+
+    // Places an hour upright just east of its line (west where there's no room), where
+    // the line crosses the row's latitude, clear of the line however it runs on screen.
+    // Returns its box, or null where it doesn't fit.
+    const placeHour = (lat: number, lng: number, image: LabelImage) => {
+      const seen = project({ lat, lng });
+      if (!seen || seen.opacity < HOUR_MIN_OPACITY) return null;
+      const at = (dLat: number, dLng: number) => {
+        const p = toFrame(lat + dLat, lng + dLng, s);
+        return latLngToScreen(p.lat, p.lng, morph, camera, size);
+      };
+      const north = at(HOUR_ROW_STEP_DEG, 0);
+      const south = at(-HOUR_ROW_STEP_DEG, 0);
+      const direction = { x: north.x - south.x, y: north.y - south.y };
+      const east = at(0, HOUR_ROW_STEP_DEG);
+      for (const otherSide of [false, true]) {
+        const box = besideLineBox(seen.point, direction, east, image, otherSide);
+        const whole =
+          box.left >= 0 && box.right <= size.width && box.top >= 0 && box.bottom <= size.height;
+        if (whole && placer.tryPlace(box)) return box;
+      }
+      return null;
+    };
+
+    if (!hoursOff) {
+      const noon = noonLongitude(skyDate(s.skyTimeOffsetMs));
+      const rowY = MathUtils.lerp(
+        HOUR_ROW_GLOBE * size.height,
+        size.height - HOUR_ROW_FLAT_FROM_BOTTOM_PX,
+        morph,
+      );
+      const rowLat = rowLatitude(rowY);
+      for (const hour of hours) {
+        const mesh = hourMeshes.current.get(hour.key);
+        if (!mesh) continue;
+        const box = placeHour(rowLat, wrapLng(noon + hour.offset), hour.image);
+        if (box) {
+          hourBoxes.current.set(hour.key, box);
+          debugBoxes?.push({ kind: "placed", box });
+        }
+        const placedFade = stepLabelFade(
+          hourFades.current.get(hour.key) ?? 0,
+          box !== null,
+          delta,
+          sunTimeComing,
+        );
+        hourFades.current.set(hour.key, placedFade);
+        const shown = box ?? hourBoxes.current.get(hour.key);
+        const opacity = Math.min(placedFade, sunTimeFade.current);
+        mesh.visible = opacity > 0 && shown !== undefined;
+        if (!mesh.visible || !shown) continue;
+        mesh.material.opacity = opacity;
+        // A new language only swaps the texture, as for the names.
+        mesh.material.map = hour.image.texture;
+        placeOnScreen(mesh, shown, camera, size, s.altitude);
+      }
+    }
+
+    if (namesOff) return;
     for (const item of items) {
       const mesh = meshes.current.get(item.key);
       if (!mesh) continue;
@@ -308,6 +487,23 @@ export function Labels({ locations }: LabelsProps) {
           }}
         />
       ))}
+      {hours.map((hour) => (
+        <Label
+          key={hour.key}
+          item={{
+            image: hour.image,
+            // Centred on its box: placeOnScreen puts the middle there.
+            offset: { x: -hour.image.width / 2, y: -hour.image.height / 2 },
+            renderOrder: RENDER_ORDER.sunTimeLabel,
+          }}
+          register={(mesh) => {
+            hourMeshes.current.set(hour.key, mesh);
+            return () => {
+              if (hourMeshes.current.get(hour.key) === mesh) hourMeshes.current.delete(hour.key);
+            };
+          }}
+        />
+      ))}
     </>
   );
 }
@@ -323,7 +519,7 @@ function placeBillboard(mesh: Mesh, at: LatLng, morph: number, facing: Quaternio
 }
 
 interface LabelProps {
-  item: LabelItem;
+  item: Pick<LabelItem, "image" | "offset" | "renderOrder">;
   /** Hands the parent the mesh to place every frame. Returns the cleanup. */
   register: (mesh: Mesh<PlaneGeometry, MeshBasicMaterial>) => () => void;
 }

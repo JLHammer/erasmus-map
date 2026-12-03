@@ -119,6 +119,14 @@ export const SETTINGS = {
     place: "rightDock",
     default: false,
   },
+  /** A line for every hour of local sun time, following the sun (lib/sunTime.ts). */
+  sunTime: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "rightDock",
+    default: false,
+  },
   pins: {
     kind: "switch",
     group: "map",

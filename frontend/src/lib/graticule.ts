@@ -74,6 +74,11 @@ export function graticuleLines(stepDeg: number, { skipZero = false } = {}): GeoL
   return collection([...lats.map(parallel), ...lngs.map(meridian)]);
 }
 
+/** Lines of longitude from pole to pole, one at each of `lngs`, e.g. the sun-time lines. */
+export function meridianLines(lngs: readonly number[]): GeoLineCollection {
+  return collection(lngs.map(meridian));
+}
+
 /** The equator, the tropics, the polar circles and the prime meridian. */
 export function specialLines(): GeoLineCollection {
   return collection([...SPECIAL_LATITUDES.map(parallel), meridian(PRIME_MERIDIAN)]);

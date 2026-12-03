@@ -14,6 +14,10 @@
  * are far apart in frame longitude is moved outside the screen. On the globe itself
  * nothing is hidden, so there are no gaps when the user turns round to where the cut was.
  *
+ * A layer can also be turned about the poles by a longitude shift (uLngShift), set
+ * every frame: the sun-time lines (scene/SunTime.tsx) are made once and turned to
+ * follow the sun. Every other layer leaves it at 0.
+ *
  * It edits the shader text of three-stdlib's LineMaterial (which drei uses), so it
  * checks that the lines it replaces are still there and fails loudly if an update
  * changed them.
@@ -23,6 +27,12 @@ import type { ShaderMaterial } from "three";
 
 import { GLOBE_RADIUS } from "../../lib/geo";
 import { geoGlsl, type FrameUniforms } from "./geo";
+
+/** The line shader's uniforms: the frame's, and the layer's longitude shift. */
+export interface GeoLineUniforms extends FrameUniforms {
+  /** In radians, added to every point's longitude. 0 for a layer that stays put. */
+  uLngShift: { value: number };
+}
 
 const MAIN = "void main() {";
 const START = "vec4 start = modelViewMatrix * vec4( instanceStart, 1.0 );";
@@ -34,13 +44,19 @@ const geoLinePars = /* glsl */ `
   uniform float uRadius;
   uniform float uCentralMeridian; // radians
   uniform float uOriginLat; // radians
+  uniform float uLngShift; // radians
 
   ${geoGlsl}
+
+  // A (lat, lng, height) point in the projection frame, as (lat, lng) in radians.
+  vec2 geoLineFrame(vec3 p) {
+    return geoToFrame(radians(p.x), radians(p.y) + uLngShift, uCentralMeridian, uOriginLat);
+  }
 
   // A (lat, lng, height) point, in degrees and world units, to its position at the
   // current morph, lifted off the surface along the normal.
   vec3 geoLinePoint(vec3 p) {
-    vec2 f = geoToFrame(radians(p.x), radians(p.y), uCentralMeridian, uOriginLat);
+    vec2 f = geoLineFrame(p);
     return geoPosition(f.x, f.y, uMorph, uRadius) + geoNormal(f.x, f.y, uMorph) * p.z;
   }
 
@@ -48,8 +64,8 @@ const geoLinePars = /* glsl */ `
   // though a segment is at most a couple of degrees long. That's the one across the
   // frame's antimeridian (the cut), or one right by a frame pole.
   bool geoCrossesAntimeridian(vec3 a, vec3 b) {
-    float lngA = geoToFrame(radians(a.x), radians(a.y), uCentralMeridian, uOriginLat).y;
-    float lngB = geoToFrame(radians(b.x), radians(b.y), uCentralMeridian, uOriginLat).y;
+    float lngA = geoLineFrame(a).y;
+    float lngB = geoLineFrame(b).y;
     return abs(lngB - lngA) > 0.5;
   }
 `;
@@ -69,9 +85,11 @@ function replaceOnce(source: string, search: string, replacement: string) {
  * Returns its uniforms. Calling it again on the same material returns the same
  * uniforms (React runs effects twice in dev).
  */
-export function makeGeoLineMaterial(material: ShaderMaterial): FrameUniforms {
-  const { uMorph, uCentralMeridian, uOriginLat } = material.uniforms;
-  if (uMorph && uCentralMeridian && uOriginLat) return { uMorph, uCentralMeridian, uOriginLat };
+export function makeGeoLineMaterial(material: ShaderMaterial): GeoLineUniforms {
+  const { uMorph, uCentralMeridian, uOriginLat, uLngShift } = material.uniforms;
+  if (uMorph && uCentralMeridian && uOriginLat && uLngShift) {
+    return { uMorph, uCentralMeridian, uOriginLat, uLngShift };
+  }
 
   let shader = material.vertexShader;
   shader = replaceOnce(shader, MAIN, `${geoLinePars}\n${MAIN}`);
@@ -88,10 +106,11 @@ export function makeGeoLineMaterial(material: ShaderMaterial): FrameUniforms {
     `${OUTPUT}\n if ( uMorph > 0.0 && geoCrossesAntimeridian( instanceStart, instanceEnd ) ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );`,
   );
 
-  const uniforms: FrameUniforms = {
+  const uniforms: GeoLineUniforms = {
     uMorph: { value: 0 },
     uCentralMeridian: { value: 0 },
     uOriginLat: { value: 0 },
+    uLngShift: { value: 0 },
   };
   Object.assign(material.uniforms, uniforms, { uRadius: { value: GLOBE_RADIUS } });
   material.vertexShader = shader;
