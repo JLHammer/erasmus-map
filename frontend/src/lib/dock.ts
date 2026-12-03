@@ -21,9 +21,9 @@ import type { DockSide } from "../types/settings";
 export const INSTANT_TRANSITION = { duration: 0 };
 
 /**
- * Marks the docks and their icons in the page, with the side as its value. Touches on
- * them don't count as using the screen (useTouchTracking), so their switches don't stop
- * the idle spin or each other, and they don't close the other dock (ui/Dock.tsx).
+ * Marks the docks and their icons in the page, with the side as its value. A touch on
+ * them doesn't close the other dock (ui/Dock.tsx), and one outside them closes them
+ * without stopping the idle spin (useTouchTracking).
  */
 export const DOCK_ATTRIBUTE = "data-dock";
 

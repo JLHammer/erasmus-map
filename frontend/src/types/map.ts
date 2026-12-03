@@ -135,16 +135,24 @@ export interface MapUiState {
   /** A finger (or mouse button) is down. Background refetches wait until it lifts. */
   isTouching: boolean;
   /**
-   * performance.now() of the last touch start or end on the screen (the map, a panel
-   * or a button, not the dock: see useTouchTracking), for the idle reset and the idle spin.
+   * performance.now() of the last touch start or end anywhere on the screen (the map,
+   * a panel, a button or a dock: see useTouchTracking), for the idle reset.
    */
   lastTouchAt: number;
+  /** A finger (or mouse button) is down on the scene, the globe or flat map itself. */
+  touchingScene: boolean;
   /**
-   * The last touch to start closed the docks or the sky calendar (a touch anywhere
-   * outside them while one was open). It still does whatever it touched, but doesn't
-   * count as using the screen, so a visitor folding them away doesn't stop the idle
-   * spin: the next touch does. Unless it turns into a drag or a pinch on the map (see
-   * claimTouch).
+   * performance.now() of the last touch start or end on the scene, for the idle spin:
+   * only a touch on the map stops it, never one on a button, a panel or a dock.
+   */
+  sceneTouchAt: number;
+  /**
+   * The last touch to start closed something: the docks or the sky calendar (a touch
+   * anywhere outside them while one was open), or the information, settings,
+   * accessibility or credits panel (a touch on the scene while one was open). It still
+   * does whatever it touched, but doesn't count as using the screen, so a visitor
+   * closing something doesn't stop the idle spin: the next touch does. Unless it turns
+   * into a drag or a pinch on the map (see claimTouch).
    */
   closingTouch: boolean;
 }

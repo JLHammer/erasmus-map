@@ -7,7 +7,6 @@
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import styled from "styled-components";
 
-import { SPIN_IGNORE_ATTRIBUTE } from "../lib/idleSpin";
 import { KEEP_CLEAR_ATTRIBUTE, ROUND_BUTTON_SIZE_PX } from "../lib/placement";
 import { DRAG_SLOP_PX, dragKnob, dragSide, grabPoint, knobRest, tapSide } from "../lib/toggle";
 import { darkGlass } from "../styles/darkGlass";
@@ -121,7 +120,7 @@ export function Toggle({ options, onRight, label, lang, onToggle, className }: T
       lang={lang}
       aria-label={label}
       data-dragging={dragging || undefined}
-      {...{ [SPIN_IGNORE_ATTRIBUTE]: "", [KEEP_CLEAR_ATTRIBUTE]: "" }}
+      {...{ [KEEP_CLEAR_ATTRIBUTE]: "" }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}

@@ -294,7 +294,10 @@ await pins.tap();
 const lng = () => page.evaluate(() => window.__store.getState().center.lng);
 const leaveAlone = () =>
   page.evaluate(() => {
-    window.__store.setState({ lastTouchAt: performance.now() - 40_000 });
+    window.__store.setState({
+      lastTouchAt: performance.now() - 40_000,
+      sceneTouchAt: performance.now() - 40_000,
+    });
   });
 await page.mouse.move(960, 300);
 await leaveAlone();
@@ -435,7 +438,10 @@ log("back on the globe", { right: await switches.count(), moveIcon: await moveBu
 // rests in the dock's outer padding, so lifting it switches nothing.
 const pretendQuiet = () =>
   page.evaluate(() => {
-    window.__store.setState({ lastTouchAt: performance.now() - 40_000 });
+    window.__store.setState({
+      lastTouchAt: performance.now() - 40_000,
+      sceneTouchAt: performance.now() - 40_000,
+    });
   });
 await openDock("right");
 const barBox = await boxOf(right);
@@ -460,7 +466,10 @@ await closeQuietly();
 await openDock("right");
 await openDock("left");
 await page.evaluate(() => {
-  window.__store.setState({ lastTouchAt: performance.now() - 40_000 });
+  window.__store.setState({
+    lastTouchAt: performance.now() - 40_000,
+    sceneTouchAt: performance.now() - 40_000,
+  });
 });
 await page.waitForTimeout(29_000);
 log("still open just before 30 s", await docksOpen());

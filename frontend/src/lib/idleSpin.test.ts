@@ -15,7 +15,7 @@ import {
 const resting: SpinState = {
   view: "globe",
   morphProgress: 0,
-  isTouching: false,
+  touchingScene: false,
   closingTouch: false,
   expandedLocationIds: [],
   returnTo: null,
@@ -58,9 +58,9 @@ describe("maySpin", () => {
   it("waits while anything is going on", () => {
     expect(maySpin({ ...resting, view: "flat" })).toBe(false);
     expect(maySpin({ ...resting, morphProgress: 0.01 })).toBe(false);
-    expect(maySpin({ ...resting, isTouching: true })).toBe(false);
-    // Unless that finger only folded the docks away.
-    expect(maySpin({ ...resting, isTouching: true, closingTouch: true })).toBe(true);
+    expect(maySpin({ ...resting, touchingScene: true })).toBe(false);
+    // Unless that finger only closed a dock, the calendar or a panel.
+    expect(maySpin({ ...resting, touchingScene: true, closingTouch: true })).toBe(true);
     expect(maySpin({ ...resting, expandedLocationIds: ["a"] })).toBe(false);
     expect(maySpin({ ...resting, returnTo: { center: { lat: 0, lng: 0 }, altitude: 2 } })).toBe(
       false,

@@ -111,8 +111,8 @@ export function Dock({ side }: { side: DockSide }) {
   useEffect(() => {
     if (!dockOpen) return;
     const close = () => useMapStore.getState().setDockOpen(side, false);
-    // performance.now() of the last use of either dock, which doesn't count as a touch on
-    // the screen. Opening counts, so it doesn't close at once after a quiet spell.
+    // performance.now() of the last use of either dock. Opening counts, so it doesn't
+    // close at once after a quiet spell.
     let lastUse = performance.now();
     // A finger (or mouse button) held down on the dock, and a mouse resting over it:
     // it never closes on its own while either lasts, and the wait starts when they end.

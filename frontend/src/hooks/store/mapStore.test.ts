@@ -589,6 +589,80 @@ describe("touch", () => {
   });
 });
 
+describe("scene touches", () => {
+  it("note the time for the idle spin as well as the idle reset", () => {
+    const s = useMapStore.getState();
+    s.sceneTouchStart(1000);
+    expect(useMapStore.getState()).toMatchObject({
+      isTouching: true,
+      touchingScene: true,
+      lastTouchAt: 1000,
+      sceneTouchAt: 1000,
+    });
+    s.sceneTouchEnd(1500);
+    expect(useMapStore.getState()).toMatchObject({
+      isTouching: false,
+      touchingScene: false,
+      lastTouchAt: 1500,
+      sceneTouchAt: 1500,
+    });
+  });
+
+  it("leave the spin alone for a touch elsewhere, like a button or a panel", () => {
+    const s = useMapStore.getState();
+    useMapStore.setState({ sceneTouchAt: 100 });
+    s.noteTouch(2000);
+    s.claimTouch(2100);
+    expect(useMapStore.getState()).toMatchObject({ lastTouchAt: 2100, sceneTouchAt: 100 });
+  });
+
+  it("don't count a closing touch on the scene, only the next one", () => {
+    const s = useMapStore.getState();
+    useMapStore.setState({ lastTouchAt: 100, sceneTouchAt: 100 });
+    s.beginTouch(true);
+    s.sceneTouchStart(200);
+    s.sceneTouchEnd(300);
+    expect(useMapStore.getState()).toMatchObject({ lastTouchAt: 100, sceneTouchAt: 100 });
+    s.beginTouch(false);
+    s.sceneTouchStart(400);
+    expect(useMapStore.getState()).toMatchObject({ lastTouchAt: 400, sceneTouchAt: 400 });
+  });
+
+  it("count a closing touch claimed by a drag on the scene", () => {
+    const s = useMapStore.getState();
+    useMapStore.setState({ lastTouchAt: 100, sceneTouchAt: 100 });
+    s.beginTouch(true);
+    s.sceneTouchStart(200);
+    s.claimTouch(250, true);
+    expect(useMapStore.getState()).toMatchObject({
+      closingTouch: false,
+      lastTouchAt: 250,
+      sceneTouchAt: 250,
+    });
+  });
+});
+
+describe("closePanels", () => {
+  it("closes the information, settings, accessibility and credits panels", () => {
+    const s = useMapStore.getState();
+    useMapStore.setState({ settingsOpen: true, creditsOpen: true });
+    s.closePanels();
+    expect(useMapStore.getState()).toMatchObject({
+      infoOpen: false,
+      settingsOpen: false,
+      accessibilityOpen: false,
+      creditsOpen: false,
+    });
+  });
+
+  it("leaves the news drawer open", () => {
+    const s = useMapStore.getState();
+    useMapStore.setState({ newsOpen: true, infoOpen: true });
+    s.closePanels();
+    expect(useMapStore.getState()).toMatchObject({ newsOpen: true, infoOpen: false });
+  });
+});
+
 describe("sky calendar and sky time", () => {
   it("toggles the calendar", () => {
     const s = useMapStore.getState();

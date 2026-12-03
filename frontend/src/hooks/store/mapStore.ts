@@ -124,15 +124,27 @@ export interface MapState extends CameraState, MapUiState {
    */
   noteTouch: (timeMs?: number) => void;
   /**
+   * A finger goes down on, or the last lifts off, the scene: like touchStart and
+   * touchEnd, and it also stops the idle spin (sceneTouchAt), unless it's a closing touch.
+   */
+  sceneTouchStart: (timeMs?: number) => void;
+  sceneTouchEnd: (timeMs?: number) => void;
+  /**
    * A touch starts, before anything else hears of it (useTouchTracking): whether it
    * closes something (see closingTouch).
    */
   beginTouch: (closes: boolean) => void;
   /**
-   * Counts the touch as use of the screen after all, even a closing one: the map was
-   * dragged, pinched or switched between 2D and 3D, or a key was pressed.
+   * Counts the touch as use of the screen after all, even a closing one: a zoom button,
+   * a key or the wheel. `onScene`: it also stops the idle spin, as the map was dragged,
+   * pinched or switched between 2D and 3D.
    */
-  claimTouch: (timeMs?: number) => void;
+  claimTouch: (timeMs?: number, onScene?: boolean) => void;
+  /**
+   * A tap on the scene: closes the information, settings, accessibility and credits
+   * panels (scene/BackgroundTap.tsx).
+   */
+  closePanels: () => void;
   /**
    * Idle reset: closes the activity panel, the information, settings, accessibility and
    * credits panels, the docks and the sky calendar, puts the sky back to the real time,
@@ -209,6 +221,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
   skyTimeOffsetMs: 0,
   isTouching: false,
   lastTouchAt: 0,
+  touchingScene: false,
+  sceneTouchAt: 0,
   closingTouch: false,
   ...initialCamera(),
 
@@ -338,10 +352,32 @@ export const useMapStore = create<MapState>()((set, get) => ({
     set((s) => ({ isTouching: false, ...(!s.closingTouch && { lastTouchAt: timeMs }) })),
   noteTouch: (timeMs = performance.now()) =>
     set((s) => (!s.closingTouch && timeMs > s.lastTouchAt ? { lastTouchAt: timeMs } : s)),
+  sceneTouchStart: (timeMs = performance.now()) =>
+    set((s) => ({
+      isTouching: true,
+      touchingScene: true,
+      ...(!s.closingTouch && { lastTouchAt: timeMs, sceneTouchAt: timeMs }),
+    })),
+  sceneTouchEnd: (timeMs = performance.now()) =>
+    set((s) => ({
+      isTouching: false,
+      touchingScene: false,
+      ...(!s.closingTouch && { lastTouchAt: timeMs, sceneTouchAt: timeMs }),
+    })),
   beginTouch: (closingTouch) =>
     set((s) => (s.closingTouch === closingTouch ? s : { closingTouch })),
-  claimTouch: (timeMs = performance.now()) =>
-    set((s) => ({ closingTouch: false, lastTouchAt: Math.max(timeMs, s.lastTouchAt) })),
+  claimTouch: (timeMs = performance.now(), onScene = false) =>
+    set((s) => ({
+      closingTouch: false,
+      lastTouchAt: Math.max(timeMs, s.lastTouchAt),
+      ...(onScene && { sceneTouchAt: Math.max(timeMs, s.sceneTouchAt) }),
+    })),
+  closePanels: () =>
+    set((s) =>
+      s.infoOpen || s.settingsOpen || s.accessibilityOpen || s.creditsOpen
+        ? { infoOpen: false, settingsOpen: false, accessibilityOpen: false, creditsOpen: false }
+        : s,
+    ),
   resetView: () => {
     const s = get();
     const resting = s.returnTo === null && s.morphProgress === (s.view === "flat" ? 1 : 0);

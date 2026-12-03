@@ -146,7 +146,12 @@ await page.context().close();
 for (const time of ["2026-12-21T12:00:00Z", "2027-03-20T12:00:00Z", "2027-06-21T12:00:00Z"]) {
   const { page, errors } = await openAt(time);
   const center = () => page.evaluate(() => window.__store.getState().center);
-  await page.evaluate(() => window.__store.setState({ lastTouchAt: performance.now() - 40_000 }));
+  await page.evaluate(() =>
+    window.__store.setState({
+      lastTouchAt: performance.now() - 40_000,
+      sceneTouchAt: performance.now() - 40_000,
+    }),
+  );
   const lats = [];
   for (let i = 0; i < 7; i++) {
     lats.push(Math.round((await center()).lat * 10) / 10);

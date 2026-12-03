@@ -32,7 +32,7 @@ import { subsolarPoint } from "./sun";
 export interface SpinState
   extends
     Pick<CameraState, "morphProgress" | "returnTo" | "flickVelocity">,
-    Pick<MapUiState, "view" | "isTouching" | "closingTouch" | "expandedLocationIds"> {}
+    Pick<MapUiState, "view" | "touchingScene" | "closingTouch" | "expandedLocationIds"> {}
 
 /**
  * How long nobody may touch the screen before the globe starts turning. Short, so the
@@ -56,18 +56,12 @@ const LATITUDE_EASE_SECONDS = 3;
 /** The easing itself fades in over this long, so the globe doesn't jolt when the spin starts. */
 const LATITUDE_RAMP_SECONDS = 2;
 
-/**
- * Marks something in the page whose touches don't count as using the screen
- * (useTouchTracking), and so don't stop the spin: the toggles (ui/Toggle.tsx).
- */
-export const SPIN_IGNORE_ATTRIBUTE = "data-spin-ignore";
-
 /** True when the map is resting on the globe with nothing going on, so it may spin. */
 export function maySpin(s: SpinState) {
   return (
     s.view === "globe" &&
     s.morphProgress === 0 &&
-    (!s.isTouching || s.closingTouch) &&
+    (!s.touchingScene || s.closingTouch) &&
     s.expandedLocationIds.length === 0 &&
     s.returnTo === null &&
     s.flickVelocity.x === 0 &&
@@ -80,9 +74,9 @@ export function maySpin(s: SpinState) {
  * touch, or right when it was switched on (`switchedOnAt`), as long as nothing has
  * been touched since. A touch after that brings the usual wait back.
  */
-export function spinStartsAt(lastTouchAt: number, switchedOnAt: number | null) {
-  const afterIdle = lastTouchAt + IDLE_SPIN_DELAY_MS;
-  return switchedOnAt !== null && switchedOnAt >= lastTouchAt
+export function spinStartsAt(sceneTouchAt: number, switchedOnAt: number | null) {
+  const afterIdle = sceneTouchAt + IDLE_SPIN_DELAY_MS;
+  return switchedOnAt !== null && switchedOnAt >= sceneTouchAt
     ? Math.min(afterIdle, switchedOnAt)
     : afterIdle;
 }

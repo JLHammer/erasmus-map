@@ -10,9 +10,11 @@
  * While a view switch runs (see viewSwitch.ts), drag, pinch and wheel do nothing,
  * so hands on the screen can't fight the animation. The toggle still works.
  *
- * The touch that closes the docks doesn't count as using the screen (mapStore's
- * closingTouch), so the idle spin keeps turning. A tap still does what it does, but a
- * drag or a pinch moves the map, so then it counts after all.
+ * Only touches here, on the scene, stop the idle spin (mapStore's sceneTouchAt), and
+ * not one that closes something (mapStore's closingTouch), so the spin keeps turning
+ * while a visitor folds a dock or a panel away. A tap still does what it does, but a
+ * drag or a pinch moves the map, so then it counts after all. The wheel zooms, like
+ * the zoom buttons, without stopping it.
  */
 
 import { useRef } from "react";
@@ -34,7 +36,7 @@ export function TouchControls() {
   const release = (event: PointerEvent) => {
     pointers.current.delete(event.pointerId);
     if (pointers.current.size === 0) {
-      useMapStore.getState().touchEnd(event.timeStamp);
+      useMapStore.getState().sceneTouchEnd(event.timeStamp);
     }
   };
 
@@ -43,7 +45,7 @@ export function TouchControls() {
       onPointerDown: ({ event }) => {
         pointers.current.add(event.pointerId);
         const s = useMapStore.getState();
-        s.touchStart(event.timeStamp);
+        s.sceneTouchStart(event.timeStamp);
         s.setCamera({ flickVelocity: STILL }); // a finger on a gliding globe catches it
       },
       onPointerUp: ({ event }) => release(event),
@@ -63,7 +65,7 @@ export function TouchControls() {
         if (pinching) return cancel();
         if (tap) return;
         const s = useMapStore.getState();
-        if (s.closingTouch && Math.hypot(mx, my) > TAP_SLOP_PX) s.claimTouch(event.timeStamp);
+        if (s.closingTouch && Math.hypot(mx, my) > TAP_SLOP_PX) s.claimTouch(event.timeStamp, true);
         if (isSwitching(s)) return;
         s.setCamera({
           center: panCenter(s.center, dx, dy, s.altitude, easedMorph(s), viewportHeight),
@@ -74,7 +76,7 @@ export function TouchControls() {
       // Altitude follows the fingers from where the pinch started, so the ground scales with them.
       onPinch: ({ event, da: [spread], first, memo }) => {
         const s = useMapStore.getState();
-        if (s.closingTouch) s.claimTouch(event.timeStamp);
+        if (s.closingTouch) s.claimTouch(event.timeStamp, true);
         if (isSwitching(s)) return; // no memo, so a pinch still going afterwards starts afresh
         const start: { altitude: number; spread: number } =
           first || !memo ? { altitude: s.altitude, spread } : memo;

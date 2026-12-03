@@ -1,6 +1,8 @@
 /*
  * BackgroundTap: a tap that hits no pin collapses the expanded location and closes
- * the activity panel and the information panel.
+ * the activity panel and the information, settings, accessibility, credits and debug
+ * panels (lib/sceneTap.ts).
+ * A tap that closes one of those doesn't stop the idle spin (useTouchTracking).
  *
  * It replaces the Canvas's onPointerMissed, which only fires when the pointer moved
  * at most 2 px (hard-coded in R3F). Pins accept taps that move up to TAP_SLOP_PX,
@@ -20,6 +22,7 @@ import { Vector3, type Intersection, type Object3D, type Raycaster } from "three
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { TAP_SLOP_PX } from "../lib/controls";
+import { closeSceneTapPanels } from "../lib/sceneTap";
 
 /** Farther than anything in the scene (the camera's far plane is 100). */
 const BEHIND_EVERYTHING = 1e6;
@@ -36,7 +39,10 @@ function hitBehindEverything(this: Object3D, raycaster: Raycaster, intersects: I
 function handleClick(event: ThreeEvent<MouseEvent>) {
   // delta: how far the pointer moved between down and up, in pixels. A drag isn't a tap.
   if (event.delta > TAP_SLOP_PX) return;
-  useMapStore.getState().expandLocation(null);
+  const s = useMapStore.getState();
+  s.expandLocation(null);
+  s.closePanels();
+  closeSceneTapPanels();
 }
 
 export function BackgroundTap() {

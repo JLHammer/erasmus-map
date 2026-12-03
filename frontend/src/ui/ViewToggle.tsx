@@ -20,12 +20,13 @@ const VIEW_ICONS: [ReactNode, ReactNode] = [
 ];
 
 /**
- * Switches the view, which counts as using the screen (the toggle's touches don't),
- * even when the same touch closed the docks.
+ * Switches the view, which counts as using the map itself even when the same touch
+ * closed something, as the view changes under the visitor's finger. Back on the globe
+ * the idle spin carries on straight away (scene/CameraRig.tsx).
  */
 const switchView = () => {
   const s = useMapStore.getState();
-  s.claimTouch();
+  s.claimTouch(performance.now(), true);
   s.toggleView();
 };
 

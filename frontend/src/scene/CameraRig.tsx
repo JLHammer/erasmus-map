@@ -93,7 +93,7 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
       center = panCenter(center, glide.dx, glide.dy, altitude, easedMorph(s), size.height);
       flickVelocity = glide.stopped ? STILL : glide.velocity;
     } else if (spinOn && maySpin(s)) {
-      const speed = idleSpinSpeed(now - spinStartsAt(s.lastTouchAt, spinSwitchedOnAt.current));
+      const speed = idleSpinSpeed(now - spinStartsAt(s.sceneTouchAt, spinSwitchedOnAt.current));
       if (speed > 0) {
         spinning = true;
         center = spinCenter(

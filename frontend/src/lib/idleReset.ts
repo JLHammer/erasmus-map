@@ -8,8 +8,7 @@
  * expanded location collapses, the news list opens, the flat
  * map folds back into the globe and the idle spin is switched back on (mapStore's
  * resetView, and the idleSpin setting). It waits while anything still moves and while
- * a dock is open, as the docks' switches don't count as touches and the docks close by
- * themselves (ui/Dock.tsx).
+ * a dock is open, until the dock closes by itself (ui/Dock.tsx).
  *
  * The camera stays over the spot where the visitor left it, so the globe doesn't fly
  * home, but goes back to the default zoom: on the spot on the globe, or as the flat map

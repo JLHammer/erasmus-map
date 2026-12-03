@@ -35,7 +35,11 @@ const turns = async (ms = 600) => {
 // the spin starts at once.
 const leaveAlone = () =>
   page.evaluate(
-    (ms) => window.__store.setState({ lastTouchAt: performance.now() - ms }),
+    (ms) =>
+      window.__store.setState({
+        lastTouchAt: performance.now() - ms,
+        sceneTouchAt: performance.now() - ms,
+      }),
     (TIMING.idleSpinMs + TIMING.idleResetMs) / 2,
   );
 const cdp = await page.context().newCDPSession(page);
@@ -47,13 +51,33 @@ const pointOn = async (toggle: Locator, fraction: number) => {
   return { x: box.x + box.width * fraction, y: box.y + box.height / 2 };
 };
 
-await page.touchscreen.tap(960, 60);
+await page.touchscreen.tap(960, 300);
 log(
   `turns in the first ${(TIMING.idleSpinMs - 1000) / 1000} s`,
   await turns(TIMING.idleSpinMs - 1000),
 );
 await page.waitForTimeout(1500);
 log(`turns after ${(TIMING.idleSpinMs + 500) / 1000} s`, await turns());
+
+// Only a touch on the scene stops it: not a zoom button, nor a panel's button. Nor a tap on the scene that closes a panel: the next one does.
+const creditsOpen = () => page.evaluate(() => window.__store.getState().creditsOpen);
+await page.getByRole("button", { name: /^(zoom ind|zoom in)$/i }).tap();
+log("zoom button tapped: turns", await turns());
+await page.getByRole("button", { name: /^(kreditering|credits)$/i }).tap();
+log("credits opened: turns", [await turns(), await creditsOpen()]);
+await page.touchscreen.tap(960, 300);
+log("scene tap closing credits: turns", [await turns(), await creditsOpen()]);
+await page.touchscreen.tap(960, 300);
+log("next scene tap: turns", await turns());
+// The debug panel the same way.
+const debugPanel = page.locator("#debug-panel");
+await leaveAlone();
+await page.getByRole("button", { name: /^(debugtilstand|debug mode)$/i }).tap();
+log("debug opened: turns", [await turns(), await debugPanel.isVisible()]);
+await page.touchscreen.tap(960, 300);
+log("scene tap closing debug: turns", [await turns(), await debugPanel.isVisible()]);
+await page.touchscreen.tap(960, 300);
+log("next scene tap: turns", await turns());
 
 const id = await page.evaluate(() => window.__locations[0]!.id);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), id);
@@ -115,13 +139,13 @@ log("2D/3D let go on 2D", { view: await mapView(), before, opened, after: await 
 
 // A touch on the flat map, then a tap back to 3D: the spin carries on straight away
 // once the globe has folded back, without the usual 10 s wait.
-await page.touchscreen.tap(960, 60);
+await page.touchscreen.tap(960, 300);
 const to3d = await pointOn(view, 0.75);
 await page.touchscreen.tap(to3d.x, to3d.y);
 await waitForSwitch(page);
 log("tapped to 3D: turns at once", [await turns(), await mapView()]);
 // The next touch brings the usual wait back.
-await page.touchscreen.tap(960, 60);
+await page.touchscreen.tap(960, 300);
 log("touched on 3D: turns", await turns());
 // A tap on 2D: turning while the finger is down.
 await leaveAlone();
