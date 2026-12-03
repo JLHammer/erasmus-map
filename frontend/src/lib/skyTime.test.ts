@@ -12,6 +12,13 @@ describe("skyDate and offsetFor", () => {
     expect(skyDate(offset, now + 60_000).getTime()).toBe(picked.getTime() + 60_000);
   });
 
+  it("count a moment less than a minute from now as now", () => {
+    // 10:00:42: picking another day and then today again gives 10:00:00.
+    const now = Date.UTC(2026, 11, 3, 10, 0, 42);
+    expect(offsetFor(new Date(Date.UTC(2026, 11, 3, 10)), now)).toBe(0);
+    expect(offsetFor(new Date(Date.UTC(2026, 11, 3, 9, 59)), now)).toBe(-102_000);
+  });
+
   it("show now with no offset", () => {
     const now = Date.UTC(2026, 11, 3, 10);
     expect(skyDate(0, now).getTime()).toBe(now);

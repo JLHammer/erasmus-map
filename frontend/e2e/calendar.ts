@@ -1,7 +1,9 @@
-// The sky calendar (ui/SkyCalendar.tsx): closed at start; opened from its button at the
-// top centre; a day and a time picked, which moves the sky and shows the moment on the
-// button; "Now" back to the real time; Escape and a touch outside closing it; the month
-// in English; and the idle reset putting the sky back. Saves a screenshot of each step.
+// The clock and sky calendar (ui/SkyCalendar.tsx): the clock on its button showing the
+// real time and day; the calendar closed at start; opened from that button at the top
+// centre; a day and a time picked, which moves the sky and shows the picked day on the
+// button beside the clock, which keeps the real time; "Now" back to the real time; Escape and a
+// touch outside closing it; the clock and month in English; and the idle reset putting
+// the sky back. Saves a screenshot of each step.
 import { collectErrors, forgetSaved, launch, log, openMap, outDir, shiftClock } from "./common.ts";
 
 const OUT = outDir("calendar");
@@ -42,6 +44,10 @@ const closed = () =>
     .then(() => true)
     .catch(() => false);
 
+/** What the button shows: the clock, and the sky's moment once one is picked. */
+const shownOnButton = () => button.innerText().then((text) => text.replace(/\s+/g, " "));
+
+log("clock at the real time (10.00, Thursday 3 December)", await shownOnButton());
 log("closed at start", !(await card.isVisible()));
 await button.click();
 log("open", await card.isVisible());
@@ -61,6 +67,7 @@ log("picked day keeps the time", await skyTime());
 await card.locator('input[type="range"]').fill(String(12 * 60));
 log("picked midday", await skyTime());
 log("button shows the moment", await button.getAttribute("aria-label"));
+log("clock keeps the real time, with the picked day", await shownOnButton());
 await shot("2-midsummer-midday");
 
 await card.locator('input[type="range"]').fill(String(0));
@@ -93,6 +100,7 @@ await page.getByRole("button", { name: /english/i }).click();
 await closed();
 await button.click();
 log("month in English", await card.locator("[aria-live]").textContent());
+log("clock in English", await shownOnButton());
 await shot("5-english");
 
 await card.getByRole("button", { name: /^(forrige år|previous year)$/i }).click();

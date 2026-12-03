@@ -1,13 +1,14 @@
 /*
- * SkyCalendar: a calendar button at the top centre, above the globe, that unfolds into
- * a date picker with a time-of-day slider and a "Now" button beside it. The sun, the
- * moon, the stars and day and night then show the picked moment, and run on from it
- * at the normal speed (lib/skyTime.ts). "Now" puts the sky back to the real time, and
- * so does the idle reset, for the next visitor.
+ * SkyCalendar: the clock at the top centre, above the globe, which is also the sky
+ * calendar's button. The clock always shows the real time (lib/clock.ts), on the turn
+ * of every minute, and beside it the day: today's, or the sky's while a moment is
+ * picked. A tap unfolds a date picker with a time-of-day slider and
+ * a "Now" button beside it. The sun, the moon, the stars and day and night then show
+ * the picked moment, and run on from it at the normal speed (lib/skyTime.ts). "Now"
+ * puts the sky back to the real time, and so does the idle reset, for the next visitor.
  *
- * While the sky isn't at the real time, the button also shows the sky's date and time,
- * so nobody takes it for now. It's centred over the globe like the map's status line
- * (ui/MapStatus.tsx), sliding along with it as the news drawer opens.
+ * The button is centred over the globe like the map's status line (ui/MapStatus.tsx),
+ * sliding along with it as the news drawer opens.
  *
  * The calendar closes on its button, Escape, a touch outside it and the idle reset. The
  * touch outside doesn't stop the idle spin, like the one that folds a dock away
@@ -31,7 +32,9 @@ import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
+import { useClock } from "../hooks/useClock";
 import { useLanguage } from "../hooks/useLanguage";
+import { formatClockDate, formatClockDateLong, formatClockTime } from "../lib/clock";
 import { INSTANT_TRANSITION } from "../lib/dock";
 import { MAP_CENTER_LEFT } from "../lib/newsDrawer";
 import { panelTouchHandlers } from "../lib/panelTouch";
@@ -54,6 +57,7 @@ import {
 import { darkGlass } from "../styles/darkGlass";
 import { focusRing } from "../styles/focusRing";
 import { pillButton } from "../styles/pillButton";
+import { rangeSlider } from "../styles/rangeSlider";
 import { roundButton } from "../styles/roundButton";
 
 /** For the button's aria-controls. */
@@ -93,6 +97,7 @@ export function SkyCalendar() {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const picked = offset !== 0;
   useTick(open || picked);
+  const now = useClock();
 
   // While it's open: a touch outside it, or Escape, closes it.
   useEffect(() => {
@@ -118,13 +123,16 @@ export function SkyCalendar() {
   }, [open]);
 
   const sky = skyDate(offset);
-  const shown = new Intl.DateTimeFormat(locale, {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(sky);
+  const time = formatClockTime(now, locale);
+  // The day beside the clock: the sky's while a moment is picked, else today.
+  const day = picked ? sky : now;
+  const label = [
+    `${t.calendar}.`,
+    `${t.timeNow} ${time}.`,
+    picked
+      ? `${t.sky}: ${formatClockDateLong(sky, locale)}, ${formatClockTime(sky, locale)}.`
+      : `${formatClockDateLong(now, locale)}.`,
+  ].join(" ");
 
   return (
     <Placed ref={placedRef} {...{ [SKY_CALENDAR_ATTRIBUTE]: "" }}>
@@ -132,14 +140,16 @@ export function SkyCalendar() {
         ref={buttonRef}
         {...{ [KEEP_CLEAR_ATTRIBUTE]: "" }}
         type="button"
-        $picked={picked}
-        aria-label={picked ? `${t.calendar}: ${shown}` : t.calendar}
+        aria-label={label}
         aria-expanded={open}
         aria-controls={SKY_CALENDAR_ID}
         onClick={() => useMapStore.getState().toggleCalendar()}
       >
         <CalendarDays size={ICON_SIZE_PX} aria-hidden="true" />
-        {picked && <span aria-hidden="true">{shown}</span>}
+        <Clock aria-hidden="true">
+          <ClockTime>{time}</ClockTime>
+          <Muted>{formatClockDate(day, locale)}</Muted>
+        </Clock>
       </Button>
       <AnimatePresence>
         {open && (
@@ -287,15 +297,16 @@ const Placed = styled.div`
   align-items: center;
 `;
 
-/** Round with only its icon; a pill with the sky's date and time beside it once picked. */
-const Button = styled.button<{ $picked: boolean }>`
+/** A pill: the calendar icon, the clock and the day. */
+const Button = styled.button`
   ${roundButton}
   ${darkGlass}
   width: auto;
   min-width: ${ROUND_BUTTON_SIZE_PX}px;
-  gap: 8px;
+  gap: 12px;
   grid-auto-flow: column;
-  padding: ${({ $picked }) => ($picked ? "0 16px 0 12px" : "0")};
+  align-items: center;
+  padding: 0 18px 0 14px;
   border-radius: ${({ theme }) => theme.radiusPx.pill}px;
   color: ${({ theme }) => theme.colors.text};
   font-size: ${({ theme }) => theme.fontSizePx.body}px;
@@ -304,6 +315,28 @@ const Button = styled.button<{ $picked: boolean }>`
   cursor: pointer;
 
   ${focusRing()}
+`;
+
+const Clock = styled.span`
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+`;
+
+const ClockTime = styled.span`
+  font-size: ${({ theme }) => theme.fontSizePx.clock}px;
+  font-weight: ${({ theme }) => theme.fontWeight.bold};
+  line-height: 1;
+`;
+
+/**
+ * The day beside the clock: softer than the time. Through opacity rather than a
+ * colour, so it also reads on the lit button (dark text on white).
+ */
+const Muted = styled.span`
+  opacity: 0.75;
+  font-weight: normal;
 `;
 
 const Card = styled(motion.div)`
@@ -425,12 +458,8 @@ const TimeLine = styled.div`
 `;
 
 const Range = styled.input`
-  width: 100%;
-  /* Tall enough for a finger, though the bar itself is thin. */
-  height: 32px;
+  ${rangeSlider}
   margin: 0;
-  accent-color: ${({ theme }) => theme.colors.text};
-  touch-action: none;
 `;
 
 /** Beside the calendar: back to the real time. Greyed out while the sky already shows it. */

@@ -28,9 +28,13 @@ export interface Strings {
   zoomReset: string;
   /**
    * The sky calendar (ui/SkyCalendar.tsx): its button's label, the reset to the real
-   * time, the month and year arrows, and the time-of-day slider's label.
+   * time, the month and year arrows, and the time-of-day slider's label. `timeNow`
+   * goes before the clock's time in the button's label; `sky` names the sky's picked
+   * moment there, for screen readers, as the button only shows its day.
    */
   calendar: string;
+  timeNow: string;
+  sky: string;
   resetToNow: string;
   previousMonth: string;
   nextMonth: string;
@@ -161,6 +165,8 @@ const da: Strings = {
   zoomOut: "Zoom ud",
   zoomReset: "Nulstil zoom",
   calendar: "Vælg dato og tid for himlen",
+  timeNow: "Klokken er",
+  sky: "Himlen",
   resetToNow: "Nu",
   previousMonth: "Forrige måned",
   nextMonth: "Næste måned",
@@ -304,6 +310,8 @@ const en: Strings = {
   zoomOut: "Zoom out",
   zoomReset: "Reset zoom",
   calendar: "Pick a date and time for the sky",
+  timeNow: "The time is",
+  sky: "Sky",
   resetToNow: "Now",
   previousMonth: "Previous month",
   nextMonth: "Next month",

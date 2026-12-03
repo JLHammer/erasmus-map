@@ -23,6 +23,7 @@ import {
   type SettingKey,
 } from "../lib/settings";
 import { pillButton } from "../styles/pillButton";
+import { rangeSlider } from "../styles/rangeSlider";
 import { upperCaseHeading } from "../styles/upperCaseHeading";
 import { BackButton, CloseButton, Content, Panel, Scroller, Title } from "./Panel";
 import { SettingSwitch } from "./SettingSwitch";
@@ -214,11 +215,7 @@ const AdvancedRow = styled.button`
 `;
 
 const Range = styled.input`
-  width: 100%;
-  /* Tall enough for a finger, though the bar itself is thin. */
-  height: 32px;
-  accent-color: ${({ theme }) => theme.colors.text};
-  touch-action: none;
+  ${rangeSlider}
 `;
 
 const Choices = styled.div`

@@ -26,9 +26,19 @@ export function skyDate(offsetMs: number, nowMs = Date.now()) {
   return new Date(nowMs + offsetMs);
 }
 
-/** The offset that makes the sky show `date` now. */
+/**
+ * Closer to the real time than this counts as now. The calendar picks to the minute, so
+ * a day picked and then today again lands a few seconds off the real time.
+ */
+const NOW_WITHIN_MS = 60_000;
+
+/**
+ * The offset that makes the sky show `date` now. Within a minute of the real time it's
+ * 0: back to now, with "Now" greyed out again.
+ */
 export function offsetFor(date: Date, nowMs = Date.now()) {
-  return date.getTime() - nowMs;
+  const offset = date.getTime() - nowMs;
+  return Math.abs(offset) < NOW_WITHIN_MS ? 0 : offset;
 }
 
 /**

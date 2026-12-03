@@ -138,6 +138,8 @@ export const theme = {
     heading: 18,
     /** A panel's title. */
     title: 24,
+    /** The clock's time at the top centre (ui/SkyCalendar.tsx): to read from a few steps away. */
+    clock: 24,
   },
   fontWeight: {
     semibold: 600,
