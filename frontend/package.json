@@ -36,6 +36,7 @@
     "e2e:zoom-buttons": "node e2e/zoom-buttons.ts",
     "e2e:content-status": "node e2e/content-status.ts",
     "e2e:calendar": "node e2e/calendar.ts",
+    "e2e:calendar-activities": "node e2e/calendar-activities.ts",
     "e2e:sun-time": "node e2e/sun-time.ts"
   },
   "dependencies": {

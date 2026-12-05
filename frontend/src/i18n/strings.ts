@@ -41,6 +41,8 @@ export interface Strings {
   previousYear: string;
   nextYear: string;
   timeOfDay: string;
+  /** Under the sky calendar's days: no activities start on the picked day. */
+  noActivitiesOnDay: string;
   /**
    * The language button, which names the language it switches to, in that language
    * (so a visitor who doesn't read the current one still finds it).
@@ -175,6 +177,7 @@ const da: Strings = {
   previousYear: "Forrige år",
   nextYear: "Næste år",
   timeOfDay: "Tidspunkt",
+  noActivitiesOnDay: "Ingen aktiviteter starter denne dag",
   otherLanguage: { language: "en", label: "Switch to English" },
   info: "Information",
   infoTitle: "Globaliseringskontoret og Erasmus+",
@@ -324,6 +327,7 @@ const en: Strings = {
   previousYear: "Previous year",
   nextYear: "Next year",
   timeOfDay: "Time of day",
+  noActivitiesOnDay: "No activities start this day",
   otherLanguage: { language: "da", label: "Skift til dansk" },
   info: "Information",
   infoTitle: "The Globalisation Office and Erasmus+",

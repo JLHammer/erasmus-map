@@ -62,7 +62,7 @@ await shot("1-open");
 for (let i = 0; i < 6; i++)
   await card.getByRole("button", { name: /^(næste måned|next month)$/i }).click();
 log("month after six turns", await card.locator("[aria-live]").textContent());
-await card.getByRole("button", { name: /\b21\.? (juni|June) 2027$/i }).click();
+await card.getByRole("button", { name: /\b21\.? (juni|June) 2027(,|$)/i }).click();
 log("picked day keeps the time", await skyTime());
 await card.locator('input[type="range"]').fill(String(12 * 60));
 log("picked midday", await skyTime());
@@ -104,7 +104,7 @@ log("clock in English", await shownOnButton());
 await shot("5-english");
 
 await card.getByRole("button", { name: /^(forrige år|previous year)$/i }).click();
-await card.getByRole("button", { name: /\b1 December 2025$/i }).click();
+await card.getByRole("button", { name: /\b1 December 2025(,|$)/i }).click();
 log("a year back", await skyTime());
 await page.evaluate(() => window.__store.getState().resetView());
 log("idle reset: closed and back to now", (await closed()) && (await offset()) === 0);
