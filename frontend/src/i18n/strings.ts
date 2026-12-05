@@ -10,6 +10,7 @@
  */
 
 import type { DockKey, MotionOnlyKey, SettingKey } from "../lib/settings";
+import type { StatKey } from "../lib/stats";
 import { LOCALES, type Language } from "../sanity/languages";
 import type { ContentStatus } from "../types/content";
 import type { DebugTool, NameBox, SeamLine } from "../types/debug";
@@ -70,6 +71,12 @@ export interface Strings {
   /** The settings panel (ui/SettingsPanel.tsx): its heading, also the gear button's label. */
   settings: string;
   resetSettings: string;
+  /**
+   * The numbers at the top of the settings panel (ui/SettingsStats.tsx): their heading
+   * and a label for each (lib/stats.ts).
+   */
+  statsTitle: string;
+  statLabels: Record<StatKey, string>;
   /**
    * The row on the settings panel's main page that opens the Advanced page, and that
    * page's heading.
@@ -196,6 +203,15 @@ const da: Strings = {
   },
   settings: "Indstillinger",
   resetSettings: "Nulstil til standard",
+  statsTitle: "På kortet lige nu",
+  statLabels: {
+    activities: "Aktiviteter",
+    ongoing: "I gang",
+    upcoming: "Kommende",
+    places: "Steder",
+    countries: "Lande",
+    news: "Nyheder",
+  },
   advancedSettings: "Avancerede indstillinger",
   advancedTitle: "Avanceret",
   settingGroups: {
@@ -346,6 +362,15 @@ const en: Strings = {
   },
   settings: "Settings",
   resetSettings: "Reset to defaults",
+  statsTitle: "On the map right now",
+  statLabels: {
+    activities: "Activities",
+    ongoing: "Ongoing",
+    upcoming: "Upcoming",
+    places: "Places",
+    countries: "Countries",
+    news: "News",
+  },
   advancedSettings: "Advanced settings",
   advancedTitle: "Advanced",
   settingGroups: {

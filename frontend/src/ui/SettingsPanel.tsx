@@ -1,7 +1,8 @@
 /*
  * SettingsPanel: switches and sliders for everything in lib/settings.ts, opened from
  * the gear in the bottom-right corner. It fills the right-hand side, from below the
- * 2D/3D toggle and the info button down to the gear.
+ * 2D/3D toggle and the info button down to the gear. Its main page opens with a few
+ * numbers about what the map shows (ui/SettingsStats.tsx).
  */
 
 import { useId, useState } from "react";
@@ -26,6 +27,7 @@ import { pillButton } from "../styles/pillButton";
 import { rangeFill, rangeSlider } from "../styles/rangeSlider";
 import { upperCaseHeading } from "../styles/upperCaseHeading";
 import { BackButton, CloseButton, Content, Panel, Scroller, Title } from "./Panel";
+import { SettingsStats } from "./SettingsStats";
 import { SettingSwitch } from "./SettingSwitch";
 
 /** For the settings button's aria-controls. */
@@ -62,6 +64,7 @@ function SettingsPages() {
         ) : (
           <Content $clearCloseButton>
             <Title id={titleId}>{t.settings}</Title>
+            <SettingsStats />
             <Groups groups={MAIN_GROUPS} />
             <AdvancedRow type="button" onClick={() => setAdvanced(true)}>
               <span>{t.advancedSettings}</span>
