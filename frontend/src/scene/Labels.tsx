@@ -28,6 +28,11 @@
  * moves towards the equator until the hours have room, so they make a ring round it. They come and go with the lines' own switch
  * (`sunTime`), not the name switch.
  *
+ * The heatmap's regions (lib/heatmap.ts) are named here too, after the hours and before
+ * the names: each in the middle of its band, where the meridian through the middle of
+ * the view crosses it, or further along the band on either side where that spot is
+ * taken by a pin, a panel or a button. They come and go with the heatmap's switch.
+ *
  * The dock's name switch (the `labels` setting) fades all of them out, and the pin
  * switch the city names and captions, which belong to the pins (see useFade). Country
  * names then take the space they leave. They stay built, but while they're all off
@@ -64,6 +69,7 @@ import {
   toFrame,
   wrapLng,
 } from "../lib/geo";
+import { HEAT_ZONE_SHIFTS_DEG, HEAT_ZONES } from "../lib/heatmap";
 import {
   boxAt,
   captionMaxZoom,
@@ -75,7 +81,7 @@ import {
   parseCountryLabels,
   stepLabelFade,
 } from "../lib/labels";
-import { labelImage } from "../lib/labelTexture";
+import { heatZoneLabelImage, labelImage } from "../lib/labelTexture";
 import { besideLineBox, placeOnScreen } from "../lib/lineLabels";
 import { easedMorph } from "../lib/morph";
 import { noRaycast } from "../lib/noRaycast";
@@ -168,7 +174,7 @@ export function Labels({ locations }: LabelsProps) {
   const text = useLoader(FileLoader, COUNTRY_LABELS_URL) as string;
   // Our own file, made by scripts/build-country-labels.mjs.
   const countries = useMemo(() => parseCountryLabels(JSON.parse(text)), [text]);
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
   const { markers, expanded, byId } = useMapMarkers(locations);
 
   // In priority order: city names, the names of the countries with activities, their
@@ -259,6 +265,18 @@ export function Labels({ locations }: LabelsProps) {
       })),
     [locale],
   );
+  // The heatmap's region names, one per band.
+  const zones = useMemo(
+    () =>
+      HEAT_ZONES.map((zone) => ({
+        ...zone,
+        image: heatZoneLabelImage(t.heatZones[zone.name].toLocaleUpperCase(locale), zone.name),
+      })),
+    [t, locale],
+  );
+  const zoneMeshes = useRef(new Map<string, Mesh<PlaneGeometry, MeshBasicMaterial>>());
+  const zoneFades = useRef(new Map<string, number>());
+  const zoneBoxes = useRef(new Map<string, ScreenBox>());
   const hourMeshes = useRef(new Map<string, Mesh<PlaneGeometry, MeshBasicMaterial>>());
   const hourFades = useRef(new Map<string, number>());
   // Where each hour was last placed, so one that's left out fades out where it was.
@@ -274,9 +292,11 @@ export function Labels({ locations }: LabelsProps) {
   const labelsFade = useFade(labelsShown);
   const sunTimeShown = useSettingsStore((s) => s.sunTime);
   const sunTimeFade = useFade(sunTimeShown);
+  const heatmapShown = useSettingsStore((s) => s.heatmap);
+  const heatmapFade = useFade(heatmapShown);
   // Last frame's fades, which are below 1 while a layer is being switched on. This
   // frame's isn't with reduced motion: that goes straight from 0 to 1.
-  const lastFades = useRef({ pins: 1, labels: 1, sunTime: 1 });
+  const lastFades = useRef({ pins: 1, labels: 1, sunTime: 1, heatmap: 1 });
 
   useFrame(({ camera, size }, delta) => {
     // The name boxes debug overlay's list, while it's on: this frame's boxes, from scratch.
@@ -285,11 +305,14 @@ export function Labels({ locations }: LabelsProps) {
     const labelsComing = labelsShown && lastFades.current.labels < 1;
     const pinsComing = pinsShown && lastFades.current.pins < 1;
     const sunTimeComing = sunTimeShown && lastFades.current.sunTime < 1;
+    const heatmapComing = heatmapShown && lastFades.current.heatmap < 1;
     lastFades.current.labels = labelsFade.current;
     lastFades.current.pins = pinsFade.current;
     lastFades.current.sunTime = sunTimeFade.current;
+    lastFades.current.heatmap = heatmapFade.current;
     const namesOff = labelsFade.current === 0;
     const hoursOff = sunTimeFade.current === 0;
+    const zonesOff = heatmapFade.current === 0;
     // Places are given out anew when they're switched back on.
     if (namesOff) {
       for (const mesh of meshes.current.values()) mesh.visible = false;
@@ -300,7 +323,12 @@ export function Labels({ locations }: LabelsProps) {
       hourFades.current.clear();
       hourBoxes.current.clear();
     }
-    if (namesOff && hoursOff) return;
+    if (zonesOff) {
+      for (const mesh of zoneMeshes.current.values()) mesh.visible = false;
+      zoneFades.current.clear();
+      zoneBoxes.current.clear();
+    }
+    if (namesOff && hoursOff && zonesOff) return;
     const s = useMapStore.getState();
     const morph = easedMorph(s);
     const zoom = zoomFromAltitude(s.altitude, size.height);
@@ -430,6 +458,47 @@ export function Labels({ locations }: LabelsProps) {
       }
     }
 
+    // Each region's name, centred on its band at the first spot along it that's free:
+    // the middle of the view, then further out on either side.
+    const placeZone = (lat: number, image: LabelImage) => {
+      for (const shift of HEAT_ZONE_SHIFTS_DEG) {
+        const seen = project({ lat, lng: wrapLng(s.center.lng + shift) });
+        if (!seen || seen.opacity < HOUR_MIN_OPACITY) continue;
+        const { width, height } = image;
+        const box = boxAt(seen.point, { x: -width / 2, y: -height / 2 }, width, height);
+        const whole =
+          box.left >= 0 && box.right <= size.width && box.top >= 0 && box.bottom <= size.height;
+        if (whole && placer.tryPlace(box)) return box;
+      }
+      return null;
+    };
+
+    if (!zonesOff) {
+      for (const zone of zones) {
+        const mesh = zoneMeshes.current.get(zone.key);
+        if (!mesh) continue;
+        const box = placeZone(zone.lat, zone.image);
+        if (box) {
+          zoneBoxes.current.set(zone.key, box);
+          debugBoxes?.push({ kind: "placed", box });
+        }
+        const placedFade = stepLabelFade(
+          zoneFades.current.get(zone.key) ?? 0,
+          box !== null,
+          delta,
+          heatmapComing,
+        );
+        zoneFades.current.set(zone.key, placedFade);
+        const shown = box ?? zoneBoxes.current.get(zone.key);
+        const opacity = Math.min(placedFade, heatmapFade.current);
+        mesh.visible = opacity > 0 && shown !== undefined;
+        if (!mesh.visible || !shown) continue;
+        mesh.material.opacity = opacity;
+        mesh.material.map = zone.image.texture;
+        placeOnScreen(mesh, shown, camera, size, s.altitude);
+      }
+    }
+
     if (namesOff) return;
     for (const item of items) {
       const mesh = meshes.current.get(item.key);
@@ -483,6 +552,23 @@ export function Labels({ locations }: LabelsProps) {
             meshes.current.set(item.key, mesh);
             return () => {
               if (meshes.current.get(item.key) === mesh) meshes.current.delete(item.key);
+            };
+          }}
+        />
+      ))}
+      {zones.map((zone) => (
+        <Label
+          key={zone.key}
+          item={{
+            image: zone.image,
+            // Centred on its box: placeOnScreen puts the middle there.
+            offset: { x: -zone.image.width / 2, y: -zone.image.height / 2 },
+            renderOrder: RENDER_ORDER.heatZoneLabel,
+          }}
+          register={(mesh) => {
+            zoneMeshes.current.set(zone.key, mesh);
+            return () => {
+              if (zoneMeshes.current.get(zone.key) === mesh) zoneMeshes.current.delete(zone.key);
             };
           }}
         />

@@ -7,7 +7,6 @@ import {
   dockKeys,
   formatSettingValue,
   isKeyOfKind,
-  isMotionOnly,
   savedSettings,
   SETTING_KEYS,
   settingGroups,
@@ -35,7 +34,13 @@ describe("the settings list", () => {
       (g) => g.keys,
     );
     expect(
-      [...panelKeys, ...DOCK_KEYS.left, ...DOCK_KEYS.right, ...ACCESSIBILITY_KEYS].sort(),
+      [
+        ...panelKeys,
+        ...DOCK_KEYS.left,
+        ...DOCK_KEYS.right,
+        ...ACCESSIBILITY_KEYS,
+        "idleSpin",
+      ].sort(),
     ).toEqual([...SETTING_KEYS].sort());
     expect(settingGroups("main").flatMap((g) => g.keys)).toEqual(
       SETTING_KEYS.filter((key) => SETTINGS[key].place === "main"),
@@ -43,19 +48,13 @@ describe("the settings list", () => {
   });
 
   it("keeps the docks' switches out of the panel, and the lines' tuning in it", () => {
-    expect(DOCK_KEYS.left).toEqual(["idleSpin"]);
-    expect(DOCK_KEYS.right).toEqual([
-      "graticule",
-      "sunTime",
-      "pins",
-      "borders",
-      "coastlines",
-      "labels",
-      "stars",
-      "sun",
-      "moon",
+    expect(DOCK_KEYS.left).toEqual(["pins", "labels", "borders", "coastlines", "graticule"]);
+    expect(DOCK_KEYS.right).toEqual(["clouds", "heatmap", "sunTime", "sun", "moon", "stars"]);
+    expect(SETTINGS.idleSpin.place).toBe("zoomButtons");
+    expect(settingGroups("main")).toEqual([
+      { group: "map", keys: ["mapBrightness", "oceanBrightness"] },
+      { group: "graticule", keys: ["graticuleSpecial"] },
     ]);
-    expect(settingGroups("main")).toEqual([{ group: "graticule", keys: ["graticuleSpecial"] }]);
     expect(ACCESSIBILITY_KEYS).toEqual(["reduceMotion"]);
     expect(settingGroups("advanced")).toEqual([
       { group: "map", keys: ["endlessMap"] },
@@ -63,22 +62,11 @@ describe("the settings list", () => {
     ]);
   });
 
-  it("leaves the sky and the spin out of the docks on the flat map", () => {
+  it("leaves the sky out of the docks on the flat map", () => {
     expect(dockKeys("left", "globe")).toEqual(DOCK_KEYS.left);
     expect(dockKeys("right", "globe")).toEqual(DOCK_KEYS.right);
-    expect(dockKeys("left", "flat")).toEqual([]);
-    expect(dockKeys("right", "flat")).toEqual([
-      "graticule",
-      "sunTime",
-      "pins",
-      "borders",
-      "coastlines",
-      "labels",
-    ]);
-  });
-
-  it("only has the spin to disable with reduced motion", () => {
-    expect([...DOCK_KEYS.left, ...DOCK_KEYS.right].filter(isMotionOnly)).toEqual(["idleSpin"]);
+    expect(dockKeys("left", "flat")).toEqual(DOCK_KEYS.left);
+    expect(dockKeys("right", "flat")).toEqual(["clouds", "heatmap", "sunTime"]);
   });
 
   it("only puts switches in the docks", () => {

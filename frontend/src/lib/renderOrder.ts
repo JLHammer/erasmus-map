@@ -16,6 +16,8 @@ export const RENDER_ORDER = {
   countryLabel: 8,
   /** The sun-time lines' hours: names on the map, like the countries'. */
   sunTimeLabel: 8,
+  /** The heatmap's region names, like the countries'. */
+  heatZoneLabel: 8,
   cityLabel: 9,
   /**
    * Pins, after the globe and the map lines. A cluster adds its count, so bigger ones

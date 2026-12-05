@@ -1,21 +1,32 @@
 /*
  * Dock: a column of switches for the settings people reach for most, one dock on each
- * side, centred on the left and right edges: the map's layers on the right (`place:
- * "rightDock"` in lib/settings.ts), the rest on the left ("leftDock"). The two work
- * the same way, mirrored. Each is folded away into its icon (DockButton), so the
+ * side, centred on the left and right edges: what people drew onto the earth on the left
+ * (`place: "leftDock"` in lib/settings.ts), and what nature and the clock decide on the
+ * right ("rightDock"). The two work the same way, mirrored. Each is folded away into its icon (DockButton), so the
  * screen stays calm for passers-by: a tap on the icon opens the dock in its place.
  */
 
 import {
   useEffect,
-  useId,
   useRef,
   useState,
   type ComponentType,
   type MouseEvent,
   type PointerEvent,
 } from "react";
-import { Clock, Flag, Globe, MapPin, Moon, Rotate3d, Star, Sun, Tag, Waves } from "lucide-react";
+import {
+  Clock,
+  Cloud,
+  Flag,
+  Globe,
+  MapPin,
+  Moon,
+  Sparkles,
+  Sun,
+  Tag,
+  Thermometer,
+  Waves,
+} from "lucide-react";
 import {
   AnimatePresence,
   motion,
@@ -46,7 +57,7 @@ import {
 } from "../lib/dock";
 import { besideNewsDrawer } from "../lib/newsDrawer";
 import { KEEP_CLEAR_ATTRIBUTE, SCREEN_MARGIN_PX } from "../lib/placement";
-import { dockKeys, isMotionOnly, type DockKey } from "../lib/settings";
+import { dockKeys, type DockKey } from "../lib/settings";
 import { focusRing } from "../styles/focusRing";
 import type { DockSide } from "../types/settings";
 
@@ -59,14 +70,15 @@ type Icon = ComponentType<{ "aria-hidden"?: "true" }>;
 
 /** Each switch's icon, the same on and off: the tile and its colours show the state. */
 const ICONS: Record<DockKey, Icon> = {
-  idleSpin: Rotate3d,
   graticule: Globe,
   sunTime: Clock,
   pins: MapPin,
   borders: Flag,
   coastlines: Waves,
+  clouds: Cloud,
+  heatmap: Thermometer,
   labels: Tag,
-  stars: Star,
+  stars: Sparkles,
   sun: Sun,
   moon: Moon,
 };
@@ -80,15 +92,9 @@ const REACH_IN_PX = DOCK_ICON_PX * DOCK_MAX_SCALE + 2 * DOCK_PADDING_PX;
 /** Quick to follow the finger, with a little give, like the macOS Dock. */
 const SPRING = { stiffness: 500, damping: 32, mass: 0.6 };
 
-/** How long a disabled switch's explanation stays up after a tap. */
-const EXPLAIN_MS = 4000;
-
-/** Returns false for a disabled switch, which it leaves alone. */
 const toggle = (key: DockKey) => {
   const s = useSettingsStore.getState();
-  if (s.reduceMotion && isMotionOnly(key)) return false;
   s.setSetting(key, !s[key]);
-  return true;
 };
 
 /** On either dock or either icon: a touch there leaves both docks open. */
@@ -98,12 +104,13 @@ const isInDock = (target: EventTarget | null) =>
 export function Dock({ side }: { side: DockSide }) {
   const dockOpen = useMapStore((s) => s.docksOpen[side]);
   const reduceMotion = useSettingsStore((s) => s.reduceMotion);
-  // The switches that work in this view: on the flat map, no stars or spin.
+  // The switches that work in this view: on the flat map, no sky.
   const view = useMapStore((s) => s.view);
   const keys = dockKeys(side, view);
   const empty = keys.length === 0;
 
-  // A dock left with nothing in it (the left one on the flat map) closes.
+  // A dock left with nothing in it closes. Neither is today, but a later split might
+  // leave one empty on the flat map.
   useEffect(() => {
     if (dockOpen && empty) useMapStore.getState().setDockOpen(side, false);
   }, [dockOpen, empty, side]);
@@ -208,13 +215,6 @@ function DockBar({ side, keys }: { side: DockSide; keys: readonly DockKey[] }) {
   const pointer = useMotionValue(Infinity);
   // The icon whose name is shown.
   const [active, setActive] = useState<number | null>(null);
-  // The disabled switch that was just tapped, while its explanation stays up.
-  const [explained, setExplained] = useState<DockKey | null>(null);
-  useEffect(() => {
-    if (!explained) return;
-    const timer = setTimeout(() => setExplained(null), EXPLAIN_MS);
-    return () => clearTimeout(timer);
-  }, [explained]);
   const barRef = useRef<HTMLDivElement>(null);
   // How the last press was made, so a touch isn't switched twice (on lifting, then by the click).
   const pointerType = useRef("mouse");
@@ -239,12 +239,7 @@ function DockBar({ side, keys }: { side: DockSide; keys: readonly DockKey[] }) {
 
   const handlePointerDown = (event: PointerEvent) => {
     pointerType.current = event.pointerType;
-    setExplained(null);
     follow(event);
-  };
-
-  const switchOrExplain = (key: DockKey) => {
-    if (!toggle(key)) setExplained(key);
   };
 
   const handlePointerUp = (event: PointerEvent) => {
@@ -253,7 +248,7 @@ function DockBar({ side, keys }: { side: DockSide; keys: readonly DockKey[] }) {
     const under = document.elementFromPoint(event.clientX, event.clientY);
     const button = under?.closest<HTMLElement>("[data-dock-key]");
     if (button && barRef.current?.contains(button)) {
-      switchOrExplain(button.dataset.dockKey as DockKey);
+      toggle(button.dataset.dockKey as DockKey);
     }
     rest();
   };
@@ -261,7 +256,7 @@ function DockBar({ side, keys }: { side: DockSide; keys: readonly DockKey[] }) {
   const handleClick = (key: DockKey) => (event: MouseEvent) => {
     // A touch was switched when the finger lifted. A key press (detail 0) always counts.
     if (event.detail !== 0 && pointerType.current !== "mouse") return;
-    switchOrExplain(key);
+    toggle(key);
   };
 
   return (
@@ -286,7 +281,7 @@ function DockBar({ side, keys }: { side: DockSide; keys: readonly DockKey[] }) {
           settingKey={key}
           index={index}
           pointer={pointer}
-          active={active === index || explained === key}
+          active={active === index}
           onClick={handleClick(key)}
         />
       ))}
@@ -299,7 +294,7 @@ interface DockItemProps {
   settingKey: DockKey;
   index: number;
   pointer: MotionValue<number>;
-  /** Under the finger, or disabled and just tapped: its name shows. */
+  /** Under the finger: its name shows. */
   active: boolean;
   onClick: (event: MouseEvent) => void;
 }
@@ -308,10 +303,6 @@ function DockItem({ side, settingKey, index, pointer, active, onClick }: DockIte
   const { t } = useLanguage();
   const setting = useSettingsStore((s) => s[settingKey]);
   const reduceMotion = useSettingsStore((s) => s.reduceMotion);
-  // The setting keeps its value, but a disabled switch shows what's happening: off.
-  const explanation = reduceMotion && isMotionOnly(settingKey) && t.dockNeedsMotion[settingKey];
-  const on = setting && !explanation;
-  const nameId = useId();
   const center = dockRestCenter(index);
   const target = useTransform(pointer, (x) => DOCK_ICON_PX * dockScale(x - center));
   const spring = useSpring(target, SPRING);
@@ -320,16 +311,14 @@ function DockItem({ side, settingKey, index, pointer, active, onClick }: DockIte
 
   return (
     <Item>
-      <Name id={nameId} $side={side} $shown={active} $long={!!explanation} aria-hidden="true">
-        {explanation || t.dockActions[settingKey][on ? "on" : "off"]}
+      <Name $side={side} $shown={active} aria-hidden="true">
+        {t.dockActions[settingKey][setting ? "on" : "off"]}
       </Name>
       <Button
         type="button"
         role="switch"
-        aria-checked={on}
-        aria-disabled={!!explanation}
+        aria-checked={setting}
         aria-label={t.settingLabels[settingKey]}
-        aria-describedby={explanation ? nameId : undefined}
         data-dock-key={settingKey}
         style={{ width: size, height: size }}
         onClick={onClick}
@@ -400,11 +389,6 @@ const Button = styled(motion.button)`
     color: ${({ theme }) => theme.colors.text};
   }
 
-  &[aria-disabled="true"] {
-    color: ${({ theme }) => theme.colors.disabled};
-    cursor: not-allowed;
-  }
-
   /* The icon grows with its button. */
   & > svg {
     width: 50%;
@@ -415,10 +399,10 @@ const Button = styled(motion.button)`
 `;
 
 /**
- * What a tap does, or why it does nothing, beside the magnified icon (or the focused
- * one), on the side towards the middle of the screen.
+ * What a tap does, beside the magnified icon (or the focused one), on the side towards
+ * the middle of the screen.
  */
-const Name = styled.span<{ $side: DockSide; $shown: boolean; $long: boolean }>`
+const Name = styled.span<{ $side: DockSide; $shown: boolean }>`
   position: absolute;
   top: 50%;
   ${({ $side }) => $side}: calc(100% + 10px);
@@ -433,16 +417,6 @@ const Name = styled.span<{ $side: DockSide; $shown: boolean; $long: boolean }>`
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.12s ease-out;
-
-  /* An explanation wraps. */
-  ${({ $long }) =>
-    $long &&
-    css`
-      width: max-content;
-      max-width: 260px;
-      white-space: normal;
-      text-wrap: balance;
-    `}
 
   ${({ $shown }) =>
     $shown &&

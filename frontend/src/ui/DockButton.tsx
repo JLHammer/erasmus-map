@@ -4,12 +4,12 @@
  * (Dock.tsx) in its place: the icon goes and the dock unfolds out of where it was.
  * When the dock closes, the icon comes back.
  *
- * A dock with nothing to show in this view (the left one on the flat map) has no icon.
+ * A dock with nothing to show in this view has no icon.
  * The left one sits beside the news drawer while that's open (lib/newsDrawer.ts).
  */
 
 import type { MouseEvent } from "react";
-import { Layers, Move } from "lucide-react";
+import { CloudSun, Layers } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import styled from "styled-components";
 
@@ -28,7 +28,7 @@ const CLOSER_PX = 8;
 
 const FADE = { duration: 0.15 };
 
-const ICONS = { left: Move, right: Layers } as const satisfies Record<DockSide, unknown>;
+const ICONS = { left: Layers, right: CloudSun } as const satisfies Record<DockSide, unknown>;
 
 export function DockButton({ side }: { side: DockSide }) {
   const dockOpen = useMapStore((s) => s.docksOpen[side]);

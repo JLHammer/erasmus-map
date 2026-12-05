@@ -9,7 +9,8 @@
  * Add a string to `Strings` first: TypeScript then requires it in both languages.
  */
 
-import type { DockKey, MotionOnlyKey, SettingKey } from "../lib/settings";
+import type { HeatZoneName } from "../lib/heatmap";
+import type { DockKey, SettingKey } from "../lib/settings";
 import type { StatKey } from "../lib/stats";
 import { LOCALES, type Language } from "../sanity/languages";
 import type { ContentStatus } from "../types/content";
@@ -27,6 +28,12 @@ export interface Strings {
   zoomIn: string;
   zoomOut: string;
   zoomReset: string;
+  /**
+   * The spin button beside them: what a tap does, also the name shown above it, `on`
+   * while the spin is on (a tap stops it), `off` while it's off. While `reduceMotion` is
+   * on, `needsMotion` is shown instead: how to get it back. Its label is the setting's.
+   */
+  spin: { on: string; off: string; needsMotion: string };
   /**
    * The sky calendar (ui/SkyCalendar.tsx): its button's label, the reset to the real
    * time, the month and year arrows, and the time-of-day slider's label. `timeNow`
@@ -96,8 +103,8 @@ export interface Strings {
    */
   docks: Record<DockSide, string>;
   dockActions: Record<DockKey, { on: string; off: string }>;
-  /** Shown instead for a switch that's disabled by `reduceMotion`: how to get it back. */
-  dockNeedsMotion: Record<MotionOnlyKey, string>;
+  /** The climate zones, named on the map (lib/heatmap.ts, scene/Labels.tsx). */
+  heatZones: Record<HeatZoneName, string>;
   /** The credits panel (ui/CreditsPanel.tsx): its heading, also its button's label. */
   credits: string;
   /**
@@ -132,8 +139,6 @@ export interface DebugStrings {
   tapTargetLegend: string;
   /** The legend for the name boxes overlay, one line per colour. */
   nameBoxLegend: Record<NameBox["kind"], string>;
-  /** The Map brightness switch's slider, and the button back to the map's own look. */
-  mapBrightness: { slider: string; reset: string };
   /** The specs readout's group headings and row labels. */
   performance: string;
   rendering: string;
@@ -186,6 +191,11 @@ const da: Strings = {
   zoomIn: "Zoom ind",
   zoomOut: "Zoom ud",
   zoomReset: "Nulstil zoom",
+  spin: {
+    on: "Stop drejningen",
+    off: "Drej jorden",
+    needsMotion: 'Slå "Reducer bevægelse" fra under Tilgængelighed for at dreje jorden',
+  },
   calendar: "Vælg dato og tid for himlen",
   timeNow: "Klokken er",
   sky: "Himlen",
@@ -238,6 +248,8 @@ const da: Strings = {
     pins: "Vis aktivitetsnåle",
     borders: "Vis grænser",
     coastlines: "Vis kystlinjer",
+    clouds: "Vis skyer",
+    heatmap: "Vis klimazoner",
     labels: "Vis landenavne",
     stars: "Vis stjerner",
     sun: "Vis solen",
@@ -245,23 +257,29 @@ const da: Strings = {
     endlessMap: "Uendeligt 2D-kort",
     graticuleStep: "Afstand",
     graticuleOpacity: "Synlighed",
+    mapBrightness: "Kortets lysstyrke",
+    oceanBrightness: "Havenes lysstyrke",
     graticuleSpecial: "Fremhæv ækvator, vendekredse, polarcirkler og nulmeridian",
   },
-  docks: { left: "Kortets bevægelse", right: "Kortets visning" },
+  docks: { left: "Kortet", right: "Himmel og natur" },
   dockActions: {
-    idleSpin: { on: "Stop drejningen", off: "Drej jorden" },
     graticule: { on: "Skjul længde- og breddegrader", off: "Vis længde- og breddegrader" },
     sunTime: { on: "Skjul soltid", off: "Vis soltid" },
     pins: { on: "Skjul aktivitetsnåle", off: "Vis aktivitetsnåle" },
     borders: { on: "Skjul grænser", off: "Vis grænser" },
     coastlines: { on: "Skjul kystlinjer", off: "Vis kystlinjer" },
+    clouds: { on: "Skjul skyer", off: "Vis skyer" },
+    heatmap: { on: "Skjul klimazoner", off: "Vis klimazoner" },
     labels: { on: "Skjul landenavne", off: "Vis landenavne" },
     stars: { on: "Skjul stjerner", off: "Vis stjerner" },
     sun: { on: "Skjul solen", off: "Vis solen" },
     moon: { on: "Skjul månen", off: "Vis månen" },
   },
-  dockNeedsMotion: {
-    idleSpin: 'Slå "Reducer bevægelse" fra under Tilgængelighed for at dreje jorden',
+  heatZones: {
+    tropics: "Troperne",
+    temperate: "Tempereret zone",
+    arctic: "Arktis",
+    antarctic: "Antarktis",
   },
   credits: "Kreditering",
   developedBy: "Udviklet af",
@@ -270,7 +288,7 @@ const da: Strings = {
     {
       id: "surface",
       title: "Jordens og månens overflade",
-      text: "Dag-, nat- og månekort fra Solar System Scope, baseret på data fra NASA.",
+      text: "Dag-, nat-, sky- og månekort fra Solar System Scope, baseret på data fra NASA. Skyerne er ét fast billede, ikke dagens vejr.",
       licence: "Licens: CC BY 4.0",
     },
     {
@@ -304,7 +322,6 @@ const da: Strings = {
       mapSeams: "Kortets sømme",
       tapTargets: "Trykflader",
       nameBoxes: "Navnefelter",
-      mapBrightness: "Kortets lysstyrke",
       pauseIdleReset: "Pause nulstilling",
     },
     seamLines: {
@@ -324,7 +341,6 @@ const da: Strings = {
       placed: "Navn, der fik plads",
       leftOut: "Navn uden plads, som toner ud",
     },
-    mapBrightness: { slider: "Lysstyrke", reset: "Nulstil" },
     performance: "Ydelse",
     rendering: "Tegning",
     device: "Enhed",
@@ -357,6 +373,11 @@ const en: Strings = {
   zoomIn: "Zoom in",
   zoomOut: "Zoom out",
   zoomReset: "Reset zoom",
+  spin: {
+    on: "Stop the turn",
+    off: "Turn the Earth",
+    needsMotion: 'Turn off "Reduce motion" under Accessibility to spin the Earth',
+  },
   calendar: "Pick a date and time for the sky",
   timeNow: "The time is",
   sky: "Sky",
@@ -409,6 +430,8 @@ const en: Strings = {
     pins: "Show pins",
     borders: "Show borders",
     coastlines: "Show coastlines",
+    clouds: "Show clouds",
+    heatmap: "Show climate zones",
     labels: "Show names",
     stars: "Show stars",
     sun: "Show the sun",
@@ -416,23 +439,29 @@ const en: Strings = {
     endlessMap: "Endless 2D map",
     graticuleStep: "Spacing",
     graticuleOpacity: "Visibility",
+    mapBrightness: "Map brightness",
+    oceanBrightness: "Ocean brightness",
     graticuleSpecial: "Highlight the equator, tropics, polar circles and prime meridian",
   },
-  docks: { left: "Map movement", right: "Map display" },
+  docks: { left: "The map", right: "Sky and nature" },
   dockActions: {
-    idleSpin: { on: "Stop the turn", off: "Turn the Earth" },
     graticule: { on: "Hide latitude and longitude", off: "Show latitude and longitude" },
     sunTime: { on: "Hide sun time", off: "Show sun time" },
     pins: { on: "Hide pins", off: "Show pins" },
     borders: { on: "Hide borders", off: "Show borders" },
     coastlines: { on: "Hide coastlines", off: "Show coastlines" },
+    clouds: { on: "Hide clouds", off: "Show clouds" },
+    heatmap: { on: "Hide climate zones", off: "Show climate zones" },
     labels: { on: "Hide names", off: "Show names" },
     stars: { on: "Hide stars", off: "Show stars" },
     sun: { on: "Hide the sun", off: "Show the sun" },
     moon: { on: "Hide the moon", off: "Show the moon" },
   },
-  dockNeedsMotion: {
-    idleSpin: 'Turn off "Reduce motion" under Accessibility to spin the Earth',
+  heatZones: {
+    tropics: "Tropics",
+    temperate: "Temperate zone",
+    arctic: "Arctic",
+    antarctic: "Antarctic",
   },
   credits: "Credits",
   developedBy: "Developed by",
@@ -441,7 +470,7 @@ const en: Strings = {
     {
       id: "surface",
       title: "The Earth's and the moon's surface",
-      text: "Day, night and moon maps from Solar System Scope, based on NASA data.",
+      text: "Day, night, cloud and moon maps from Solar System Scope, based on NASA data. The clouds are one fixed picture, not today's weather.",
       licence: "Licence: CC BY 4.0",
     },
     {
@@ -475,7 +504,6 @@ const en: Strings = {
       mapSeams: "Map seams",
       tapTargets: "Tap targets",
       nameBoxes: "Name boxes",
-      mapBrightness: "Map brightness",
       pauseIdleReset: "Pause idle reset",
     },
     seamLines: {
@@ -495,7 +523,6 @@ const en: Strings = {
       placed: "Name that got its place",
       leftOut: "Name with no room, fading out",
     },
-    mapBrightness: { slider: "Brightness", reset: "Reset" },
     performance: "Performance",
     rendering: "Rendering",
     device: "Device",

@@ -132,6 +132,7 @@ const SIZES: Size[] = QUICK
 const LAYERS: Layer[] = [
   { name: "coastlines", settings: { coastlines: false } },
   { name: "borders", settings: { borders: false } },
+  { name: "clouds", settings: { clouds: false } },
   { name: "labels", settings: { labels: false } },
   { name: "pins", settings: { pins: false } },
   { name: "stars", settings: { stars: false } },

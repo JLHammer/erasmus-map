@@ -8,6 +8,7 @@
  *
  * - graticuleLines: the even grid, e.g. every 15°.
  * - specialLines: the equator, the tropics, the polar circles and the prime meridian.
+ * - zoneBorderLines: the tropics and the polar circles, where the climate zones meet.
  */
 
 import type { Position } from "geojson";
@@ -82,4 +83,9 @@ export function meridianLines(lngs: readonly number[]): GeoLineCollection {
 /** The equator, the tropics, the polar circles and the prime meridian. */
 export function specialLines(): GeoLineCollection {
   return collection([...SPECIAL_LATITUDES.map(parallel), meridian(PRIME_MERIDIAN)]);
+}
+
+/** The tropics and the polar circles: the borders between the climate zones (lib/heatmap.ts). */
+export function zoneBorderLines(): GeoLineCollection {
+  return collection(SPECIAL_LATITUDES.filter((lat) => lat !== 0).map(parallel));
 }

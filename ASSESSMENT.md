@@ -189,7 +189,7 @@ The High fixes would likely bring the overall to about 7.2 (7.0–7.4): mainly t
 - [ ] **31. Consider larger text or a text-size setting** once the screen and viewing distance are known.
 - [ ] **32. Improve Studio for editors:** the Danish locale, Vision hidden from editors, lists of live, expired and untranslated content, and a note that hidden content is still public.
 - [ ] **33. Add the page basics** in `index.html`: description, social preview, `noscript`, theme colour.
-- [ ] **34. Build the missing Should layers** when there's time: clouds, exchange arcs and map style. Map style dropped 3 Dec: one satellite style, which can be dimmed (see REQUIREMENTS, Decisions).
+- [ ] **34. Build the missing Should layers** when there's time: clouds, exchange arcs and map style. Map style dropped 3 Dec: one satellite style, which can be dimmed (see REQUIREMENTS, Decisions). Clouds built 4 Dec, so the exchange arcs are left.
 - [ ] **35. Small items:** round the news query's `$now` to the minute so the CDN can cache it ([news.ts](frontend/src/sanity/groq/news.ts)); refresh the prefetched other language; cross-test the two copies of `duration.ts`; let `perf.ts` wait a moment before its busy check.
 
 ## Strengths

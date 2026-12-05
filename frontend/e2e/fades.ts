@@ -116,6 +116,8 @@ const home = await page.evaluate(() => window.__store.getState().center);
 for (const key of [
   "coastlines",
   "borders",
+  "clouds",
+  "heatmap",
   "graticule",
   "sunTime",
   "labels",

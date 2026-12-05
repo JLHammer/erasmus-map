@@ -1,6 +1,7 @@
 /*
  * Globe: the Earth's surface, one mesh the globe shader bends between the globe and
- * the flat map (uMorph), with the day and night textures blended by the sun.
+ * the flat map (uMorph), with the day and night textures blended by the sun, and the
+ * clouds and the heatmap painted onto it (lib/clouds.ts, lib/heatmap.ts).
  */
 
 import { useMemo, useRef } from "react";
@@ -9,9 +10,12 @@ import { useFrame } from "@react-three/fiber";
 import { RepeatWrapping, SRGBColorSpace, Vector3, type Texture } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
+import { useSettingsStore } from "../hooks/store/settingsStore";
+import { useFade } from "../hooks/useFade";
 import { atmosphereFade } from "../lib/atmosphere";
+import { cloudStrength, NIGHT_CLOUDS } from "../lib/clouds";
 import { GLOBE_RADIUS } from "../lib/geo";
-import { MAP_BRIGHTNESS } from "../lib/mapBrightness";
+import { NIGHT_HEAT } from "../lib/heatmap";
 import { skyDate } from "../lib/skyTime";
 import { sunDirection } from "../lib/sun";
 import type { ShaderMaterialWith } from "../types/shaders";
@@ -20,6 +24,11 @@ import { globeFragmentShader, globeVertexShader } from "./shaders/globe";
 
 const DAY_TEXTURE_URL = "/textures/earth_day.jpg";
 const NIGHT_TEXTURE_URL = "/textures/earth_night.jpg";
+/**
+ * Height, a land mask and clouds in its red, green and blue channels. The land mask (the
+ * surface's roughness, 1 on land and 0 on water) and the clouds are used.
+ */
+const CLOUD_TEXTURE_URL = "/textures/earth_bump_roughness_clouds.jpg";
 
 /*
  * The day/night look. Adjust freely: the night side follows the real time of day,
@@ -36,25 +45,42 @@ const CITY_LIGHTS = 1.2;
 const TWILIGHT = 0.1;
 
 // Starts the downloads when this file is imported, before the Globe first renders.
-useTexture.preload([DAY_TEXTURE_URL, NIGHT_TEXTURE_URL]);
+useTexture.preload([DAY_TEXTURE_URL, NIGHT_TEXTURE_URL, CLOUD_TEXTURE_URL]);
 
 const setUpTexture = (t: Texture) => {
-  t.colorSpace = SRGBColorSpace;
   t.anisotropy = 8;
   // Repeats sideways, so the shader can sample it past the edges (see shaders/globe.ts).
   t.wrapS = RepeatWrapping;
 };
 
+const setUpColourTexture = (t: Texture) => {
+  t.colorSpace = SRGBColorSpace;
+  setUpTexture(t);
+};
+
 export function Globe() {
   const [dayTexture, nightTexture] = useTexture([DAY_TEXTURE_URL, NIGHT_TEXTURE_URL], (ts) =>
-    ts.forEach(setUpTexture),
+    ts.forEach(setUpColourTexture),
   );
+  // It holds numbers, not colours, so it keeps no colour space and the shader reads its
+  // values as they are. The preload above has already started its download.
+  const cloudTexture = useTexture(CLOUD_TEXTURE_URL, setUpTexture);
+  // The dock's switch (lib/settings.ts). Before this component's useFrame, so it reads
+  // this frame's fade.
+  const showClouds = useSettingsStore((s) => s.clouds);
+  const cloudFade = useFade(showClouds);
+  const showHeatmap = useSettingsStore((s) => s.heatmap);
+  const heatFade = useFade(showHeatmap);
+  // The settings panel's sliders (lib/settings.ts).
+  const mapBrightness = useSettingsStore((s) => s.mapBrightness);
+  const oceanBrightness = useSettingsStore((s) => s.oceanBrightness);
 
   // Created once. R3F copies this object, so later updates go through materialRef.
   const uniforms = useMemo(
     () => ({
       uDayTexture: { value: dayTexture },
       uNightTexture: { value: nightTexture },
+      uCloudTexture: { value: cloudTexture },
       uMorph: { value: 0 },
       uCentralMeridian: { value: 0 },
       uOriginLat: { value: 0 },
@@ -64,9 +90,14 @@ export function Globe() {
       uCityLights: { value: CITY_LIGHTS },
       uTwilight: { value: TWILIGHT },
       uAtmosphere: { value: 1 },
-      uMapBrightness: { value: MAP_BRIGHTNESS },
+      uMapBrightness: { value: 1 },
+      uOceanBrightness: { value: 1 },
+      uClouds: { value: 0 },
+      uNightClouds: { value: NIGHT_CLOUDS },
+      uHeat: { value: 0 },
+      uNightHeat: { value: NIGHT_HEAT },
     }),
-    [dayTexture, nightTexture],
+    [dayTexture, nightTexture, cloudTexture],
   );
   const materialRef = useRef<ShaderMaterialWith<typeof uniforms>>(null);
 
@@ -76,14 +107,14 @@ export function Globe() {
     const s = useMapStore.getState();
     const morph = writeFrameUniforms(mat.uniforms, s);
     mat.uniforms.uAtmosphere.value = atmosphereFade(morph);
+    mat.uniforms.uClouds.value = cloudFade.current * cloudStrength(morph, s.altitude);
+    mat.uniforms.uHeat.value = heatFade.current;
     // The sun at the sky's time (lib/skyTime.ts): the real time unless the sky
     // calendar picked another, so day and night move by themselves. A few lines
     // of trigonometry, cheap enough to do every frame.
     sunDirection(skyDate(s.skyTimeOffsetMs), mat.uniforms.uSunDirection.value);
-    // The debug panel's Map brightness slider while its switch is on; the real build
-    // has only MAP_BRIGHTNESS.
-    mat.uniforms.uMapBrightness.value =
-      (__DEBUG_TOOLS__ ? window.__mapBrightness : undefined) ?? MAP_BRIGHTNESS;
+    mat.uniforms.uMapBrightness.value = mapBrightness;
+    mat.uniforms.uOceanBrightness.value = oceanBrightness;
   });
 
   return (

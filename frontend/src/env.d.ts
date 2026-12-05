@@ -22,10 +22,4 @@ interface Window {
    * were placed around. Only builds with the debug tools fill it.
    */
   __nameBoxes?: import("./types/debug").NameBox[];
-  /**
-   * Set by the debug panel's Map brightness switch while it's on, to its slider's value;
-   * the globe (scene/Globe.tsx) draws the map that bright instead of MAP_BRIGHTNESS
-   * (lib/mapBrightness.ts). Only builds with the debug tools read it.
-   */
-  __mapBrightness?: number | undefined;
 }

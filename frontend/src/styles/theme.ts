@@ -75,6 +75,29 @@ export const theme = {
      * the graticule's blue. Their opacity is set in SunTime.
      */
     sunTime: "#FFE6A6",
+    /**
+     * The climate zones' hues (lib/heatmap.ts), each from its warm side (towards the sun)
+     * to its cold side: red to orange in the tropics, golden to pale yellow-green in the
+     * temperate belts, ice blue to pale blue in the polar regions. Only their hue and
+     * saturation show: the map keeps its brightness.
+     */
+    heatmap: {
+      tropics: { warm: "#E8402A", cold: "#F28A2E" },
+      temperate: { warm: "#F5C842", cold: "#C9DC6A" },
+      polar: { warm: "#6FB4F0", cold: "#A8D4FF" },
+    },
+    /**
+     * The climate zones' names (Labels): pale tints of their zone's hue, so each name
+     * reads as belonging to its zone and not as a country's.
+     */
+    heatZoneLabel: {
+      tropics: "#FFCDB0",
+      temperate: "#FFEBA6",
+      arctic: "#CDE7FF",
+      antarctic: "#CDE7FF",
+    },
+    /** The faint tropics and polar circles drawn while the climate zones are on (Graticule). */
+    heatZoneLine: "#FFFFFF",
     /** Country names on the map (Labels). Softer than the city names, which belong to the pins. */
     countryLabel: "#FFFFFFBF",
     /** The dark outline around names on the map, so they read over any part of it. */
@@ -172,6 +195,8 @@ export const theme = {
     countryLarge: 12,
     countryMedium: 11,
     countrySmall: 10,
+    /** The climate zones' names, in italic capitals: a size above the countries'. */
+    heatZone: 13,
     /** The count on a pin's badge: one digit, and two or more. */
     badge: 10.5,
     badgeLong: 8.5,

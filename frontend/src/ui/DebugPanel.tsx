@@ -2,8 +2,7 @@
  * DebugPanel: shown on the right-hand side while debug mode is on
  * (the bug button, DebugButton). Its heading at the top, and below it a switch for
  * each debug tool. Below them a legend for each overlay that's on (map seams, tap
- * targets, name boxes), the map brightness slider while its switch is on
- * (lib/mapBrightness.ts), and while the specs are on, the specs readout: how the app
+ * targets, name boxes), and while the specs are on, the specs readout: how the app
  * runs on this screen, to see what the kiosk's TV can handle.
  *
  * Only in builds with the debug tools (__DEBUG_TOOLS__ in vite.config.ts): App
@@ -22,12 +21,10 @@ import {
   SEAM_WIDTH_PX,
   TAP_TARGET_FILL_OPACITY,
 } from "../lib/debugOverlays";
-import { MAP_BRIGHTNESS_SLIDER } from "../lib/mapBrightness";
 import { panelTouchHandlers } from "../lib/panelTouch";
 import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
 import { formatUptime } from "../lib/specs";
 import { pillButton } from "../styles/pillButton";
-import { rangeSlider } from "../styles/rangeSlider";
 import { theme } from "../styles/theme";
 import { upperCaseHeading } from "../styles/upperCaseHeading";
 import type { DebugTool, NameBox } from "../types/debug";
@@ -44,7 +41,6 @@ export const DEBUG_PANEL_ID = "debug-panel";
 const TOOLS: readonly DebugTool[] = [
   "specs",
   "mapSeams",
-  "mapBrightness",
   "tapTargets",
   "nameBoxes",
   "pauseIdleReset",
@@ -54,7 +50,6 @@ export function DebugPanel() {
   const on = useDebugStore((s) => s.on);
   const rightSideTaken = useMapStore(isRightSideTaken);
   const showSpecs = useDebugStore((s) => s.specs);
-  const showMapBrightness = useDebugStore((s) => s.mapBrightness);
   const { t } = useLanguage();
   const titleId = useId();
 
@@ -71,7 +66,6 @@ export function DebugPanel() {
         </Tools>
       </Header>
       <Legends />
-      {showMapBrightness && <MapBrightness />}
       {showSpecs && (
         <Scroller>
           <Specs />
@@ -197,41 +191,6 @@ function Legends() {
       ))}
     </Legend>
   ));
-}
-
-/**
- * The map brightness slider, and Reset back to the map's own look (MAP_BRIGHTNESS). The
- * switch above compares: on draws this brightness, off the map's own look.
- */
-function MapBrightness() {
-  const value = useDebugStore((s) => s.mapBrightnessValue);
-  const setMapBrightnessValue = useDebugStore((s) => s.setMapBrightnessValue);
-  const resetMapBrightnessValue = useDebugStore((s) => s.resetMapBrightnessValue);
-  const { locale, t } = useLanguage();
-  const id = useId();
-  const text = new Intl.NumberFormat(locale, { style: "percent" }).format(value);
-
-  return (
-    <SliderGroup aria-label={t.debug.tools.mapBrightness}>
-      <SliderField>
-        <SliderLine>
-          <label htmlFor={id}>{t.debug.mapBrightness.slider}</label>
-          <SliderValue>{text}</SliderValue>
-        </SliderLine>
-        <Range
-          id={id}
-          type="range"
-          {...MAP_BRIGHTNESS_SLIDER}
-          value={value}
-          aria-valuetext={text}
-          onChange={(event) => setMapBrightnessValue(Number(event.target.value))}
-        />
-      </SliderField>
-      <ResetPill type="button" onClick={resetMapBrightnessValue}>
-        {t.debug.mapBrightness.reset}
-      </ResetPill>
-    </SliderGroup>
-  );
 }
 
 /** The readout. "…" until the probe's first numbers, half a second after it starts. */
@@ -394,45 +353,6 @@ const LegendItem = styled.li`
   svg {
     flex: none;
   }
-`;
-
-const SliderGroup = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 0 16px 12px;
-`;
-
-const SliderField = styled.div`
-  display: flex;
-  flex-direction: column;
-  font-size: ${({ theme }) => theme.fontSizePx.small}px;
-`;
-
-const SliderLine = styled.div`
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-`;
-
-const SliderValue = styled.span`
-  color: ${({ theme }) => theme.colors.textMuted};
-  font-variant-numeric: tabular-nums;
-`;
-
-const Range = styled.input`
-  ${rangeSlider}
-  margin: 0;
-`;
-
-const ResetPill = styled.button`
-  ${pillButton}
-  align-self: flex-start;
-  min-height: 36px;
-  padding: 0 14px;
-  background-color: ${({ theme }) => theme.colors.glass};
-  color: ${({ theme }) => theme.colors.text};
-  font-size: ${({ theme }) => theme.fontSizePx.detail}px;
 `;
 
 const Groups = styled.div`

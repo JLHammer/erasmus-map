@@ -6,6 +6,8 @@
  *   onto two lines.
  * - City names: bold white, under the location's pin.
  * - The sun-time lines' hours: semibold, in the lines' pale yellow.
+ * - The climate zones' names: italic spaced-out capitals, each in a pale tint of its
+ *   zone's hue, so they don't read as countries.
  * - The debug overlay's line names: bold, in their line's colour.
  *
  * All have a dark halo, so they read over the bright day side of the globe, the
@@ -20,6 +22,7 @@
 import { theme } from "../styles/theme";
 import type { LabelImage } from "../types/labels";
 import { drawTexture } from "./canvasTexture";
+import type { HeatZoneName } from "./heatmap";
 import { wrapLabel } from "./labels";
 
 /** Which kind of name a label is: they're drawn in different sizes and colours. */
@@ -85,6 +88,19 @@ export function labelImage(text: string, kind: LabelKind, rank = 1): LabelImage 
     styleFor(kind, rank),
     kind === "country" ? COUNTRY_MAX_WIDTH_PX : Infinity,
   );
+}
+
+/** The image for a climate zone's name (Labels.tsx). Shared, like labelImage's. */
+export function heatZoneLabelImage(text: string, zone: HeatZoneName): LabelImage {
+  const { colors, fonts, fontWeight, mapTextPx } = theme;
+  const size = mapTextPx.heatZone;
+  const style = {
+    font: `italic ${fontWeight.semibold} ${size}px ${fonts.body}`,
+    letterSpacing: size * 0.2,
+    lineHeight: Math.round(size * 1.25),
+    color: colors.heatZoneLabel[zone],
+  };
+  return drawImage(text, style, Infinity);
 }
 
 /**

@@ -1,7 +1,7 @@
 /*
  * ZoomButtons: a −, a reset and a + button, side by side in one dark glass pill at the bottom
  * centre of the screen, below the globe (so they move over with it when the news
- * drawer opens). They zoom without a pinch, for visitors who can't pinch or
+ * drawer opens), and on the globe a spin button after them. They zoom without a pinch, for visitors who can't pinch or
  * don't know they can (WCAG 2.5.1, Pointer Gestures). The bottom centre is the one
  * spot no panel covers, and the lowest, so a seated visitor reaches it too.
  *
@@ -22,9 +22,9 @@
  * turning while they zoom.
  */
 
-import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from "react";
-import { Minus, Plus, ScanSearch } from "lucide-react";
-import styled from "styled-components";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { EarthLock, Minus, Plus, Rotate3d, ScanSearch } from "lucide-react";
+import styled, { css } from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
@@ -32,7 +32,12 @@ import { useLanguage } from "../hooks/useLanguage";
 import { MAX_FRAME_SECONDS, STILL } from "../lib/controls";
 import { easedMorph, isMorphing } from "../lib/morph";
 import { MAP_CENTER_LEFT, mapAspect } from "../lib/newsDrawer";
-import { KEEP_CLEAR_ATTRIBUTE, SCREEN_MARGIN_PX } from "../lib/placement";
+import {
+  KEEP_CLEAR_ATTRIBUTE,
+  SCREEN_MARGIN_PX,
+  ZOOM_BUTTON_SIZE_PX,
+  ZOOM_ICON_SIZE_PX,
+} from "../lib/placement";
 import {
   atDefaultZoom,
   atZoomLimit,
@@ -52,9 +57,6 @@ import {
 import { darkGlass } from "../styles/darkGlass";
 import { focusRing } from "../styles/focusRing";
 import type { ZoomDirection, ZoomMotion } from "../types/zoom";
-
-/** Each button's size: bigger than the round buttons, as zooming is the map's main control. */
-const BUTTON_SIZE_PX = 56;
 
 /**
  * The map fills the window, less the news drawer when that's open (lib/newsDrawer.ts),
@@ -167,15 +169,37 @@ export function ZoomButtons() {
   );
 
   const handlers = { press, release };
+  const spin = useSpin();
 
   return (
-    <Pill role="group" aria-label={t.zoom} {...{ [KEEP_CLEAR_ATTRIBUTE]: "" }}>
-      <ZoomButton direction="out" {...handlers} />
-      <Divider aria-hidden="true" />
-      <ResetButton reset={reset} />
-      <Divider aria-hidden="true" />
-      <ZoomButton direction="in" {...handlers} />
-    </Pill>
+    <Anchor {...{ [KEEP_CLEAR_ATTRIBUTE]: "" }}>
+      <Pill>
+        <Group role="group" aria-label={t.zoom}>
+          <ZoomButton direction="out" {...handlers} />
+          <Divider aria-hidden="true" />
+          <ResetButton reset={reset} />
+          <Divider aria-hidden="true" />
+          <ZoomButton direction="in" {...handlers} />
+        </Group>
+        {spin.shown && (
+          <>
+            <SpinDivider aria-hidden="true" />
+            <SpinButton {...spin} />
+          </>
+        )}
+      </Pill>
+      {spin.shown && (
+        <Name
+          id={spin.nameId}
+          $shown={spin.explained}
+          $long={spin.disabled}
+          data-spin-name=""
+          aria-hidden="true"
+        >
+          {spin.name}
+        </Name>
+      )}
+    </Anchor>
   );
 }
 
@@ -224,9 +248,9 @@ function ZoomButton({ direction, press, release }: ZoomButtonProps) {
       onKeyDown={handleKeyDown}
     >
       {direction === "in" ? (
-        <Plus size={28} aria-hidden="true" />
+        <Plus size={ZOOM_ICON_SIZE_PX} aria-hidden="true" />
       ) : (
-        <Minus size={28} aria-hidden="true" />
+        <Minus size={ZOOM_ICON_SIZE_PX} aria-hidden="true" />
       )}
     </Button>
   );
@@ -254,17 +278,83 @@ function ResetButton({ reset }: { reset: () => void }) {
   );
 }
 
+/** How long the spin button's explanation stays up after a tap while it's disabled. */
+const EXPLAIN_MS = 4000;
+
+/**
+ * The idle spin's switch (lib/idleSpin.ts), only on the globe: the flat map has nothing
+ * to turn. It shows what a tap does: the earth with a lock while the globe spins, the
+ * spin while it doesn't, and its name above the pill says it too. With reduced motion
+ * it's disabled and off, keeping the setting's value, and a tap shows how to get it
+ * back. Like the zoom buttons, a press counts as using the screen, but it doesn't stop
+ * the spin.
+ */
+function useSpin() {
+  const { t } = useLanguage();
+  const spin = useSettingsStore((s) => s.idleSpin);
+  const disabled = useSettingsStore((s) => s.reduceMotion);
+  const shown = useMapStore((s) => s.view === "globe");
+  const [explaining, setExplaining] = useState(false);
+  const nameId = useId();
+  useEffect(() => {
+    if (!explaining) return;
+    const timer = setTimeout(() => setExplaining(false), EXPLAIN_MS);
+    return () => clearTimeout(timer);
+  }, [explaining]);
+  const on = spin && !disabled;
+
+  const toggle = () => {
+    useMapStore.getState().claimTouch();
+    if (disabled) return setExplaining(true);
+    useSettingsStore.getState().setSetting("idleSpin", !spin);
+  };
+
+  return {
+    shown,
+    on,
+    disabled,
+    // Only while it's disabled: leaving reduced motion takes the explanation down.
+    explained: explaining && disabled,
+    nameId,
+    name: disabled ? t.spin.needsMotion : t.spin[on ? "on" : "off"],
+    toggle,
+  };
+}
+
+function SpinButton({ on, disabled, nameId, toggle }: ReturnType<typeof useSpin>) {
+  const { t } = useLanguage();
+  return (
+    <Button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={t.settingLabels.idleSpin}
+      // Not `disabled`, as with the others: a tap on it still explains.
+      aria-disabled={disabled}
+      aria-describedby={disabled ? nameId : undefined}
+      data-spin=""
+      onClick={toggle}
+    >
+      {on ? <EarthLock size={24} aria-hidden="true" /> : <Rotate3d size={24} aria-hidden="true" />}
+    </Button>
+  );
+}
+
+/** Holds the pill below the globe's middle, and the spin button's name above it. */
+const Anchor = styled.div`
+  position: fixed;
+  bottom: ${SCREEN_MARGIN_PX}px;
+  /* Below the globe's middle, sliding along with it as the news drawer opens. */
+  left: ${MAP_CENTER_LEFT};
+  transform: translateX(-50%);
+`;
+
 /**
  * Dark glass, like the round buttons: it sits over the globe, and white icons on
  * light glass vanish over bright clouds and ice. Over the dark sea and space, where
  * the fill blends in, the brighter edge (controlBorder) shows its shape.
  */
 const Pill = styled.div`
-  position: fixed;
-  bottom: ${SCREEN_MARGIN_PX}px;
-  /* Below the globe's middle, sliding along with it as the news drawer opens. */
-  left: ${MAP_CENTER_LEFT};
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
   border: 1px solid ${({ theme }) => theme.colors.controlBorder};
@@ -274,18 +364,30 @@ const Pill = styled.div`
   overflow: hidden;
 `;
 
+const Group = styled.div`
+  display: flex;
+  align-items: center;
+`;
+
 const Divider = styled.span`
   width: 1px;
-  height: ${BUTTON_SIZE_PX / 2}px;
+  height: ${ZOOM_BUTTON_SIZE_PX / 2}px;
   background-color: ${({ theme }) => theme.colors.glassBorder};
+`;
+
+/** Full height, in the pill's edge colour: the spin button isn't one of the zoom buttons. */
+const SpinDivider = styled.span`
+  align-self: stretch;
+  width: 1px;
+  background-color: ${({ theme }) => theme.colors.controlBorder};
 `;
 
 /** Lights up under the finger like the round buttons (styles/roundButton.ts). */
 const Button = styled.button`
   display: grid;
   place-items: center;
-  width: ${BUTTON_SIZE_PX}px;
-  height: ${BUTTON_SIZE_PX}px;
+  width: ${ZOOM_BUTTON_SIZE_PX}px;
+  height: ${ZOOM_BUTTON_SIZE_PX}px;
   border: none;
   color: ${({ theme }) => theme.colors.text};
   transition:
@@ -324,5 +426,52 @@ const Button = styled.button`
   ${focusRing(-4)}
   &:focus-visible {
     border-radius: ${({ theme }) => theme.radiusPx.pill}px;
+  }
+`;
+
+/**
+ * What a tap on the spin button does, or why it does nothing, above the pill's end:
+ * under a mouse, at keyboard focus, and after a tap while it's disabled. Outside the
+ * pill, whose overflow: hidden would clip it.
+ */
+const Name = styled.span<{ $shown: boolean; $long: boolean }>`
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  padding: 6px 12px;
+  border-radius: ${({ theme }) => theme.radiusPx.card}px;
+  background-color: ${({ theme }) => theme.colors.panel};
+  box-shadow: 0 2px 8px ${({ theme }) => theme.colors.shadow};
+  color: ${({ theme }) => theme.colors.text};
+  font-size: ${({ theme }) => theme.fontSizePx.body}px;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s ease-out;
+
+  /* An explanation wraps. */
+  ${({ $long }) =>
+    $long &&
+    css`
+      width: max-content;
+      max-width: 260px;
+      white-space: normal;
+      text-wrap: balance;
+    `}
+
+  ${({ $shown }) =>
+    $shown &&
+    css`
+      opacity: 1;
+    `}
+
+  ${Anchor}:has([data-spin]:focus-visible) > & {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    ${Anchor}:has([data-spin]:hover) > & {
+      opacity: 1;
+    }
   }
 `;

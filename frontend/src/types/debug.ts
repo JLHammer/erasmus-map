@@ -59,11 +59,8 @@ export interface DeviceSpecs {
 /**
  * The tools the debug panel switches on and off. pauseIdleReset holds off the idle
  * reset (hooks/useIdleReset.ts) through window.__pauseIdleReset, which it listens to.
- * mapBrightness dims the map with the panel's slider (window.__mapBrightness,
- * lib/mapBrightness.ts).
  */
-export type DebugTool =
-  "specs" | "mapSeams" | "tapTargets" | "nameBoxes" | "mapBrightness" | "pauseIdleReset";
+export type DebugTool = "specs" | "mapSeams" | "tapTargets" | "nameBoxes" | "pauseIdleReset";
 
 /**
  * A box the names on the map (scene/Labels.tsx) were placed around this frame, for the

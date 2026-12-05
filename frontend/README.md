@@ -26,10 +26,9 @@ A round bug button, just left of the accessibility button in the bottom-right co
 - **Map seams**: where the globe is cut open and where the map image wraps round (full lines), and the meridian opposite each (dashed), each named on the map.
 - **Tap targets**: each pin's and cluster's hit area as a see-through disc, darker where two overlap and compete for the same tap.
 - **Name boxes**: how the names on the map were placed this frame. Amber is space kept free for a panel or control, white for a pin or cluster, green a name that got its place, red a name that had no room and fades out.
-- **Map brightness**: dims the satellite map with a slider, keeping its colours, to test how the pins and names read over bright land such as the Sahara and the polar ice. The land dims on both the day and the night side; the city lights don't. Switching it off shows the map's own look again, for comparison, and **Reset** puts the slider back to it. The real build always draws the map's own look, `MAP_BRIGHTNESS` in [`src/lib/mapBrightness.ts`](src/lib/mapBrightness.ts): to keep a dimmer map, put the chosen value there.
 - **Pause idle reset**: stops the idle reset (not the nightly reload) while you work on the map.
 
-Each overlay that's on gets a legend in the panel. Nothing is saved: a reload starts with debug mode off, the map at its own brightness and the idle reset running.
+Each overlay that's on gets a legend in the panel. Nothing is saved: a reload starts with debug mode off and the idle reset running.
 
 ### Measuring the TV
 

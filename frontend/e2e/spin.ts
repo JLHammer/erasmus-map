@@ -1,7 +1,7 @@
 // When the idle spin runs (lib/idleSpin.ts): starting 10 s after the last touch, held
 // while a location is expanded, going on through the DA/EN toggle (tapped and dragged),
 // and through the 2D/3D toggle too unless it's let go on the other view. The spin
-// itself and its dock switch are checked in dock.ts, its latitude in sky.ts.
+// itself and its button are checked in dock.ts, its latitude in sky.ts.
 import type { Locator } from "playwright-core";
 
 import {

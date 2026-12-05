@@ -52,6 +52,8 @@ import {
   KEEP_CLEAR_ATTRIBUTE,
   ROUND_BUTTON_SIZE_PX,
   SCREEN_MARGIN_PX,
+  ZOOM_PILL_END_PADDING_PX,
+  ZOOM_PILL_HEIGHT_PX,
 } from "../lib/placement";
 import {
   isSameDay,
@@ -392,16 +394,20 @@ const Placed = styled.div`
   align-items: center;
 `;
 
-/** A pill: the calendar icon, the clock and the day. */
+/**
+ * A pill: the calendar icon, the clock and the day. As tall as the zoom pill at the
+ * bottom, with the same space at its ends.
+ */
 const Button = styled.button`
   ${roundButton}
   ${darkGlass}
   width: auto;
-  min-width: ${ROUND_BUTTON_SIZE_PX}px;
+  min-width: ${ZOOM_PILL_HEIGHT_PX}px;
+  height: ${ZOOM_PILL_HEIGHT_PX}px;
   gap: 12px;
   grid-auto-flow: column;
   align-items: center;
-  padding: 0 18px 0 14px;
+  padding: 0 ${ZOOM_PILL_END_PADDING_PX}px;
   border-radius: ${({ theme }) => theme.radiusPx.pill}px;
   color: ${({ theme }) => theme.colors.text};
   font-size: ${({ theme }) => theme.fontSizePx.body}px;

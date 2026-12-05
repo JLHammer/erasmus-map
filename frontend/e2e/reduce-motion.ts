@@ -1,7 +1,8 @@
 // The "Reduce motion" setting: nothing on the screen moves unless a finger moves it. Each
 // check runs with the setting off first, so a check that can't see motion shows up, and
 // then on: how many different camera positions a flick, a flight and the 2D/3D switch go
-// through, the idle spin, the dock's magnifying and its switches, and a pressed button.
+// through, the idle spin and its button, the dock's magnifying and its switches, and a
+// pressed button.
 // Then its own button and panel, and where the setting starts: at the system's own, until
 // it's switched.
 import type { Locator, Page } from "playwright-core";
@@ -132,7 +133,7 @@ for (const on of [false, true]) {
     name("dock switches"),
     await switches.evaluateAll((all) => all.map((s) => s.getAttribute("data-dock-key"))),
   );
-  const spin = page.locator('[data-dock-key="idleSpin"]');
+  const spin = page.locator("[data-spin]");
   const spinBefore = await page.evaluate(() => window.__settings.getState().idleSpin);
   await spin.hover();
   await page.waitForTimeout(400);
@@ -140,10 +141,7 @@ for (const on of [false, true]) {
     disabled: await spin.getAttribute("aria-disabled"),
     checked: await spin.getAttribute("aria-checked"),
     colour: await spin.evaluate((e) => getComputedStyle(e).color),
-    label: await spin.evaluate((e) => {
-      if (!e.previousElementSibling) throw new Error("No name beside the spin switch");
-      return e.previousElementSibling.textContent;
-    }),
+    label: await page.locator("[data-spin-name]").textContent(),
     described: await spin.evaluate(
       (e) => document.getElementById(e.getAttribute("aria-describedby") ?? "")?.textContent ?? null,
     ),
@@ -157,6 +155,12 @@ for (const on of [false, true]) {
     (await page.evaluate(() => window.__settings.getState().idleSpin)) !== spinBefore,
   );
   await set("idleSpin", false);
+  // The click was outside the docks, so it closed them.
+  await page.evaluate(() => {
+    window.__store.getState().setDockOpen("left", true);
+    window.__store.getState().setDockOpen("right", true);
+  });
+  await page.waitForTimeout(600);
   const pins = page.locator('[data-dock-key="pins"]');
   await pins.hover();
   await page.waitForTimeout(600);
@@ -187,24 +191,17 @@ for (const on of [false, true]) {
   await page.mouse.move(960, 500);
   await page.mouse.up();
 }
-// A finger on the disabled spin switch: its explanation stays up for a moment.
+// A finger on the disabled spin button: its explanation stays up for a moment.
 const touch = await browser.newContext({ viewport: { width: 1280, height: 720 }, hasTouch: true });
 const finger = await touch.newPage();
 await load(finger);
 await finger.evaluate(() => window.__settings.getState().setSetting("reduceMotion", true));
-await finger.evaluate(() => {
-  window.__store.getState().setNewsOpen(false);
-  window.__store.getState().setDockOpen("left", true);
-});
 await finger.waitForTimeout(600);
-const spinTile = finger.locator('[data-dock-key="idleSpin"]');
+const spinTile = finger.locator("[data-spin]");
 const tile = await boxOf(spinTile);
 await finger.touchscreen.tap(tile.x + tile.width / 2, tile.y + tile.height / 2);
 const shown = () =>
-  spinTile.evaluate((e) => {
-    if (!e.previousElementSibling) throw new Error("No name beside the spin switch");
-    return Number(getComputedStyle(e.previousElementSibling).opacity);
-  });
+  finger.locator("[data-spin-name]").evaluate((e) => Number(getComputedStyle(e).opacity));
 await finger.waitForTimeout(1500);
 log("touch: explained 1.5 s later", await shown());
 await finger.screenshot({ path: `${OUT}/explained-720p.png` });

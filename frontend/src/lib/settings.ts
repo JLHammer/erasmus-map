@@ -22,12 +22,16 @@ import type { DockSide, SettingGroup } from "../types/settings";
  * - "main": the settings panel's main page, for the plain on/off switches.
  * - "advanced": the panel's Advanced page, for the finer tuning most visitors won't need.
  * - "leftDock", "rightDock": the docks on the left and right edges (ui/Dock.tsx), for the
- *   switches people reach for most: the map's layers on the right, the rest on the left.
- *   Only switches go there.
+ *   switches people reach for most: on the left what people drew onto the earth (pins,
+ *   names, borders, coastlines and the grid), on the right what nature and the clock
+ *   decide (clouds, climate zones, sun time and the sky). Only switches go there.
+ * - "zoomButtons": the pill at the bottom centre (ui/ZoomButtons.tsx), with the camera's
+ *   other controls. Only the idle spin goes there.
  * - "accessibility": the accessibility panel (ui/AccessibilityPanel.tsx), which has its
  *   own button, so it's quick to find. Only switches go there.
  */
-export type SettingPlace = "main" | "advanced" | "leftDock" | "rightDock" | "accessibility";
+export type SettingPlace =
+  "main" | "advanced" | "leftDock" | "rightDock" | "zoomButtons" | "accessibility";
 
 /** The settings panel's two pages. */
 export type PanelPage = Extract<SettingPlace, "main" | "advanced">;
@@ -48,8 +52,6 @@ export interface SettingBase {
    * out there, and the idle spin only turns the globe).
    */
   globeOnly?: boolean;
-  /** Disabled in the dock while `reduceMotion` is on: all it does is move things. */
-  motionOnly?: boolean;
 }
 
 /** How a number is shown: "20 %" for 0.2 as a percentage, "15°" in degrees. */
@@ -107,14 +109,65 @@ export const SETTINGS = {
     kind: "switch",
     group: "map",
     saved: true,
-    place: "leftDock",
+    place: "zoomButtons",
     globeOnly: true,
-    motionOnly: true,
+    default: true,
+  },
+  pins: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "leftDock",
+    default: true,
+  },
+  /** Country and city names. */
+  labels: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "leftDock",
+    default: true,
+  },
+  borders: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "leftDock",
+    default: true,
+  },
+  coastlines: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "leftDock",
     default: true,
   },
   graticule: {
     kind: "switch",
     group: "graticule",
+    saved: true,
+    place: "leftDock",
+    default: false,
+  },
+  /**
+   * Clouds painted onto the map, under the pins, names and lines: one fixed picture, not
+   * today's weather (lib/clouds.ts). They stay on the flat map.
+   */
+  clouds: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "rightDock",
+    default: true,
+  },
+  /**
+   * The climate zones ("heatmap" is its old name, kept so saved settings carry over): the
+   * map coloured by latitude, hot at the equator and cold at the poles, following the
+   * season (lib/heatmap.ts). It stays on the flat map.
+   */
+  heatmap: {
+    kind: "switch",
+    group: "map",
     saved: true,
     place: "rightDock",
     default: false,
@@ -127,44 +180,6 @@ export const SETTINGS = {
     place: "rightDock",
     default: false,
   },
-  pins: {
-    kind: "switch",
-    group: "map",
-    saved: true,
-    place: "rightDock",
-    default: true,
-  },
-  borders: {
-    kind: "switch",
-    group: "map",
-    saved: true,
-    place: "rightDock",
-    default: true,
-  },
-  coastlines: {
-    kind: "switch",
-    group: "map",
-    saved: true,
-    place: "rightDock",
-    default: true,
-  },
-  /** Country and city names. */
-  labels: {
-    kind: "switch",
-    group: "map",
-    saved: true,
-    place: "rightDock",
-    default: true,
-  },
-  /** The night sky behind the globe. */
-  stars: {
-    kind: "switch",
-    group: "map",
-    saved: true,
-    place: "rightDock",
-    globeOnly: true,
-    default: true,
-  },
   /** The sun behind the globe. Day and night on the map stay either way. */
   sun: {
     kind: "switch",
@@ -175,6 +190,15 @@ export const SETTINGS = {
     default: true,
   },
   moon: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "rightDock",
+    globeOnly: true,
+    default: true,
+  },
+  /** The night sky behind the globe. */
+  stars: {
     kind: "switch",
     group: "map",
     saved: true,
@@ -208,6 +232,40 @@ export const SETTINGS = {
     max: 0.6,
     step: 0.05,
     default: 0.2,
+    unit: "percent",
+  },
+  /**
+   * How bright the satellite map is drawn (scene/Globe.tsx, scene/shaders/globe.ts):
+   * dimmed, it keeps its colours and the pins and names read better over bright land
+   * like the Sahara and the polar ice. The land dims on the day and the night side; the
+   * city lights don't. 1 is the picture as it is.
+   */
+  mapBrightness: {
+    kind: "slider",
+    group: "map",
+    saved: true,
+    place: "main",
+    min: 0.5,
+    max: 1,
+    step: 0.05,
+    default: 1,
+    unit: "percent",
+  },
+  /**
+   * How bright the oceans are drawn, on top of the map brightness (scene/shaders/globe.ts):
+   * dimmed, the land stands out and the pins and names over it read better. The sea is
+   * told apart from the land by a mask in earth_bump_roughness_clouds.jpg, so big lakes
+   * like the Caspian dim too. The clouds over the sea don't. 1 is the picture as it is.
+   */
+  oceanBrightness: {
+    kind: "slider",
+    group: "map",
+    saved: true,
+    place: "main",
+    min: 0.2,
+    max: 1,
+    step: 0.05,
+    default: 1,
     unit: "percent",
   },
   graticuleSpecial: {
@@ -289,17 +347,6 @@ export function dockKeys(side: DockSide, view: MapView): readonly DockKey[] {
     const def: SettingDef = SETTINGS[key];
     return view === "globe" || !def.globeOnly;
   });
-}
-
-/** The dock's switches that only move things. */
-export type MotionOnlyKey = {
-  [K in DockKey]: (typeof SETTINGS)[K] extends { motionOnly: true } ? K : never;
-}[DockKey];
-
-/** True for a switch that only moves things, so it's disabled while `reduceMotion` is on. */
-export function isMotionOnly(key: DockKey): key is MotionOnlyKey {
-  const def: SettingDef = SETTINGS[key];
-  return def.motionOnly === true;
 }
 
 /** Every setting at its default, `reduceMotion` at the system's. A fresh object each time. */

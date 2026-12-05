@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { AXIAL_TILT_DEG } from "./geo";
-import { graticuleLines, specialLines, type GeoLineCollection } from "./graticule";
+import { graticuleLines, specialLines, zoneBorderLines, type GeoLineCollection } from "./graticule";
 
 const lines = (c: GeoLineCollection) => c.features.map((f) => f.geometry.coordinates);
 /** The latitude of each line of latitude: the ones whose points all share it. */
@@ -62,5 +62,18 @@ describe("specialLines", () => {
       90 - AXIAL_TILT_DEG,
     ]);
     expect(lngs(c)).toEqual([0]);
+  });
+});
+
+describe("zoneBorderLines", () => {
+  it("has the tropics and the polar circles, and nothing else", () => {
+    const c = zoneBorderLines();
+    expect(lats(c).sort((a, b) => a - b)).toEqual([
+      -(90 - AXIAL_TILT_DEG),
+      -AXIAL_TILT_DEG,
+      AXIAL_TILT_DEG,
+      90 - AXIAL_TILT_DEG,
+    ]);
+    expect(lngs(c)).toEqual([]);
   });
 });

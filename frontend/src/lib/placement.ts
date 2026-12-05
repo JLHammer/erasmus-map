@@ -31,6 +31,23 @@ export const PIN_GAP_PX = 32;
 /** Round icon buttons (styles/roundButton.ts): big enough for a finger. */
 export const ROUND_BUTTON_SIZE_PX = 44;
 
+/** The zoom buttons (ui/ZoomButtons.tsx): bigger than the round buttons, as zooming is the map's main control. */
+export const ZOOM_BUTTON_SIZE_PX = 56;
+/** The − and + icons in the zoom buttons. */
+export const ZOOM_ICON_SIZE_PX = 28;
+
+/**
+ * The space between the zoom pill's round ends and the icons at them. The sky
+ * calendar's clock pill keeps the same space at its ends.
+ */
+export const ZOOM_PILL_END_PADDING_PX = (ZOOM_BUTTON_SIZE_PX - ZOOM_ICON_SIZE_PX) / 2;
+
+/**
+ * The zoom pill's full height: its buttons plus its 1px border, top and bottom. The
+ * sky calendar's clock pill is as tall, so the two pills match.
+ */
+export const ZOOM_PILL_HEIGHT_PX = ZOOM_BUTTON_SIZE_PX + 2;
+
 /** Space between buttons that sit side by side along the screen's top edge. */
 export const BUTTON_GAP_PX = 12;
 
