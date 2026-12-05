@@ -2,6 +2,10 @@
  * moon.ts: where the moon really is at a given time: the point on Earth it's straight
  * above, its direction in the scene and which way its north points, for the moon
  * behind the globe (scene/effects/Moon.tsx).
+ *
+ * The formulas are from Jean Meeus, Astronomical Algorithms (2nd ed.), chapter 47: its
+ * mean elements and the largest terms of its tables 47.A and 47.B, which keep the moon
+ * within a fraction of a degree. Credited in the credits panel.
  */
 
 import { MathUtils, Vector3 } from "three";

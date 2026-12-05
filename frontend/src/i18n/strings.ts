@@ -100,8 +100,13 @@ export interface Strings {
   dockNeedsMotion: Record<MotionOnlyKey, string>;
   /** The credits panel (ui/CreditsPanel.tsx): its heading, also its button's label. */
   credits: string;
-  /** Who made the site, first in the credits panel. */
-  developerCredit: string;
+  /**
+   * Who made the site, first in the credits panel: `developedBy` goes above the
+   * developer's name (which isn't translated, see ui/CreditsPanel.tsx), `developerRole`
+   * below it.
+   */
+  developedBy: string;
+  developerRole: string;
   /**
    * What the map is built from, and where it comes from. Keep it in step with the
    * Credits table in the root README. Photos are credited on each photo instead.
@@ -155,10 +160,16 @@ export interface DebugStrings {
   notAvailable: string;
 }
 
-/** One line in the credits panel: what it is, then its source and licence. */
+/** Which credit a line is, the same in every language: the panel picks its icon by it. */
+export type CreditId = "surface" | "geography" | "stars" | "sunAndMoon" | "icons" | "software";
+
+/** One credit in the credits panel: what it is, its source, then its licence on its own line. */
 export interface CreditItem {
+  id: CreditId;
   title: string;
   text: string;
+  /** Left out where there's no one licence: the software, and formulas. */
+  licence?: string;
 }
 
 /** "1 uge" / "3 uger": the number and the noun in the right form for the language. */
@@ -253,23 +264,35 @@ const da: Strings = {
     idleSpin: 'Slå "Reducer bevægelse" fra under Tilgængelighed for at dreje jorden',
   },
   credits: "Kreditering",
-  developerCredit:
-    "Udviklet af Jens Tordenskjold Hammer, elev på webudvikleruddannelsen på Techcollege i Aalborg",
+  developedBy: "Udviklet af",
+  developerRole: "Elev på webudvikleruddannelsen på Techcollege i Aalborg",
   creditItems: [
     {
+      id: "surface",
       title: "Jordens og månens overflade",
-      text: "Dag-, nat- og månekort fra Solar System Scope, baseret på data fra NASA. Licens: CC BY 4.0.",
+      text: "Dag-, nat- og månekort fra Solar System Scope, baseret på data fra NASA.",
+      licence: "Licens: CC BY 4.0",
     },
     {
+      id: "geography",
       title: "Kystlinjer, grænser og placering af landenavne",
-      text: "Natural Earth. Fri af ophavsret (public domain).",
+      text: "Natural Earth.",
+      licence: "Fri af ophavsret (public domain)",
     },
     {
+      id: "stars",
       title: "Stjerner",
-      text: "Yale Bright Star Catalogue, 5. udgave. Fri af ophavsret (public domain).",
+      text: "Yale Bright Star Catalogue, 5. udgave.",
+      licence: "Fri af ophavsret (public domain)",
     },
-    { title: "Ikoner", text: "Lucide. Licens: ISC." },
     {
+      id: "sunAndMoon",
+      title: "Solens og månens placering",
+      text: "Beregnet i appen med U.S. Naval Observatorys formler for solen og Jean Meeus' Astronomical Algorithms for månen og Jordens rotation. Selve solen tegnes af appen, ikke et billede.",
+    },
+    { id: "icons", title: "Ikoner", text: "Lucide.", licence: "Licens: ISC" },
+    {
+      id: "software",
       title: "Software",
       text: "Bygget med open source-software, bl.a. React, Three.js, React Three Fiber og Sanity.",
     },
@@ -412,23 +435,35 @@ const en: Strings = {
     idleSpin: 'Turn off "Reduce motion" under Accessibility to spin the Earth',
   },
   credits: "Credits",
-  developerCredit:
-    "Developed by Jens Tordenskjold Hammer, a student on the web developer programme at Techcollege in Aalborg",
+  developedBy: "Developed by",
+  developerRole: "Student on the web developer programme at Techcollege in Aalborg",
   creditItems: [
     {
+      id: "surface",
       title: "The Earth's and the moon's surface",
-      text: "Day, night and moon maps from Solar System Scope, based on NASA data. Licence: CC BY 4.0.",
+      text: "Day, night and moon maps from Solar System Scope, based on NASA data.",
+      licence: "Licence: CC BY 4.0",
     },
     {
+      id: "geography",
       title: "Coastlines, borders and country label positions",
-      text: "Natural Earth. Public domain.",
+      text: "Natural Earth.",
+      licence: "Public domain",
     },
     {
+      id: "stars",
       title: "Stars",
-      text: "Yale Bright Star Catalogue, 5th edition. Public domain.",
+      text: "Yale Bright Star Catalogue, 5th edition.",
+      licence: "Public domain",
     },
-    { title: "Icons", text: "Lucide. Licence: ISC." },
     {
+      id: "sunAndMoon",
+      title: "Where the sun and the moon are",
+      text: "Calculated in the app with the U.S. Naval Observatory's formulas for the sun and Jean Meeus' Astronomical Algorithms for the moon and the Earth's turning. The sun itself is drawn by the app, not a picture.",
+    },
+    { id: "icons", title: "Icons", text: "Lucide.", licence: "Licence: ISC" },
+    {
+      id: "software",
       title: "Software",
       text: "Built with open-source software, including React, Three.js, React Three Fiber and Sanity.",
     },

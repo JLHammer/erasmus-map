@@ -2,6 +2,10 @@
  * sun.ts: where the sun really is at a given time, from the standard low-precision
  * formulas: the point on Earth it's straight above (for day and night on the globe)
  * and its direction in the scene (for the sun behind the globe).
+ *
+ * The sun's formulas are the U.S. Naval Observatory's "Approximate Solar Coordinates"
+ * (https://aa.usno.navy.mil/faq/sun_approx); the sidereal time is from Jean Meeus,
+ * Astronomical Algorithms (2nd ed.), eq. 12.4. Credited in the credits panel.
  */
 
 import { MathUtils, Vector3 } from "three";
