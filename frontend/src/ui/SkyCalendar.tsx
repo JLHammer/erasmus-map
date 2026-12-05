@@ -57,7 +57,7 @@ import {
 import { darkGlass } from "../styles/darkGlass";
 import { focusRing } from "../styles/focusRing";
 import { pillButton } from "../styles/pillButton";
-import { rangeSlider } from "../styles/rangeSlider";
+import { rangeFill, rangeSlider } from "../styles/rangeSlider";
 import { roundButton } from "../styles/roundButton";
 
 /** For the button's aria-controls. */
@@ -259,6 +259,7 @@ function Picker({ sky, offset }: { sky: Date; offset: number }) {
           step={SKY_TIME_STEP_MINUTES}
           value={minutes}
           aria-valuetext={timeText(minutes)}
+          style={rangeFill(minutes, 0, LAST_MINUTE_OF_DAY)}
           onChange={(event) => setSkyTime(withMinutes(sky, Number(event.target.value)))}
         />
       </Column>

@@ -23,7 +23,7 @@ import {
   type SettingKey,
 } from "../lib/settings";
 import { pillButton } from "../styles/pillButton";
-import { rangeSlider } from "../styles/rangeSlider";
+import { rangeFill, rangeSlider } from "../styles/rangeSlider";
 import { upperCaseHeading } from "../styles/upperCaseHeading";
 import { BackButton, CloseButton, Content, Panel, Scroller, Title } from "./Panel";
 import { SettingSwitch } from "./SettingSwitch";
@@ -117,6 +117,7 @@ function SliderControl({ settingKey }: { settingKey: KeyOfKind<"slider"> }) {
         step={def.step}
         value={value}
         aria-valuetext={text}
+        style={rangeFill(value, def.min, def.max)}
         onChange={(event) => setSetting(settingKey, snapToSlider(def, Number(event.target.value)))}
       />
     </Field>
