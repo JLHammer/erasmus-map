@@ -49,7 +49,7 @@ describe("the settings list", () => {
 
   it("keeps the docks' switches out of the panel, and the lines' tuning in it", () => {
     expect(DOCK_KEYS.left).toEqual(["pins", "labels", "borders", "coastlines", "graticule"]);
-    expect(DOCK_KEYS.right).toEqual(["clouds", "heatmap", "sunTime", "sun", "moon", "stars"]);
+    expect(DOCK_KEYS.right).toEqual(["clouds", "sun", "moon", "stars", "heatmap", "sunTime"]);
     expect(SETTINGS.idleSpin.place).toBe("zoomButtons");
     expect(settingGroups("main")).toEqual([
       { group: "map", keys: ["mapBrightness", "oceanBrightness"] },
@@ -60,6 +60,14 @@ describe("the settings list", () => {
       { group: "map", keys: ["endlessMap"] },
       { group: "graticule", keys: ["graticuleStep", "graticuleOpacity"] },
     ]);
+  });
+
+  it("puts the switches off by default at the bottom of each dock", () => {
+    for (const keys of [DOCK_KEYS.left, DOCK_KEYS.right]) {
+      const firstOff = keys.findIndex((key) => !SETTINGS[key].default);
+      if (firstOff === -1) continue;
+      expect(keys.slice(firstOff).every((key) => !SETTINGS[key].default)).toBe(true);
+    }
   });
 
   it("leaves the sky out of the docks on the flat map", () => {

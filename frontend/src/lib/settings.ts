@@ -319,16 +319,25 @@ export type DockKey = {
     : never;
 }[KeyOfKind<"switch">];
 
-/** The switches in each dock, in the order of the list. */
+/**
+ * The switches in one dock: those on by default first, then those off by default at the
+ * bottom, each in the order of the list.
+ */
+function dockKeysOf(side: DockSide): readonly DockKey[] {
+  const keys = SETTING_KEYS.filter(
+    (key): key is DockKey =>
+      SETTINGS[key].place === DOCK_PLACES[side] && SETTINGS[key].kind === "switch",
+  );
+  return [
+    ...keys.filter((key) => SETTINGS[key].default),
+    ...keys.filter((key) => !SETTINGS[key].default),
+  ];
+}
+
+/** The switches in each dock, the ones off by default at the bottom. */
 export const DOCK_KEYS: Record<DockSide, readonly DockKey[]> = {
-  left: SETTING_KEYS.filter(
-    (key): key is DockKey =>
-      SETTINGS[key].place === DOCK_PLACES.left && SETTINGS[key].kind === "switch",
-  ),
-  right: SETTING_KEYS.filter(
-    (key): key is DockKey =>
-      SETTINGS[key].place === DOCK_PLACES.right && SETTINGS[key].kind === "switch",
-  ),
+  left: dockKeysOf("left"),
+  right: dockKeysOf("right"),
 };
 
 /** The switches in the accessibility panel, in the order of the list. */
