@@ -157,7 +157,7 @@ The High fixes would likely bring the overall to about 7.2 (7.0–7.4): mainly t
 - [ ] **5. Commit the pending work** in logical pieces, and merge `develop` into `main` for the hand-in.
 - [ ] **6. Add CI** (GitHub Actions) that runs the type check, lint, format check, unit tests and build for both apps, and fails when `npm run typegen` changes the generated types.
 - [ ] **7. Make the browser checks fail on their own:** an assert helper with a non-zero exit, the real GPU by default (the `gpu` option in [common.ts](frontend/e2e/common.ts) exists), one `npm run e2e` with a pass/fail summary, and a real tap to open the dock in `settings.ts`.
-- [ ] **8. Before launch, fill `production`** with real content, or point the site at `demo` until then. Today the live site would show an empty globe.
+- [x] **8. Before launch, fill `production`** with real content, or point the site at `demo` until then. Today the live site would show an empty globe. Done 7 Dec: the live site reads `demo` (`VITE_SANITY_DATASET` in [netlify.toml](netlify.toml)) until real Erasmus+ activities are entered in `production`.
 
 ### Medium priority
 

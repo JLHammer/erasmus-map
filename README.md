@@ -25,14 +25,14 @@ An interactive world map for the Globalisation Department at Techcollege, built 
    npm install
    ```
 
-2. Copy `.env.example` to `.env`. It already holds the Sanity project details; change the dataset to `demo` for the demo content:
+2. Copy `.env.example` to `.env`. It already holds the Sanity project details and points at the demo content:
 
    ```sh
    VITE_SANITY_PROJECT_ID=bzdy5w94
-   VITE_SANITY_DATASET=production
+   VITE_SANITY_DATASET=demo
    ```
 
-   To work with example content instead of the real data, set `VITE_SANITY_DATASET=demo`. The `demo` dataset is filled by running `npm run seed:demo` in `studio/` (see [`studio/README.md`](studio/README.md)).
+   The `demo` dataset is filled by running `npm run seed:demo` in `studio/` (see [`studio/README.md`](studio/README.md)). The live site uses it too for now (`VITE_SANITY_DATASET` in [`netlify.toml`](netlify.toml)), as `production` holds no activities yet. Once real Erasmus+ activities are entered in `production`, set both to `production`.
 
 3. Allow the app to fetch from Sanity: in [sanity.io/manage](https://www.sanity.io/manage), open the project, go to **API → CORS origins** and add `http://localhost:5173`. Add the Netlify URL as well for production. Without this, the browser blocks all requests to Sanity.
 

@@ -7,3 +7,8 @@
 
 [build.environment]
   NODE_VERSION = "26"
+  # The live site shows the demo content for now, as `production` holds no real
+  # activities yet. Change this to "production" once the Globalisation Office
+  # enters real Erasmus+ activities there. A value here overrides one set in the
+  # Netlify dashboard.
+  VITE_SANITY_DATASET = "demo"
