@@ -110,7 +110,7 @@ Both folders use identical versions of these.
 | `vite` + `@vitejs/plugin-react`  | Dev server with HMR and production bundler                                                            |
 | `three`                          | 3D rendering engine for the map scene                                                                 |
 | `@react-three/fiber`             | React Three Fiber (R3F): React renderer for Three.js, so the scene is built from React components     |
-| `@react-three/drei`              | R3F helpers, e.g. `useTexture` for loading the Earth texture                                          |
+| `@react-three/drei`              | R3F helpers: `useTexture` for the Earth and moon textures, `<Html>` for the chips and activity panel  |
 | `@use-gesture/react`             | Touch and pointer gestures (drag, pinch, tap) for the custom map controls                             |
 | `zustand`                        | Global state store for the map (view mode, selection, camera state)                                   |
 | `@sanity/client`                 | Fetching content from the Sanity CMS                                                                  |

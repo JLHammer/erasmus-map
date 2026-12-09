@@ -1,10 +1,11 @@
-import { LineMaterial } from "three-stdlib";
+import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { describe, expect, it } from "vitest";
 
 import { makeGeoLineMaterial } from "./geoLine";
 
-// Runs against the LineMaterial drei actually uses, so an update that changes its
-// shader text fails here instead of on the screen.
+// Runs against the LineMaterial the map lines actually use (three's own, see
+// useLineSegments), so a three update that changes its shader text fails here instead
+// of on the screen.
 describe("makeGeoLineMaterial", () => {
   it("makes the line shader read (lat, lng, height) points", () => {
     const material = new LineMaterial();

@@ -129,7 +129,7 @@ function linesOf(geometry: Geometry | null): LngLat[][] {
 
 /**
  * Converts GeoJSON features to a GeoBuffer of line segments: every two vertices
- * are one segment, ready for drei's <Line segments> (real line widths, unlike
+ * are one segment, ready for useLineSegments (real line widths, unlike
  * THREE.LineSegments, which is always 1px). Segments are split
  * linearly in lat/lng, so they match the flat map exactly and the globe closely.
  * Borders that aren't settled come out dashed.

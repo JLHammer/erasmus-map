@@ -27,6 +27,9 @@ import { starsFragmentShader, starsVertexShader } from "../shaders/stars";
 
 const STARS_URL = "/sky/stars.json";
 
+// Starts the download when this file is imported, before the Canvas first renders.
+useLoader.preload(FileLoader, STARS_URL);
+
 export function Stars() {
   const pointsRef = useRef<Points>(null);
 

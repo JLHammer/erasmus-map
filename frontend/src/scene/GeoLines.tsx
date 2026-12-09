@@ -2,7 +2,7 @@
  * GeoLines: one layer of lines on the map, such as coastlines or country borders.
  *
  * GeoLineLayer draws lines it's given, as (lat, lng, height) points from
- * geoLineSegments, with drei's <Line segments>, which has real line widths. The
+ * geoLineSegments, as wide line segments (useLineSegments), which have real line widths. The
  * points stay as (lat, lng, height): the patched line shader (shaders/geoLine.ts)
  * places them, so the lines unfold together with the globe without any per-frame
  * work in JavaScript. GeoLines loads a layer from public/geo/ and draws it with
@@ -20,8 +20,7 @@
  * globe hides the ones on its far side.
  */
 
-import { useLayoutEffect, useMemo, useRef, type ComponentRef } from "react";
-import { Line } from "@react-three/drei";
+import { useMemo, useRef, useState } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import type { FeatureCollection } from "geojson";
 import { FileLoader, MathUtils } from "three";
@@ -29,13 +28,14 @@ import { FileLoader, MathUtils } from "three";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useFade } from "../hooks/useFade";
+import { useLineSegments } from "../hooks/useLineSegments";
 import { zoomFromAltitude } from "../lib/camera/zoom";
 import { stepFade } from "../lib/map/fade";
 import { geoLineSegments } from "../lib/map/geoLines";
 import { wantsDetail } from "../lib/map/lineDetail";
 import type { GeoBuffer } from "../types/geo";
 import { writeFrameUniforms } from "./shaders/geo";
-import { makeGeoLineMaterial, type GeoLineUniforms } from "./shaders/geoLine";
+import { makeGeoLineMaterial } from "./shaders/geoLine";
 
 interface LineStyle {
   color: string;
@@ -111,54 +111,38 @@ export function GeoLineLayer({
   share,
   lngShift,
 }: GeoLineLayerProps) {
-  // <Line> takes a plain number array. It copies it into its own buffer once.
-  const points = useMemo(() => Array.from(segments), [segments]);
-  const lineRef = useRef<ComponentRef<typeof Line>>(null);
-  const uniforms = useRef<GeoLineUniforms | null>(null);
-
-  // Runs after drei's <Line> has created its material, before the first frame draws it.
-  useLayoutEffect(() => {
-    const line = lineRef.current;
-    if (line) uniforms.current = makeGeoLineMaterial(line.material);
-  }, []);
+  const line = useLineSegments(segments, {
+    color,
+    linewidth: lineWidth,
+    transparent: true,
+    opacity,
+    // Overlapping lines blend instead of hiding each other.
+    depthWrite: false,
+  });
+  // Made once with the line, so it's patched before the first frame draws it.
+  const [uniforms] = useState(() => makeGeoLineMaterial(line.material));
 
   const fade = useFade(visible);
   // Whether the lines have been drawn once, and so are on the graphics card.
   const uploaded = useRef(false);
 
   useFrame(() => {
-    const line = lineRef.current;
-    if (line) {
-      const shown = fade.current * (share ? share() : 1);
-      // three sends a line's points to the graphics card the first time it's drawn. The
-      // full-detail level is hidden until the first close zoom, and sending it then held
-      // up that frame by about 0.1 s. So every layer is drawn on its first frame, unseen
-      // at opacity 0 if it's hidden, while the map is loading anyway.
-      line.visible = shown > 0 || !uploaded.current;
-      uploaded.current = true;
-      line.material.opacity = opacity * shown;
-    }
-    if (uniforms.current) {
-      writeFrameUniforms(uniforms.current, useMapStore.getState());
-      uniforms.current.uLngShift.value = (lngShift?.() ?? 0) * MathUtils.DEG2RAD;
-    }
+    const shown = fade.current * (share ? share() : 1);
+    // three sends a line's points to the graphics card the first time it's drawn. The
+    // full-detail level is hidden until the first close zoom, and sending it then held
+    // up that frame by about 0.1 s. So every layer is drawn on its first frame, unseen
+    // at opacity 0 if it's hidden, while the map is loading anyway.
+    line.visible = shown > 0 || !uploaded.current;
+    uploaded.current = true;
+    line.material.opacity = opacity * shown;
+    writeFrameUniforms(uniforms, useMapStore.getState());
+    uniforms.uLngShift.value = (lngShift?.() ?? 0) * MathUtils.DEG2RAD;
   });
 
   return (
-    <Line
-      ref={lineRef}
-      points={points}
-      segments
-      color={color}
-      lineWidth={lineWidth}
-      transparent
-      opacity={opacity}
-      // Overlapping lines blend instead of hiding each other.
-      depthWrite={false}
-      // three computes the bounds from the raw (lat, lng, height) numbers, which would
-      // cull wrongly.
-      frustumCulled={false}
-    />
+    // three computes the bounds from the raw (lat, lng, height) numbers, which would cull
+    // wrongly.
+    <primitive object={line} frustumCulled={false} />
   );
 }
 

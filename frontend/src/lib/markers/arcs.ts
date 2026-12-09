@@ -6,7 +6,7 @@
  * the great circle (the shortest path over the surface) and rises off the ground
  * in the middle, higher for longer trips. The points come out as a GeoBuffer
  * (lat, lng, height), so geo.ts's writePositions can draw the same arc on the
- * globe, on the flat map and during the morph. Draw them with drei's <Line>,
+ * globe, on the flat map and during the morph. Draw them with useLineSegments,
  * which has real line widths (plain WebGL lines are always 1px).
  */
 

@@ -58,9 +58,14 @@ const setUpColourTexture = (t: Texture) => {
   setUpTexture(t);
 };
 
+// Out here, not inline: useTexture runs it again whenever it gets a new function, so
+// an inline one would redo the set-up on every render (e.g. while a slider moves).
+const setUpColourTextures = (ts: Texture[]) => ts.forEach(setUpColourTexture);
+
 export function Globe() {
-  const [dayTexture, nightTexture] = useTexture([DAY_TEXTURE_URL, NIGHT_TEXTURE_URL], (ts) =>
-    ts.forEach(setUpColourTexture),
+  const [dayTexture, nightTexture] = useTexture(
+    [DAY_TEXTURE_URL, NIGHT_TEXTURE_URL],
+    setUpColourTextures,
   );
   // It holds numbers, not colours, so it keeps no colour space and the shader reads its
   // values as they are. The preload above has already started its download.

@@ -39,8 +39,7 @@
  * are in lib/debugOverlays.ts, and the names are in i18n/strings.ts.
  */
 
-import { useEffect, useRef, useState, type ComponentRef } from "react";
-import { Line } from "@react-three/drei";
+import { useEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import {
   CircleGeometry,
@@ -54,6 +53,7 @@ import {
 
 import { useMapStore } from "../../hooks/store/mapStore";
 import { useLanguage } from "../../hooks/useLanguage";
+import { useLineSegments } from "../../hooks/useLineSegments";
 import { unitsPerPixel } from "../../lib/camera/zoom";
 import { DASH_PX, MERIDIAN_WIDTH_PX, SEAM_WIDTH_PX } from "../../lib/debugOverlays";
 import {
@@ -76,6 +76,7 @@ import type { LatLng } from "../../types/geo";
 import type { LabelSide } from "../../types/labels";
 import type { ProjectionFrame } from "../../types/map";
 import type { ScreenSegment } from "../../types/screen";
+import type { WideLine } from "../../types/shaders";
 
 /** Points along each line, pole to pole. */
 const STEPS = 180;
@@ -153,15 +154,7 @@ const joinParts = (a: LinePart, b: LinePart): LinePart => ({
 /** The most segments a line holds: the cut's two edges, each pole to pole. */
 const MAX_SEGMENTS = 2 * STEPS;
 /**
- * Zeros for MAX_SEGMENTS segments, so <Line> allocates each line's buffers at full
- * size once. setSegments then only fills them in.
- */
-const CAPACITY: [number, number, number][] = Array.from({ length: 2 * MAX_SEGMENTS }, () => [
-  0, 0, 0,
-]);
-
-/**
- * Draws a part of a line with a line made from CAPACITY.
+ * Draws a part of a line with a SeamLinePart, whose buffers hold MAX_SEGMENTS segments.
  *
  * Not geometry.setPositions(): three caches an instanced geometry's segment count
  * the first time it draws it (_maxInstanceCount) and never draws more, while
@@ -169,16 +162,17 @@ const CAPACITY: [number, number, number][] = Array.from({ length: 2 * MAX_SEGMEN
  * started short stayed short, showing only its first segments from the south pole.
  * Writing into the full-size buffers and setting instanceCount draws them all.
  */
-function setSegments(line: ComponentRef<typeof Line> | null, part: LinePart) {
+function setSegments(line: WideLine | null, part: LinePart) {
   if (!line) return;
   const { attributes } = line.geometry;
   const fill = (name: string, values: number[]) => {
-    const buffer = (attributes[name] as InterleavedBufferAttribute).data;
-    (buffer.array as Float32Array).set(values);
-    buffer.needsUpdate = true;
+    const attribute = attributes[name] as InterleavedBufferAttribute | undefined;
+    // Only a dashed line has the distances (see useLineSegments).
+    if (!attribute) return;
+    (attribute.data.array as Float32Array).set(values);
+    attribute.data.needsUpdate = true;
   };
   fill("instanceStart", part.positions);
-  // drei's <Line> always makes this one, with its computeLineDistances.
   fill("instanceDistanceStart", part.distances);
   line.geometry.instanceCount = part.positions.length / 6;
 }
@@ -194,8 +188,8 @@ function dashLength(scale: number) {
 
 /** What's drawn for one line. */
 interface LineObjects {
-  front: ComponentRef<typeof Line> | null;
-  hidden: ComponentRef<typeof Line> | null;
+  front: WideLine | null;
+  hidden: WideLine | null;
   label: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
 }
 
@@ -331,33 +325,28 @@ export function MapSeams() {
     <>
       {LINES.map(({ id, seam }) => {
         const shared = {
-          points: CAPACITY,
-          segments: true,
           color: colors[id],
           lineWidth: seam ? SEAM_WIDTH_PX : MERIDIAN_WIDTH_PX,
           dashed: !seam,
-          transparent: true,
-          depthTest: false,
-          depthWrite: false,
-          frustumCulled: false,
         };
         const order = seam ? SEAM_RENDER_ORDER : MERIDIAN_RENDER_ORDER;
         return (
           <group key={id}>
-            <Line
-              ref={(line) => {
-                objects.current[id].hidden = line;
-              }}
+            <SeamLinePart
               {...shared}
               opacity={HIDDEN_OPACITY}
               renderOrder={order - HIDDEN_ORDER_STEP}
+              register={(line) => {
+                objects.current[id].hidden = line;
+              }}
             />
-            <Line
-              ref={(line) => {
+            <SeamLinePart
+              {...shared}
+              opacity={1}
+              renderOrder={order}
+              register={(line) => {
                 objects.current[id].front = line;
               }}
-              {...shared}
-              renderOrder={order}
             />
             <LineLabel
               text={t.debug.seamLines[id]}
@@ -392,6 +381,46 @@ export function MapSeams() {
       />
     </>
   );
+}
+
+interface SeamLinePartProps {
+  color: string;
+  lineWidth: number;
+  dashed: boolean;
+  opacity: number;
+  renderOrder: number;
+  /** Hands the parent the line to fill every frame (setSegments), and null when it goes. */
+  register: (line: WideLine | null) => void;
+}
+
+/** One part of a line, the one in front or the one on the far side, drawn through the globe. */
+function SeamLinePart({
+  color,
+  lineWidth,
+  dashed,
+  opacity,
+  renderOrder,
+  register,
+}: SeamLinePartProps) {
+  // Zeros for MAX_SEGMENTS segments, so the buffers are full size from the start and
+  // setSegments only fills them in. Its own: setSegments writes into it.
+  const [capacity] = useState(() => new Float32Array(MAX_SEGMENTS * 6));
+  const line = useLineSegments(capacity, {
+    color,
+    linewidth: lineWidth,
+    dashed,
+    transparent: true,
+    opacity,
+    depthTest: false,
+    depthWrite: false,
+  });
+
+  useEffect(() => {
+    register(line);
+    return () => register(null);
+  }, [line, register]);
+
+  return <primitive object={line} renderOrder={renderOrder} frustumCulled={false} />;
 }
 
 interface LineLabelProps {

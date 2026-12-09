@@ -1,7 +1,7 @@
 /*
- * geoLine.ts: makes drei's <Line segments> unfold with the globe.
+ * geoLine.ts: makes wide line segments (useLineSegments) unfold with the globe.
  *
- * A <Line> normally takes x/y/z points. GeoLines gives it (lat, lng, height)
+ * Wide lines normally take x/y/z points. GeoLines gives them (lat, lng, height)
  * points instead, straight from geoLineSegments, and this patch turns them into
  * positions in the vertex shader with the same formula as the globe (geo.ts).
  * The morph then costs one uniform per frame, instead of recomputing tens of
@@ -18,7 +18,7 @@
  * every frame: the sun-time lines (scene/SunTime.tsx) are made once and turned to
  * follow the sun. Every other layer leaves it at 0.
  *
- * It edits the shader text of three-stdlib's LineMaterial (which drei uses), so it
+ * It edits the shader text of three's own LineMaterial (three/addons/lines/), so it
  * checks that the lines it replaces are still there and fails loudly if an update
  * changed them.
  */
@@ -74,14 +74,14 @@ function replaceOnce(source: string, search: string, replacement: string) {
   const count = source.split(search).length - 1;
   if (count !== 1) {
     throw new Error(
-      `geoLine shader patch: expected "${search}" once in LineMaterial, found it ${count} times. Has three-stdlib changed its line shader?`,
+      `geoLine shader patch: expected "${search}" once in LineMaterial, found it ${count} times. Has three changed its line shader?`,
     );
   }
   return source.replace(search, () => replacement);
 }
 
 /**
- * Turns a <Line>'s LineMaterial into one that reads (lat, lng, height) points.
+ * Turns a wide line's LineMaterial into one that reads (lat, lng, height) points.
  * Returns its uniforms. Calling it again on the same material returns the same
  * uniforms (React runs effects twice in dev).
  */
