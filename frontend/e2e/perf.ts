@@ -8,11 +8,20 @@
 // here is in the app and the dev server isn't needed. The pages are answered under
 // APP_URL's origin, which the Sanity project already allows (CORS).
 //
-// The frame rate limit is off, so a frame takes as long as the hardware needs, with
-// the browser's own drawing (e.g. the panels' blur) included, which the specs
-// readout's GPU time leaves out. It's headless, so the kiosk's own frame rate on its
-// screen can differ: use it to compare versions, and the specs readout to check the
-// kiosk.
+// It measures in two ways:
+//
+// - Frame time: the frame rate limit is off, so a frame takes as long as the hardware
+//   needs, with the browser's own drawing (e.g. the panels' blur) included, which the
+//   specs readout's GPU time leaves out. Use it to compare versions. Drawing as fast as
+//   it can also floods the graphics card's queue, so now and then Chrome stalls for a
+//   second or more (measured 7 Dec 2026). Those stalls show in p99 but never happen at
+//   the screen's own pace, so don't read them as stutter.
+// - Smoothness: the same zoom-out and view switches at the screen's own pace (60 frames
+//   a second), as the kiosk runs, counting the frames that took over 33 ms (one frame
+//   missed) and over 50 ms (two or more). That's the stutter a visitor would see.
+//
+// It's headless, so the kiosk's own frame rate on its screen can differ: use it to
+// compare versions, and the specs readout to check the kiosk.
 //
 // Other programs using the graphics card or the processor spoil the numbers, so it
 // checks before and after, and refuses to start (Windows only). Close the map's tabs
@@ -59,13 +68,21 @@ interface Frame extends Draws {
 interface Result extends Frame {
   spread: number;
 }
-/** A saved run, as in e2e/benchmarks/. */
+/** How smooth a scene is at the screen's own pace: frames over 33 and 50 ms, and the longest. */
+interface Smoothness {
+  frames: number;
+  over33: number;
+  over50: number;
+  longest: number;
+}
+/** A saved run, as in e2e/benchmarks/. Runs before 7 Dec 2026 have no smoothness. */
 interface SavedRun {
   date: string;
   commit: string;
   setup: Record<string, string | number>;
   otherPrograms: { gpu: number; cpu: number } | null;
   results: Record<string, Result>;
+  smoothness?: Record<string, Smoothness>;
 }
 interface Size {
   name: string;
@@ -111,6 +128,19 @@ const MEASURE_MS = 3000;
 const SETTLE_MS = 6000;
 /** Until the idle spin has started: longer than IDLE_SPIN_DELAY_MS (lib/camera/idleSpin.ts). */
 const SPIN_WAIT_MS = 13_000;
+/**
+ * After zooming back out, before the switch to 2D: the zoom glides on for a moment, and
+ * the switch should be measured on its own, as a visitor starts it from rest.
+ */
+const ZOOM_SETTLE_MS = 3000;
+/** How long the smoothness scenes are watched: the zoom-out glides on after the wheel. */
+const SMOOTH_ZOOM_MS = 6000;
+const SMOOTH_SWITCH_MS = 4000;
+/** One missed frame at 60 frames a second, and two. */
+const MISSED_ONE_MS = 33.4;
+const MISSED_TWO_MS = 50;
+/** More frames over 50 ms than the last saved run by more than this counts as worse. */
+const MORE_HITCHES = 2;
 
 /** A scene counts as changed past both of these, so noise on a fast frame isn't flagged. */
 const CHANGED_SHARE = 0.1;
@@ -362,6 +392,7 @@ async function measureScenes(
   await zoom(page, size, -150);
   add("zoomed in", await measure(page));
   await zoom(page, size, 150);
+  await page.waitForTimeout(ZOOM_SETTLE_MS);
   add("switch to 2D", await during(() => switchToggle(viewToggle(page))));
   await page.waitForTimeout(2500);
   add("flat map", await measure(page));
@@ -375,6 +406,67 @@ async function measureScenes(
   add("idle spin", await measure(spin.page));
   await spin.close();
   return [...app.errors, ...spin.errors];
+}
+
+/** Watches the frames for `ms` while `action` runs, at the screen's own pace. */
+async function watch(page: Page, ms: number, action: () => Promise<unknown>) {
+  const watched = page.evaluate(
+    ({ ms, one, two }) =>
+      new Promise<Smoothness>((done) => {
+        const times: number[] = [];
+        let start = -1;
+        let previous = -1;
+        const frame = (now: number) => {
+          if (start < 0) start = now;
+          else times.push(now - previous);
+          previous = now;
+          if (now - start < ms) return requestAnimationFrame(frame);
+          done({
+            frames: times.length,
+            over33: times.filter((t) => t > one).length,
+            over50: times.filter((t) => t > two).length,
+            longest: Math.round(Math.max(...times)),
+          });
+        };
+        requestAnimationFrame(frame);
+      }),
+    { ms, one: MISSED_ONE_MS, two: MISSED_TWO_MS },
+  );
+  await action();
+  return watched;
+}
+
+/** The zoom-out and the two view switches at the screen's own pace, at 1080p. */
+async function measureSmoothness(browser: Browser, add: (scene: string, s: Smoothness) => void) {
+  const app = await openApp(browser, FULL_HD);
+  const { page } = app;
+  await zoom(page, FULL_HD, -150);
+  await page.waitForTimeout(1500);
+  add("zoom out", await watch(page, SMOOTH_ZOOM_MS, () => zoom(page, FULL_HD, 150)));
+  await page.waitForTimeout(ZOOM_SETTLE_MS);
+  add("switch to 2D", await watch(page, SMOOTH_SWITCH_MS, () => switchToggle(viewToggle(page))));
+  add("switch to 3D", await watch(page, SMOOTH_SWITCH_MS, () => switchToggle(viewToggle(page))));
+  await app.close();
+  return app.errors;
+}
+
+/**
+ * Headless Chrome on the real graphics card: `paced` at the screen's own 60 frames a
+ * second, otherwise as fast as it can.
+ */
+function launchChrome({ paced }: { paced: boolean }) {
+  return chromium.launch({
+    channel: "chrome",
+    headless: true,
+    args: [
+      "--ignore-gpu-blocklist",
+      "--enable-gpu",
+      // Direct3D 11 only exists on Windows. Elsewhere Chrome picks.
+      ...(process.platform === "win32" ? ["--use-angle=d3d11"] : []),
+      ...(paced ? [] : ["--disable-gpu-vsync", "--disable-frame-rate-limit"]),
+      ...(flag("high-gpu") ? ["--force_high_performance_gpu"] : []),
+    ],
+  });
 }
 
 const loadBefore = machineLoad();
@@ -395,19 +487,7 @@ await build({
   build: { outDir: DIST, emptyOutDir: true, chunkSizeWarningLimit: Infinity },
 });
 
-const browser = await chromium.launch({
-  channel: "chrome",
-  headless: true,
-  args: [
-    "--ignore-gpu-blocklist",
-    "--enable-gpu",
-    // Direct3D 11 only exists on Windows. Elsewhere Chrome picks.
-    ...(process.platform === "win32" ? ["--use-angle=d3d11"] : []),
-    "--disable-gpu-vsync",
-    "--disable-frame-rate-limit",
-    ...(flag("high-gpu") ? ["--force_high_performance_gpu"] : []),
-  ],
-});
+const browser = await launchChrome({ paced: false });
 
 const probe = await browser.newPage();
 const gpu = await probe.evaluate(() => {
@@ -482,6 +562,19 @@ if (!QUICK) {
 
 await browser.close();
 
+/** Every round's smoothness, by "switch to 2D". */
+const smoothSamples = new Map<string, Smoothness[]>();
+const paced = await launchChrome({ paced: true });
+for (let i = 1; i <= ROUNDS; i++) {
+  console.log(`Smoothness at 60 fps, round ${i} of ${ROUNDS}`);
+  errors.push(
+    ...(await measureSmoothness(paced, (scene, s) =>
+      smoothSamples.set(scene, [...(smoothSamples.get(scene) ?? []), s]),
+    )),
+  );
+}
+await paced.close();
+
 const loadAfter = machineLoad();
 if (isBusy(loadAfter)) {
   console.log(`Other programs got busy meanwhile: ${describe(loadAfter)}`);
@@ -502,6 +595,18 @@ const results = Object.fromEntries(
       spread: round(Math.max(...rounds.map((n) => n.ms)) - Math.min(...rounds.map((n) => n.ms))),
       calls: Math.round(median(rounds.map((n) => n.calls))),
       triangles: Math.round(median(rounds.map((n) => n.triangles))),
+    },
+  ]),
+);
+
+const smoothness = Object.fromEntries(
+  [...smoothSamples].map(([key, rounds]): [string, Smoothness] => [
+    key,
+    {
+      frames: Math.round(median(rounds.map((s) => s.frames))),
+      over33: median(rounds.map((s) => s.over33)),
+      over50: median(rounds.map((s) => s.over50)),
+      longest: median(rounds.map((s) => s.longest)),
     },
   ]),
 );
@@ -546,15 +651,44 @@ for (const [key, r] of Object.entries(results)) {
   );
 }
 
+console.log(
+  `\nSmoothness at 60 fps, 1080p (median of ${ROUNDS}; a frame over 33 ms misses one, over 50 ms two or more)`,
+);
+console.log(
+  `${"scene".padEnd(22)}${"frames".padStart(8)}${">33ms".padStart(8)}${">50ms".padStart(8)}${"longest".padStart(9)}`,
+);
+for (const [key, s] of Object.entries(smoothness)) {
+  let note = "";
+  const old = last?.smoothness?.[key];
+  if (old && s.over50 > old.over50 + MORE_HITCHES) {
+    slower++;
+    note = `  MORE HITCHES (was ${old.over50} over 50 ms)`;
+  } else if (old && s.over50 < old.over50 - MORE_HITCHES) {
+    note = `  fewer hitches (was ${old.over50} over 50 ms)`;
+  }
+  console.log(
+    `${key.padEnd(22)}${String(s.frames).padStart(8)}${String(s.over33).padStart(8)}${String(s.over50).padStart(8)}${`${s.longest} ms`.padStart(9)}${note}`,
+  );
+}
+
 if (!valid) console.log("\nINVALID: see above. Don't draw conclusions from these numbers.");
-if (last && valid) console.log(`\n${slower} scenes slower than the last saved run.`);
+if (last && valid) {
+  console.log(`\n${slower} scenes slower or less smooth than the last saved run.`);
+}
 if (SAVE) {
   if (!valid || QUICK) {
     console.log("\nNot saved: only full, valid runs are.");
   } else {
     const date = new Date().toISOString();
     const name = `${date.slice(0, 16).replace("T", "-").replace(":", "")}.json`;
-    const run = { date, commit: commit(), setup, otherPrograms: loadBefore, results };
+    const run: SavedRun = {
+      date,
+      commit: commit(),
+      setup,
+      otherPrograms: loadBefore,
+      results,
+      smoothness,
+    };
     mkdirSync(deviceDir, { recursive: true });
     writeFileSync(join(deviceDir, name), `${JSON.stringify(run, null, 2)}\n`);
     console.log(`\nSaved as e2e/benchmarks/${device}/${name}`);
