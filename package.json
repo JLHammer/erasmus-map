@@ -5,7 +5,11 @@
   "type": "module",
   "scripts": {
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "check": "npm run check:format && npm run check:frontend && npm run check:studio && npm run check:typegen",
+    "check:format": "prettier --check .",
+    "check:frontend": "npm --prefix frontend run lint && npm --prefix frontend test -- --run && npm --prefix frontend run build",
+    "check:studio": "npm --prefix studio run lint && npm --prefix studio run typecheck && npm --prefix studio run build",
+    "check:typegen": "npm --prefix studio run typegen && git diff --exit-code -- frontend/src/sanity/sanity.types.ts"
   },
   "devDependencies": {
     "@ianvs/prettier-plugin-sort-imports": "^4.7.1",

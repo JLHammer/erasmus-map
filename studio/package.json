@@ -10,6 +10,7 @@
     "dev": "sanity dev",
     "start": "sanity start",
     "lint": "oxlint",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.seed.json",
     "typegen": "sanity schema extract --workspace default --enforce-required-fields --force && sanity typegen generate",
     "seed:demo": "node seed/demo.ts && sanity dataset import seed/demo.ndjson demo --replace"
   },

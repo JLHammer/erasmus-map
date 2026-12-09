@@ -1,5 +1,7 @@
 # Erasmus+ World Map
 
+[![CI](https://github.com/JLHammer/erasmus-map/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/JLHammer/erasmus-map/actions/workflows/ci.yml)
+
 An interactive world map for the Globalisation Department at Techcollege, built to run on a touchscreen. It shows the school's current Erasmus+ activities at their real locations, on either a 3D globe or a flat 2D map. Tapping an activity opens an activity panel with details. All content (activities, news, office info) comes from Sanity CMS.
 
 ## Repository structure
@@ -62,6 +64,19 @@ npm run format     # formats frontend/, studio/ and the root files
 ```
 
 See [`frontend/README.md`](frontend/README.md) and [`studio/README.md`](studio/README.md) for each app's scripts.
+
+### Checks
+
+`npm run check` in the repo root runs every check, stopping at the first one that fails:
+
+| Script           | What it checks                                                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `check:format`   | Prettier formatting of the whole repo                                                                                             |
+| `check:frontend` | Lint, the unit tests, then the type check and production build (`npm run build`)                                                  |
+| `check:studio`   | Lint, the type check, then the Studio build                                                                                       |
+| `check:typegen`  | Runs `npm run typegen` in `studio/` and fails if `frontend/src/sanity/sanity.types.ts` changed (then commit the regenerated file) |
+
+[GitHub Actions](.github/workflows/ci.yml) runs the same scripts on every push and pull request to `main` and `develop`, as three jobs side by side (format, frontend, studio). It only reads the repo: it doesn't deploy (Netlify builds on its own) and needs no secrets. The browser checks in `frontend/e2e/` aren't part of it, as they need a real graphics card.
 
 ## Deployment
 

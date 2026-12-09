@@ -1,0 +1,77 @@
+# Runs the same checks as `npm run check` in the repo root, split into three jobs
+# that run side by side. It only reads the repo: it never commits, deploys or
+# touches Sanity content (Netlify builds and deploys on its own).
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch cancels the run that's still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The version Netlify builds with (NODE_VERSION in netlify.toml).
+  NODE_VERSION: "26"
+
+jobs:
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - run: npm run check:format
+
+  frontend:
+    name: Frontend (lint, tests, type check, build)
+    runs-on: ubuntu-latest
+    env:
+      # As on Netlify (netlify.toml): the live site shows the demo content for now.
+      VITE_SANITY_PROJECT_ID: bzdy5w94
+      VITE_SANITY_DATASET: demo
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run check:frontend
+
+  studio:
+    name: Studio (lint, type check, build, TypeGen)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            studio/package-lock.json
+      # The root install brings Prettier, which TypeGen formats sanity.types.ts with.
+      - run: npm ci
+      - run: npm ci
+        working-directory: studio
+      - run: npm run check:studio
+      - id: typegen
+        run: npm run check:typegen
+      - if: failure() && steps.typegen.outcome == 'failure'
+        run: echo "::error file=frontend/src/sanity/sanity.types.ts::The generated types are out of date. Run npm run typegen in studio/ and commit sanity.types.ts."
