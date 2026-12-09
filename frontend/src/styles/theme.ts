@@ -37,6 +37,11 @@ export const theme = {
      */
     controlBorder: "#FFFFFF66",
     /**
+     * The tight dark rim round a bare white icon over the map (the folded dock icons),
+     * so its lines keep their contrast over bright clouds, ice and desert without a disc.
+     */
+    iconRim: "#0C111E",
+    /**
      * Background for panels with a lot of text (the activity panel): darker than glass,
      * so it reads over a bright map.
      */

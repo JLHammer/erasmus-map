@@ -75,8 +75,10 @@ export function DockButton({ side }: { side: DockSide }) {
 }
 
 /**
- * Just the icon, with a finger-sized tap area round it and a soft shadow so it reads over
- * a bright map.
+ * Just the icon, with a finger-sized tap area round it. Four 1px shadows, one to each
+ * side, add up to a solid dark rim round its lines, so the white keeps well over 3:1
+ * contrast (WCAG 1.4.11) over bright clouds, ice and desert too, without a disc behind
+ * it. The soft shadow after them lifts it off the map.
  */
 const Button = styled(motion.button)<{ $side: DockSide }>`
   position: fixed;
@@ -96,7 +98,13 @@ const Button = styled(motion.button)<{ $side: DockSide }>`
   border-radius: ${({ theme }) => theme.radiusPercent.round}%;
   background: none;
   color: ${({ theme }) => theme.colors.text};
-  filter: drop-shadow(0 1px 3px ${({ theme }) => theme.colors.shadow});
+  filter: ${({ theme }) => `
+    drop-shadow(1px 0 0 ${theme.colors.iconRim})
+    drop-shadow(-1px 0 0 ${theme.colors.iconRim})
+    drop-shadow(0 1px 0 ${theme.colors.iconRim})
+    drop-shadow(0 -1px 0 ${theme.colors.iconRim})
+    drop-shadow(0 1px 3px ${theme.colors.shadow})
+  `};
   cursor: pointer;
   transition: transform 0.2s ease-out;
 
