@@ -8,9 +8,9 @@ import type { StorageValue } from "zustand/middleware";
 
 import type { LANGUAGE_STORAGE_KEY } from "../src/hooks/store/languageStore.ts";
 import type { SETTINGS_STORAGE_KEY, SETTINGS_VERSION } from "../src/hooks/store/settingsStore.ts";
-import type { IDLE_RESET_DELAY_MS, NIGHTLY_RELOAD_HOUR } from "../src/lib/idleReset.ts";
-import type { IDLE_SPIN_DELAY_MS } from "../src/lib/idleSpin.ts";
-import type { Settings } from "../src/lib/settings.ts";
+import type { IDLE_SPIN_DELAY_MS } from "../src/lib/camera/idleSpin.ts";
+import type { IDLE_RESET_DELAY_MS, NIGHTLY_RELOAD_HOUR } from "../src/lib/overlay/idleReset.ts";
+import type { Settings } from "../src/lib/overlay/settings.ts";
 import type * as App from "./app.ts";
 
 /** A place with a pin on the map, holding its activities, as the app groups them. */

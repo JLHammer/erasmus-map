@@ -1,4 +1,4 @@
-// The endless flat map (lib/endlessMap.ts, the setting on the Advanced page): with edges
+// The endless flat map (lib/map/endlessMap.ts, the setting on the Advanced page): with edges
 // while it's off, dragged all the way round while it's on (zoomed in and all the way
 // out), a picture that doesn't change when it's switched on or off, a flight over the
 // edge to a location, and the 2D/3D switch from where the map was dragged to, in both

@@ -9,7 +9,7 @@ import styled from "styled-components";
 
 import { useDebugStore } from "../hooks/store/debugStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX, SCREEN_MARGIN_PX } from "../lib/placement";
+import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { DEBUG_PANEL_ID } from "./DebugPanel";
 import { PanelButton } from "./PanelButton";
 

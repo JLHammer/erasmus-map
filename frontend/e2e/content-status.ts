@@ -1,4 +1,4 @@
-// The map's status line (ui/MapStatus.tsx, lib/contentStatus.ts): how soon it says
+// The map's status line (ui/MapStatus.tsx, lib/overlay/contentStatus.ts): how soon it says
 // the activities couldn't be loaded, that it keeps saying so through going offline and
 // a refetch, that it goes once they load after all (also after React Query's retries
 // have run out), what it says when there are none, and that a normal load says

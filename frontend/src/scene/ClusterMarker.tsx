@@ -1,16 +1,16 @@
 /*
- * ClusterMarker: one marker for several nearby places (see lib/clusters.ts).
+ * ClusterMarker: one marker for several nearby places (see lib/markers/clusters.ts).
  *
  * A round blue disc with the number of places in it, sized by that number (see
- * lib/pinMarker.ts), centred on the middle of its places. MapMarker places it, keeps
+ * lib/markers/pinMarker.ts), centred on the middle of its places. MapMarker places it, keeps
  * it upright and fades it at the horizon. Bigger clusters draw on top of smaller
  * ones and of pins. What a tap does (zoom in, or expand) is up to the parent.
  */
 
 import { CircleGeometry, PlaneGeometry } from "three";
 
-import { clusterSizePx, clusterTexture } from "../lib/pinMarker";
-import { RENDER_ORDER } from "../lib/renderOrder";
+import { RENDER_ORDER } from "../lib/map/renderOrder";
+import { clusterSizePx, clusterTexture } from "../lib/markers/pinMarker";
 import type { MapMarkerItem } from "../types/clusters";
 import { MapMarker } from "./MapMarker";
 

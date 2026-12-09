@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 
-import { DOCK_ATTRIBUTE } from "../lib/dock";
-import { sceneTapPanelOpen } from "../lib/sceneTap";
-import { SKY_CALENDAR_ATTRIBUTE } from "../lib/skyTime";
+import { DOCK_ATTRIBUTE } from "../lib/overlay/dock";
+import { sceneTapPanelOpen } from "../lib/overlay/sceneTap";
+import { SKY_CALENDAR_ATTRIBUTE } from "../lib/sky/skyTime";
 import { useMapStore } from "./store/mapStore";
 
 /**

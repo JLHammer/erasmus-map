@@ -2,11 +2,11 @@
 // the browser's clock to a few dates and turns the globe so one of them stands just
 // above it, with the moon in several phases, then hides each with its setting, checks
 // that they're gone on the flat map, and lets the idle spin ease to the latitude that
-// shows the sun (spinLatitude in lib/idleSpin.ts). Pass a folder as the first argument
+// shows the sun (spinLatitude in lib/camera/idleSpin.ts). Pass a folder as the first argument
 // to save the screenshots elsewhere.
 import type { Page } from "playwright-core";
 
-import type { KeyOfKind } from "../src/lib/settings.ts";
+import type { KeyOfKind } from "../src/lib/overlay/settings.ts";
 import type { LatLng } from "../src/types/geo.ts";
 import {
   collectErrors,
@@ -22,7 +22,7 @@ type Body = "sun" | "moon";
 
 declare global {
   interface Window {
-    /** Where on the earth the sun or the moon is right overhead (lib/sun.ts, lib/moon.ts). */
+    /** Where on the earth the sun or the moon is right overhead (lib/sky/sun.ts, lib/sky/moon.ts). */
     __pointBelow: Record<Body, (date: Date) => LatLng>;
     /**
      * Turns the globe so the sun or the moon stands `above` degrees above it, `aside` to
@@ -115,7 +115,7 @@ async function hide(keys: KeyOfKind<"switch">[]) {
   await page.waitForTimeout(300);
   const control = await picture();
   for (const key of keys) await setting(key, false);
-  // Longer than the fade (lib/fade.ts).
+  // Longer than the fade (lib/map/fade.ts).
   await page.waitForTimeout(500);
   const hidden = await picture();
   for (const key of keys) await setting(key, true);

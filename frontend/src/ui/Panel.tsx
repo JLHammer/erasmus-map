@@ -9,7 +9,7 @@ import { ChevronLeft, X } from "lucide-react";
 import styled from "styled-components";
 
 import { useLanguage } from "../hooks/useLanguage";
-import { PANEL_WIDTH_PX, PHOTO_HEIGHT_PX } from "../lib/placement";
+import { PANEL_WIDTH_PX, PHOTO_HEIGHT_PX } from "../lib/overlay/placement";
 import { imageUrl } from "../sanity/image";
 import { roundButton } from "../styles/roundButton";
 

@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-import { IDLE_RESET_DELAY_MS, idleResetAction, nextNightlyReload } from "../lib/idleReset";
+import { IDLE_RESET_DELAY_MS, idleResetAction, nextNightlyReload } from "../lib/overlay/idleReset";
 import { reloadWhenReachable } from "../lib/reload";
 import { useMapStore } from "./store/mapStore";
 import { useSettingsStore } from "./store/settingsStore";
@@ -9,7 +9,7 @@ import { useSettingsStore } from "./store/settingsStore";
 const CHECK_MS = 1000;
 
 /**
- * Runs the idle reset and the nightly reload (lib/idleReset.ts): once the screen has
+ * Runs the idle reset and the nightly reload (lib/overlay/idleReset.ts): once the screen has
  * been left alone for IDLE_RESET_DELAY_MS, it resets the panels and the view
  * (mapStore's resetView) and switches the idle spin back on, if anything needs it,
  * once per quiet spell, and reloads the page if the night's reload is due.
@@ -46,7 +46,7 @@ export function useIdleReset() {
       if (action === "reset") {
         s.resetView();
         // Here, not in resetView: a setting, which the map store doesn't know about.
-        // Reduced motion still keeps the globe still (lib/idleSpin.ts).
+        // Reduced motion still keeps the globe still (lib/camera/idleSpin.ts).
         if (!settings.idleSpin) settings.setSetting("idleSpin", true);
       }
       doneFor = s.lastTouchAt;

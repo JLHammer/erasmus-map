@@ -12,7 +12,7 @@
  * idle reset running.
  *
  * A tap on the scene closes the debug panel like the other panels, without stopping
- * the idle spin (lib/sceneTap.ts). Debug mode goes off, so the bug button brings it back.
+ * the idle spin (lib/overlay/sceneTap.ts). Debug mode goes off, so the bug button brings it back.
  *
  * The latest specs from the probe (scene/debug/SpecsProbe.tsx) are kept here too, a
  * couple of times a second, for the readout.
@@ -20,7 +20,7 @@
 
 import { create } from "zustand";
 
-import { addSceneTapPanel } from "../../lib/sceneTap";
+import { addSceneTapPanel } from "../../lib/overlay/sceneTap";
 import type { DebugTool, DeviceSpecs, FrameSpecs } from "../../types/debug";
 import { isRightSideTaken, useMapStore } from "./mapStore";
 

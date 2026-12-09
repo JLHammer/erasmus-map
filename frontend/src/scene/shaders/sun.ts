@@ -3,7 +3,7 @@
  * of the stars. No texture: from space the sun is too bright to show a surface.
  */
 
-import { SUN_GLOW_RADII, SUN_GLOW_STRENGTH } from "../../lib/celestial";
+import { SUN_GLOW_RADII, SUN_GLOW_STRENGTH } from "../../lib/sky/celestial";
 import { theme } from "../../styles/theme";
 import { glslColor, glslFloat } from "./glsl";
 

@@ -7,7 +7,7 @@
  * Only the hit areas that can be tapped right now are drawn: a marker faded out at the
  * horizon, or switched off in the dock, has none.
  *
- * It finds the hit areas in the scene by their name (TAP_TARGET_NAME in lib/controls.ts)
+ * It finds the hit areas in the scene by their name (TAP_TARGET_NAME in lib/camera/controls.ts)
  * every frame, and draws each one with the hit area's own geometry and placement, so it
  * shows exactly what the raycaster tests a tap against.
  *
@@ -28,10 +28,10 @@ import {
   type Object3D,
 } from "three";
 
-import { TAP_TARGET_NAME } from "../../lib/controls";
+import { TAP_TARGET_NAME } from "../../lib/camera/controls";
 import { TAP_TARGET_FILL_OPACITY } from "../../lib/debugOverlays";
-import { noRaycast } from "../../lib/noRaycast";
-import { RENDER_ORDER } from "../../lib/renderOrder";
+import { noRaycast } from "../../lib/map/noRaycast";
+import { RENDER_ORDER } from "../../lib/map/renderOrder";
 import { theme } from "../../styles/theme";
 
 /** What's drawn for one hit area. */

@@ -9,7 +9,7 @@ import styled from "styled-components";
 import { useActivities } from "../hooks/queries/useActivities";
 import { useNews } from "../hooks/queries/useNews";
 import { useLanguage } from "../hooks/useLanguage";
-import { contentStats, STAT_KEYS } from "../lib/stats";
+import { contentStats, STAT_KEYS } from "../lib/overlay/stats";
 import { upperCaseHeading } from "../styles/upperCaseHeading";
 
 export function SettingsStats() {

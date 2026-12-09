@@ -1,6 +1,6 @@
 /*
  * celestial.ts: the vertex shader the sun and the moon share (their look is in
- * lib/celestial.ts).
+ * lib/sky/celestial.ts).
  *
  * Each is one square that always faces the camera. Like the stars, only the camera's
  * rotation is applied, and the square is pushed to the back of the depth range so the

@@ -1,7 +1,7 @@
 /*
  * Pin: the marker for one location on the map.
  *
- * An upright teardrop (see lib/pinMarker.ts for its look), with a count badge when
+ * An upright teardrop (see lib/markers/pinMarker.ts for its look), with a count badge when
  * the location has several activities. MapMarker places it, keeps it upright and
  * fades it at the horizon.
  *
@@ -14,14 +14,14 @@ import { useMemo } from "react";
 import { CircleGeometry, PlaneGeometry } from "three";
 
 import { useMapStore, type MapState } from "../hooks/store/mapStore";
+import { RENDER_ORDER } from "../lib/map/renderOrder";
 import {
   EXPANDED_SCALE,
   PIN_HEAD_HEIGHT_PX,
   PIN_SIZE_PX,
   PIN_TIP_PX,
   pinTexture,
-} from "../lib/pinMarker";
-import { RENDER_ORDER } from "../lib/renderOrder";
+} from "../lib/markers/pinMarker";
 import { MapMarker } from "./MapMarker";
 
 /** Radius of the tappable area: 48px across, a comfortable finger target. */

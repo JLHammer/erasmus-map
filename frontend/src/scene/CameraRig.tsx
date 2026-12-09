@@ -1,6 +1,6 @@
 /*
  * CameraRig: Camera movement. It also moves the map over to make room for the news
- * drawer (lib/newsDrawer.ts), in step with the page's slide.
+ * drawer (lib/overlay/newsDrawer.ts), in step with the page's slide.
  */
 
 import { useRef } from "react";
@@ -8,15 +8,26 @@ import { useFrame } from "@react-three/fiber";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
-import { clampSpot, MAX_FRAME_SECONDS, panCenter, stepFlick, STILL } from "../lib/controls";
-import { endlessMeridian } from "../lib/endlessMap";
-import { FADE_IN_SECONDS, FADE_OUT_SECONDS, fadeToward } from "../lib/fade";
-import { toFrame } from "../lib/geo";
-import { idleSpinSpeed, maySpin, spinCenter, spinLatitude, spinStartsAt } from "../lib/idleSpin";
-import { easedMorph, isMorphing, placeCamera } from "../lib/morph";
-import { applyViewShift, followNewsDrawer, mapAspect, viewShiftPx } from "../lib/newsDrawer";
-import { skyDate } from "../lib/skyTime";
-import { stepViewSwitch } from "../lib/viewSwitch";
+import { clampSpot, MAX_FRAME_SECONDS, panCenter, stepFlick, STILL } from "../lib/camera/controls";
+import {
+  idleSpinSpeed,
+  maySpin,
+  spinCenter,
+  spinLatitude,
+  spinStartsAt,
+} from "../lib/camera/idleSpin";
+import { stepViewSwitch } from "../lib/camera/viewSwitch";
+import { endlessMeridian } from "../lib/map/endlessMap";
+import { FADE_IN_SECONDS, FADE_OUT_SECONDS, fadeToward } from "../lib/map/fade";
+import { toFrame } from "../lib/map/geo";
+import { easedMorph, isMorphing, placeCamera } from "../lib/map/morph";
+import {
+  applyViewShift,
+  followNewsDrawer,
+  mapAspect,
+  viewShiftPx,
+} from "../lib/overlay/newsDrawer";
+import { skyDate } from "../lib/sky/skyTime";
 import type { Flight } from "../types/map";
 
 /**

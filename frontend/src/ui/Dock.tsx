@@ -1,7 +1,7 @@
 /*
  * Dock: a column of switches for the settings people reach for most, one dock on each
  * side, centred on the left and right edges: what people drew onto the earth on the left
- * (`place: "leftDock"` in lib/settings.ts), and what nature and the clock decide on the
+ * (`place: "leftDock"` in lib/overlay/settings.ts), and what nature and the clock decide on the
  * right ("rightDock"). The two work the same way, mirrored. Each is folded away into its icon (DockButton), so the
  * screen stays calm for passers-by: a tap on the icon opens the dock in its place.
  */
@@ -54,10 +54,10 @@ import {
   dockRestLength,
   dockScale,
   INSTANT_TRANSITION,
-} from "../lib/dock";
-import { besideNewsDrawer } from "../lib/newsDrawer";
-import { KEEP_CLEAR_ATTRIBUTE, SCREEN_MARGIN_PX } from "../lib/placement";
-import { dockKeys, type DockKey } from "../lib/settings";
+} from "../lib/overlay/dock";
+import { besideNewsDrawer } from "../lib/overlay/newsDrawer";
+import { KEEP_CLEAR_ATTRIBUTE, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
+import { dockKeys, type DockKey } from "../lib/overlay/settings";
 import { focusRing } from "../styles/focusRing";
 import type { DockSide } from "../types/settings";
 

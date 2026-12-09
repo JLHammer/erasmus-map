@@ -1,5 +1,5 @@
 /*
- * settingsStore: the current value of every setting in lib/settings.ts, changed from
+ * settingsStore: the current value of every setting in lib/overlay/settings.ts, changed from
  * the settings panel (ui/SettingsPanel.tsx).
  *
  * Its own store, like languageStore: persist saves on every change, and the map
@@ -23,7 +23,7 @@ import {
   settingsToSave,
   type SettingKey,
   type Settings,
-} from "../../lib/settings";
+} from "../../lib/overlay/settings";
 
 /** The localStorage key. */
 export const SETTINGS_STORAGE_KEY = "erasmus-map-settings";

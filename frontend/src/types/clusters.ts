@@ -1,7 +1,7 @@
 /*
  * clusters.ts: types for grouping nearby locations into clusters.
  *
- * lib/clusterProjection.ts and lib/clusters.ts work with these.
+ * lib/markers/clusterProjection.ts and lib/markers/clusters.ts work with these.
  */
 
 import type { LatLng } from "./geo";

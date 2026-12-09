@@ -5,7 +5,7 @@
  * When the dock closes, the icon comes back.
  *
  * A dock with nothing to show in this view has no icon.
- * The left one sits beside the news drawer while that's open (lib/newsDrawer.ts).
+ * The left one sits beside the news drawer while that's open (lib/overlay/newsDrawer.ts).
  */
 
 import type { MouseEvent } from "react";
@@ -16,10 +16,14 @@ import styled from "styled-components";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { DOCK_ATTRIBUTE, dockButtonId, dockId, INSTANT_TRANSITION } from "../lib/dock";
-import { besideNewsDrawer } from "../lib/newsDrawer";
-import { KEEP_CLEAR_ATTRIBUTE, ROUND_BUTTON_SIZE_PX, SCREEN_MARGIN_PX } from "../lib/placement";
-import { dockKeys } from "../lib/settings";
+import { DOCK_ATTRIBUTE, dockButtonId, dockId, INSTANT_TRANSITION } from "../lib/overlay/dock";
+import { besideNewsDrawer } from "../lib/overlay/newsDrawer";
+import {
+  KEEP_CLEAR_ATTRIBUTE,
+  ROUND_BUTTON_SIZE_PX,
+  SCREEN_MARGIN_PX,
+} from "../lib/overlay/placement";
+import { dockKeys } from "../lib/overlay/settings";
 import { focusRing } from "../styles/focusRing";
 import type { DockSide } from "../types/settings";
 

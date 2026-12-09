@@ -7,7 +7,7 @@
  * lines: nothing is joined there). Each line has its own colour, and its name beside
  * it in the same colour:
  * - Cut (magenta): the frame's antimeridian, 180° from the projection centre, where
- *   the globe is cut open (see toFrame in lib/geo.ts). On the flat map it's the left
+ *   the globe is cut open (see toFrame in lib/map/geo.ts). On the flat map it's the left
  *   and right edges.
  * - Central meridian (green): opposite the cut, through the projection centre.
  * - Image's edge (cyan): the true antimeridian (180°), where the map texture wraps
@@ -27,7 +27,7 @@
  *   projection centre only moves when the toggle is pressed.) Turn the globe and it
  *   follows.
  * - During a switch and on the flat map: the real cut, as the scene uses it.
- * On the endless flat map (lib/endlessMap.ts) the cut and the central meridian follow
+ * On the endless flat map (lib/map/endlessMap.ts) the cut and the central meridian follow
  * the camera: the meridian stays mid-screen, and the cut 180° either side of it.
  * The image's edge and the prime meridian are fixed to the texture, so they only ever
  * turn with the globe.
@@ -54,16 +54,22 @@ import {
 
 import { useMapStore } from "../../hooks/store/mapStore";
 import { useLanguage } from "../../hooks/useLanguage";
+import { unitsPerPixel } from "../../lib/camera/zoom";
 import { DASH_PX, MERIDIAN_WIDTH_PX, SEAM_WIDTH_PX } from "../../lib/debugOverlays";
-import { cameraFacing, fromFrame, latLngToPosition, latLngToScreen, toFrame } from "../../lib/geo";
-import { PRIME_MERIDIAN } from "../../lib/graticule";
-import { LabelPlacer } from "../../lib/labels";
-import { lineLabelImage } from "../../lib/labelTexture";
-import { placeLineLabel, placeOnScreen } from "../../lib/lineLabels";
-import { easedMorph } from "../../lib/morph";
-import { UiBounds } from "../../lib/placement";
-import { RENDER_ORDER } from "../../lib/renderOrder";
-import { unitsPerPixel } from "../../lib/zoom";
+import {
+  cameraFacing,
+  fromFrame,
+  latLngToPosition,
+  latLngToScreen,
+  toFrame,
+} from "../../lib/map/geo";
+import { PRIME_MERIDIAN } from "../../lib/map/graticule";
+import { placeLineLabel, placeOnScreen } from "../../lib/map/lineLabels";
+import { easedMorph } from "../../lib/map/morph";
+import { RENDER_ORDER } from "../../lib/map/renderOrder";
+import { LabelPlacer } from "../../lib/markers/labels";
+import { lineLabelImage } from "../../lib/markers/labelTexture";
+import { UiBounds } from "../../lib/overlay/placement";
 import { theme } from "../../styles/theme";
 import type { SeamLine } from "../../types/debug";
 import type { LatLng } from "../../types/geo";
@@ -98,7 +104,7 @@ const colors = theme.colors.debug;
 interface LineStyle {
   id: SeamLine;
   seam: boolean;
-  /** Where its name goes (see lib/lineLabels.ts). */
+  /** Where its name goes (see lib/map/lineLabels.ts). */
   side: LabelSide;
   preferredHeight: number;
 }

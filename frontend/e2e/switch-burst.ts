@@ -1,6 +1,6 @@
 // Burst screenshots of the 2D/3D switch, on the real GPU: from Aalborg, the north
 // limit, the equator, a panned flat map, and with the "Reduce motion" setting (a cut).
-import type { Settings } from "../src/lib/settings.ts";
+import type { Settings } from "../src/lib/overlay/settings.ts";
 import {
   collectErrors,
   launch,

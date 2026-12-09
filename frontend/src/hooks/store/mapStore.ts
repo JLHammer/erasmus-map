@@ -26,11 +26,11 @@
 
 import { create } from "zustand";
 
-import { STILL } from "../../lib/controls";
-import { HOME } from "../../lib/geo";
-import { isMorphing } from "../../lib/morph";
-import { offsetFor } from "../../lib/skyTime";
-import { GLOBE_ALTITUDE } from "../../lib/zoom";
+import { STILL } from "../../lib/camera/controls";
+import { GLOBE_ALTITUDE } from "../../lib/camera/zoom";
+import { HOME } from "../../lib/map/geo";
+import { isMorphing } from "../../lib/map/morph";
+import { offsetFor } from "../../lib/sky/skyTime";
 import type { LatLng } from "../../types/geo";
 import type { CameraSpot, CameraState, MapUiState, MapView } from "../../types/map";
 import type { DockSide } from "../../types/settings";
@@ -108,7 +108,7 @@ export interface MapState extends CameraState, MapUiState {
   closeDocks: () => void;
   setCalendarOpen: (open: boolean) => void;
   toggleCalendar: () => void;
-  /** Makes the sky show `date` now, and run on from it (lib/skyTime.ts). */
+  /** Makes the sky show `date` now, and run on from it (lib/sky/skyTime.ts). */
   setSkyTime: (date: Date) => void;
   /** The sky back to the real time. */
   resetSkyTime: () => void;
@@ -383,7 +383,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
     const resting = s.returnTo === null && s.morphProgress === (s.view === "flat" ? 1 : 0);
     const backHome = { center: { ...s.center }, altitude: GLOBE_ALTITUDE.default };
     if (s.view === "flat" && resting) {
-      // The switch's two ends set here, not by planSwitch (lib/viewSwitch.ts): from
+      // The switch's two ends set here, not by planSwitch (lib/camera/viewSwitch.ts): from
       // where the camera is, so it unfolds at once, to the default zoom on the globe.
       set({
         view: "globe",

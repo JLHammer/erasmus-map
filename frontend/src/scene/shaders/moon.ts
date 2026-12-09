@@ -5,7 +5,7 @@
  * so the texture's middle (longitude 0) faces us.
  */
 
-import { EARTHSHINE, MOON_BRIGHTNESS } from "../../lib/celestial";
+import { EARTHSHINE, MOON_BRIGHTNESS } from "../../lib/sky/celestial";
 import { theme } from "../../styles/theme";
 import { glslColor, glslFloat } from "./glsl";
 

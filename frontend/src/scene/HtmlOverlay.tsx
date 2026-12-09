@@ -23,9 +23,9 @@ import type { Camera } from "three";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useFade } from "../hooks/useFade";
-import { horizonOpacity, MIN_TAPPABLE_OPACITY, toFrame } from "../lib/geo";
-import { easedMorph } from "../lib/morph";
-import { handlePanelPointerDown, handlePanelPointerUp } from "../lib/panelTouch";
+import { horizonOpacity, MIN_TAPPABLE_OPACITY, toFrame } from "../lib/map/geo";
+import { easedMorph } from "../lib/map/morph";
+import { handlePanelPointerDown, handlePanelPointerUp } from "../lib/overlay/panelTouch";
 import type { LatLng } from "../types/geo";
 import type { ScreenPoint, ScreenSize } from "../types/screen";
 
@@ -66,7 +66,10 @@ export function HtmlOverlay({
   layer = 0,
   children,
 }: HtmlOverlayProps) {
-  // Available here thanks to R3F's context bridge, but not inside <Html>.
+  // Available here thanks to R3F's context bridge, but not inside <Html>: it renders into
+  // a React root of its own, so it gets only the contexts passed in below (the theme).
+  // React Query's isn't, so a chip or panel that runs a query needs its
+  // QueryClientProvider passed in the same way.
   const theme = useTheme();
   const elementRef = useRef<HTMLDivElement | null>(null);
   // Measured by a ResizeObserver, so placing doesn't read the layout every frame.

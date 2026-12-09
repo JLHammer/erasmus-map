@@ -1,7 +1,7 @@
 /*
  * MapStatus: one line over the map that says why it has no pins: the activities
  * couldn't be loaded ("Trying again…"), or there are none right now. When to show
- * which is in lib/contentStatus.ts. It goes away by itself once activities load.
+ * which is in lib/overlay/contentStatus.ts. It goes away by itself once activities load.
  *
  * It sits centred over the globe just below the corner buttons (PANEL_TOP_PX), so it
  * never runs into them, whatever the screen's width and with the news drawer open. It
@@ -17,9 +17,9 @@ import styled from "styled-components";
 
 import { useMapLocations } from "../hooks/queries/useActivities";
 import { useLanguage } from "../hooks/useLanguage";
-import { contentStatus } from "../lib/contentStatus";
-import { MAP_CENTER_LEFT } from "../lib/newsDrawer";
-import { KEEP_CLEAR_ATTRIBUTE, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
+import { contentStatus } from "../lib/overlay/contentStatus";
+import { MAP_CENTER_LEFT } from "../lib/overlay/newsDrawer";
+import { KEEP_CLEAR_ATTRIBUTE, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { darkGlass } from "../styles/darkGlass";
 
 const ICONS = {

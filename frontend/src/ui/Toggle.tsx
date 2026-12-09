@@ -7,8 +7,15 @@
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import styled from "styled-components";
 
-import { KEEP_CLEAR_ATTRIBUTE, ROUND_BUTTON_SIZE_PX } from "../lib/placement";
-import { DRAG_SLOP_PX, dragKnob, dragSide, grabPoint, knobRest, tapSide } from "../lib/toggle";
+import { KEEP_CLEAR_ATTRIBUTE, ROUND_BUTTON_SIZE_PX } from "../lib/overlay/placement";
+import {
+  DRAG_SLOP_PX,
+  dragKnob,
+  dragSide,
+  grabPoint,
+  knobRest,
+  tapSide,
+} from "../lib/overlay/toggle";
 import { darkGlass } from "../styles/darkGlass";
 
 /** One side's width, and the space round the knob. */

@@ -6,7 +6,7 @@
 
 import { css } from "styled-components";
 
-import { ROUND_BUTTON_SIZE_PX } from "../lib/placement";
+import { ROUND_BUTTON_SIZE_PX } from "../lib/overlay/placement";
 
 /**
  * A round icon button that lights up and presses in under the finger, and stays lit while

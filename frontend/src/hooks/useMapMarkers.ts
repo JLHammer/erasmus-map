@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { useThree } from "@react-three/fiber";
 
-import { clusterCenter } from "../lib/clusterProjection";
-import { buildClusterIndex, markersAt } from "../lib/clusters";
-import { isMorphing } from "../lib/morph";
+import { isMorphing } from "../lib/map/morph";
+import { clusterCenter } from "../lib/markers/clusterProjection";
+import { buildClusterIndex, markersAt } from "../lib/markers/clusters";
 import type { MapMarkerItem } from "../types/clusters";
 import type { LocatedActivity, MapLocation } from "../types/locations";
 import { useMapStore } from "./store/mapStore";

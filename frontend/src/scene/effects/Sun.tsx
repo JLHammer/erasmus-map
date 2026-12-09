@@ -1,6 +1,6 @@
 /*
  * Sun: the sun behind the globe, where it really is, so it lines up with the night
- * side (see lib/celestial.ts). 3D only: it fades out with the stars as the globe
+ * side (see lib/sky/celestial.ts). 3D only: it fades out with the stars as the globe
  * unfolds. The dock's sun switch fades it out (the `sun` setting, see useSkyFade),
  * which doesn't change day and night on the map.
  */
@@ -11,11 +11,11 @@ import { AdditiveBlending, Vector3, type Mesh } from "three";
 
 import { useMapStore } from "../../hooks/store/mapStore";
 import { useSkyFade } from "../../hooks/useSkyFade";
-import { DISC_SIZE, SUN_GLOW_RADII } from "../../lib/celestial";
-import { noRaycast } from "../../lib/noRaycast";
-import { RENDER_ORDER } from "../../lib/renderOrder";
-import { skyDate } from "../../lib/skyTime";
-import { sunDirectionInFrame } from "../../lib/sun";
+import { noRaycast } from "../../lib/map/noRaycast";
+import { RENDER_ORDER } from "../../lib/map/renderOrder";
+import { DISC_SIZE, SUN_GLOW_RADII } from "../../lib/sky/celestial";
+import { skyDate } from "../../lib/sky/skyTime";
+import { sunDirectionInFrame } from "../../lib/sky/sun";
 import type { ShaderMaterialWith } from "../../types/shaders";
 import { celestialVertexShader } from "../shaders/celestial";
 import { sunFragmentShader } from "../shaders/sun";

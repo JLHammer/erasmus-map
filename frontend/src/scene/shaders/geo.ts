@@ -2,20 +2,20 @@
  * geo.ts: the lat/lng → position formulas in GLSL, shared by every shader that
  * unfolds with the globe: the globe itself and the coastline and border lines.
  *
- * Mirrors latLngToDirection, latLngToPosition and surfaceNormal in lib/geo.ts,
+ * Mirrors latLngToDirection, latLngToPosition and surfaceNormal in lib/map/geo.ts,
  * which place pins on the CPU. Change one and you must change the other, or things
  * drift off the surface.
  *
  * Angles are in radians. It doesn't define PI, because shaders that include three's
  * <common> chunk already have one.
  *
- * Positions are in the scene's projection frame (see toFrame in lib/geo.ts):
+ * Positions are in the scene's projection frame (see toFrame in lib/map/geo.ts):
  * geoToFrame turns a plain lat/lng into it, geoFromFrame turns it back.
  */
 
 import { MathUtils } from "three";
 
-import { easedMorph } from "../../lib/morph";
+import { easedMorph } from "../../lib/map/morph";
 import type { CameraState, ProjectionFrame } from "../../types/map";
 
 /** The uniforms geoGlsl's callers read each frame: the morph and the projection frame. */

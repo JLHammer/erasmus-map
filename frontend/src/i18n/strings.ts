@@ -9,9 +9,9 @@
  * Add a string to `Strings` first: TypeScript then requires it in both languages.
  */
 
-import type { HeatZoneName } from "../lib/heatmap";
-import type { DockKey, SettingKey } from "../lib/settings";
-import type { StatKey } from "../lib/stats";
+import type { HeatZoneName } from "../lib/map/heatmap";
+import type { DockKey, SettingKey } from "../lib/overlay/settings";
+import type { StatKey } from "../lib/overlay/stats";
 import { LOCALES, type Language } from "../sanity/languages";
 import type { ContentStatus } from "../types/content";
 import type { DebugTool, NameBox, SeamLine } from "../types/debug";
@@ -72,7 +72,7 @@ export interface Strings {
   places: (count: number) => string;
   /**
    * What the map says when it has no pins (ui/MapStatus.tsx): the activities couldn't
-   * be loaded, or there are none right now (lib/contentStatus.ts).
+   * be loaded, or there are none right now (lib/overlay/contentStatus.ts).
    */
   contentStatus: Record<ContentStatus, string>;
   /** The settings panel (ui/SettingsPanel.tsx): its heading, also the gear button's label. */
@@ -80,7 +80,7 @@ export interface Strings {
   resetSettings: string;
   /**
    * The numbers at the top of the settings panel (ui/SettingsStats.tsx): their heading
-   * and a label for each (lib/stats.ts).
+   * and a label for each (lib/overlay/stats.ts).
    */
   statsTitle: string;
   statLabels: Record<StatKey, string>;
@@ -91,7 +91,7 @@ export interface Strings {
   advancedSettings: string;
   advancedTitle: string;
   /**
-   * A heading for each group and a label for each setting in lib/settings.ts. The
+   * A heading for each group and a label for each setting in lib/overlay/settings.ts. The
    * accessibility group's is also its button's label (ui/AccessibilityButton.tsx).
    */
   settingGroups: Record<SettingGroup, string>;
@@ -103,7 +103,7 @@ export interface Strings {
    */
   docks: Record<DockSide, string>;
   dockActions: Record<DockKey, { on: string; off: string }>;
-  /** The climate zones, named on the map (lib/heatmap.ts, scene/Labels.tsx). */
+  /** The climate zones, named on the map (lib/map/heatmap.ts, scene/Labels.tsx). */
   heatZones: Record<HeatZoneName, string>;
   /** The credits panel (ui/CreditsPanel.tsx): its heading, also its button's label. */
   credits: string;

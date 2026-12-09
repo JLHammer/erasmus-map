@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import { groupByLocation } from "../../lib/locations";
+import { groupByLocation } from "../../lib/markers/locations";
 import { activitiesQueryOptions, type Activity } from "../../sanity/groq/activities";
 import { useLanguageStore } from "../store/languageStore";
 

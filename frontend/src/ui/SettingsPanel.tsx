@@ -1,5 +1,5 @@
 /*
- * SettingsPanel: switches and sliders for everything in lib/settings.ts, opened from
+ * SettingsPanel: switches and sliders for everything in lib/overlay/settings.ts, opened from
  * the gear in the bottom-right corner. It fills the right-hand side, from below the
  * 2D/3D toggle and the info button down to the gear. Its main page opens with a few
  * numbers about what the map shows (ui/SettingsStats.tsx).
@@ -12,8 +12,8 @@ import styled, { css } from "styled-components";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { panelTouchHandlers } from "../lib/panelTouch";
-import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
+import { panelTouchHandlers } from "../lib/overlay/panelTouch";
+import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import {
   formatSettingValue,
   isKeyOfKind,
@@ -22,7 +22,7 @@ import {
   snapToSlider,
   type KeyOfKind,
   type SettingKey,
-} from "../lib/settings";
+} from "../lib/overlay/settings";
 import { pillButton } from "../styles/pillButton";
 import { rangeFill, rangeSlider } from "../styles/rangeSlider";
 import { upperCaseHeading } from "../styles/upperCaseHeading";

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { GLOBE_ALTITUDE } from "../../lib/zoom";
+import { GLOBE_ALTITUDE } from "../../lib/camera/zoom";
 import { useMapStore } from "./mapStore";
 
 const initial = useMapStore.getState();

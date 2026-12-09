@@ -7,7 +7,7 @@ import styled from "styled-components";
 
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useLanguage } from "../hooks/useLanguage";
-import type { KeyOfKind } from "../lib/settings";
+import type { KeyOfKind } from "../lib/overlay/settings";
 
 /** The whole row is the switch, so it's easy to hit with a finger. */
 export function SettingSwitch({ settingKey }: { settingKey: KeyOfKind<"switch"> }) {

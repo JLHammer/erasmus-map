@@ -1,4 +1,4 @@
-// The news drawer (ui/NewsPanel.tsx, lib/newsDrawer.ts): open from the start against
+// The news drawer (ui/NewsPanel.tsx, lib/overlay/newsDrawer.ts): open from the start against
 // the left, top and bottom edges, with the news button, DA/EN, © and the left dock's
 // icon beside it and the map moved over into the space that's left. An item opened
 // and back, shut and opened again from the news button, in English, the credits

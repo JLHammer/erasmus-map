@@ -2,7 +2,7 @@
  * Atmosphere: the glow around the globe's edge, lit by the sun (blue on
  * the day side, orange at dusk, faint at night). 3D only.
  * The haze on the globe's own edge is in the globe's shader;
- * both take their look from lib/atmosphere.ts.
+ * both take their look from lib/map/atmosphere.ts.
  */
 
 import { useMemo, useRef } from "react";
@@ -10,11 +10,11 @@ import { useFrame } from "@react-three/fiber";
 import { AdditiveBlending, BackSide, Vector3, type Mesh } from "three";
 
 import { useMapStore } from "../../hooks/store/mapStore";
-import { ATMOSPHERE_RADIUS, atmosphereFade } from "../../lib/atmosphere";
-import { easedMorph } from "../../lib/morph";
-import { noRaycast } from "../../lib/noRaycast";
-import { skyDate } from "../../lib/skyTime";
-import { sunDirectionInFrame } from "../../lib/sun";
+import { ATMOSPHERE_RADIUS, atmosphereFade } from "../../lib/map/atmosphere";
+import { easedMorph } from "../../lib/map/morph";
+import { noRaycast } from "../../lib/map/noRaycast";
+import { skyDate } from "../../lib/sky/skyTime";
+import { sunDirectionInFrame } from "../../lib/sky/sun";
 import type { ShaderMaterialWith } from "../../types/shaders";
 import { haloFragmentShader, haloVertexShader } from "../shaders/atmosphere";
 

@@ -2,7 +2,7 @@
  * CreditsPanel: who made the site, and where the map's textures, map data, stars,
  * icons and software come from, with their licences. Opened from the © in the
  * bottom-left corner and placed just above it, so beside the news drawer while that's
- * open (lib/newsDrawer.ts).
+ * open (lib/overlay/newsDrawer.ts).
  */
 
 import { useId } from "react";
@@ -12,9 +12,9 @@ import styled from "styled-components";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import type { CreditId } from "../i18n/strings";
-import { besideNewsDrawer } from "../lib/newsDrawer";
-import { panelTouchHandlers } from "../lib/panelTouch";
-import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
+import { besideNewsDrawer } from "../lib/overlay/newsDrawer";
+import { panelTouchHandlers } from "../lib/overlay/panelTouch";
+import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { upperCaseHeading } from "../styles/upperCaseHeading";
 import { GithubIcon } from "./GithubIcon";
 import { CloseButton, Content, Panel, Scroller, Title } from "./Panel";

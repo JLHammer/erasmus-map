@@ -8,7 +8,7 @@
  * thousands of points in JavaScript (about 16 ms per frame for the 50m data).
  *
  * The points hold plain lat/lng, placed in the scene's projection frame (see toFrame in
- * lib/geo.ts). Wherever the cut falls, one short segment crosses it and would streak
+ * lib/map/geo.ts). Wherever the cut falls, one short segment crosses it and would streak
  * across the whole map, and segments right by the frame's poles get stretched along
  * its top or bottom edge. So once the globe starts to unfold, a segment whose ends
  * are far apart in frame longitude is moved outside the screen. On the globe itself
@@ -25,7 +25,7 @@
 
 import type { ShaderMaterial } from "three";
 
-import { GLOBE_RADIUS } from "../../lib/geo";
+import { GLOBE_RADIUS } from "../../lib/map/geo";
 import { geoGlsl, type FrameUniforms } from "./geo";
 
 /** The line shader's uniforms: the frame's, and the layer's longitude shift. */

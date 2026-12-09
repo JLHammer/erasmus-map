@@ -3,7 +3,7 @@
  *
  * The locations come from Sanity (useMapLocations), already grouped and with their
  * coordinates validated. MapScene fetches them outside the Canvas and passes them
- * in. Places that would overlap on screen are grouped into clusters (lib/clusters.ts)
+ * in. Places that would overlap on screen are grouped into clusters (lib/markers/clusters.ts)
  * for the current whole zoom level, laid out for the current view (useMapMarkers).
  *
  * Tapping a cluster zooms in until it splits, like Mapbox and Leaflet do. Some
@@ -31,9 +31,9 @@ import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useFade } from "../hooks/useFade";
 import { useMapMarkers } from "../hooks/useMapMarkers";
-import { clusterSplitZoom } from "../lib/clusters";
-import { easedMorph } from "../lib/morph";
-import { altitudeFromZoom, altitudeLimits, zoomFromAltitude } from "../lib/zoom";
+import { altitudeFromZoom, altitudeLimits, zoomFromAltitude } from "../lib/camera/zoom";
+import { easedMorph } from "../lib/map/morph";
+import { clusterSplitZoom } from "../lib/markers/clusters";
 import type { Activity } from "../sanity/groq/activities";
 import type { MapMarkerItem } from "../types/clusters";
 import type { MapLocation } from "../types/locations";

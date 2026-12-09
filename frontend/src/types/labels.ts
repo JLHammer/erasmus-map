@@ -1,7 +1,7 @@
 /*
- * labels.ts: types for the names on the map: countries and cities (lib/labels.ts,
- * lib/labelTexture.ts, scene/Labels.tsx) and the debug overlay's line names
- * (lib/lineLabels.ts).
+ * labels.ts: types for the names on the map: countries and cities (lib/markers/labels.ts,
+ * lib/markers/labelTexture.ts, scene/Labels.tsx) and the debug overlay's line names
+ * (lib/map/lineLabels.ts).
  */
 
 import type { CanvasTexture } from "three";

@@ -19,22 +19,22 @@ export interface CameraSpot {
 export interface CameraState {
   /** The point at the centre of the screen. */
   center: LatLng;
-  /** Distance from the centre point to the camera, in world units (see lib/zoom.ts). */
+  /** Distance from the centre point to the camera, in world units (see lib/camera/zoom.ts). */
   altitude: number;
   /** Linear transition progress, 0 = globe, 1 = flat. Use easedMorph for drawing. */
   morphProgress: number;
   /**
    * The central meridian: the longitude down the middle of the flat map, with the cut
    * along its antimeridian, 180° away. Set by the view switch to where the user is
-   * (see lib/viewSwitch.ts), and following the camera on the endless flat map (see
-   * lib/endlessMap.ts). Positions in the scene are measured from it (see
-   * relativeLng in lib/geo.ts).
+   * (see lib/camera/viewSwitch.ts), and following the camera on the endless flat map (see
+   * lib/map/endlessMap.ts). Positions in the scene are measured from it (see
+   * relativeLng in lib/map/geo.ts).
    */
   centralMeridian: number;
   /**
    * The latitude of origin: with centralMeridian, the projection centre the globe
    * unfolds around. The frame is turned north or south so this latitude lies on its
-   * equator (see toFrame in lib/geo.ts). The user's latitude when a view switch starts,
+   * equator (see toFrame in lib/map/geo.ts). The user's latitude when a view switch starts,
    * easing to 0 (the usual north-up flat map) as it unfolds. 0 whenever no switch is
    * running.
    */
@@ -46,13 +46,13 @@ export interface CameraState {
   /** Flick velocity in px/s. Zero when not gliding. */
   flickVelocity: Vec2;
   /**
-   * Where the camera ends up (see lib/viewSwitch.ts): the user's spot during a view
+   * Where the camera ends up (see lib/camera/viewSwitch.ts): the user's spot during a view
    * switch, or an expanded location. null when nothing is running.
    */
   returnTo: CameraSpot | null;
   /**
    * How far right the map's middle sits, in CSS pixels, to make room for the news
-   * drawer (see lib/newsDrawer.ts). 0 with it shut, or on a narrow screen.
+   * drawer (see lib/overlay/newsDrawer.ts). 0 with it shut, or on a narrow screen.
    */
   viewShiftPx: number;
 }
@@ -85,7 +85,7 @@ export interface MapUiState {
    */
   infoOpen: boolean;
   /**
-   * The news panel (the drawer down the left-hand side, see lib/newsDrawer.ts) is open.
+   * The news panel (the drawer down the left-hand side, see lib/overlay/newsDrawer.ts) is open.
    * It opens by default, so passers-by see the news without touching anything, and
    * comes back with the idle reset. Expanding a location closes it, as the location's
    * chips open on the left, where it sits.
@@ -126,7 +126,7 @@ export interface MapUiState {
    */
   calendarOpen: boolean;
   /**
-   * How far the sky's time is from the real time, in milliseconds (lib/skyTime.ts): 0
+   * How far the sky's time is from the real time, in milliseconds (lib/sky/skyTime.ts): 0
    * is now. The sky calendar sets it, and the idle reset puts it back to 0. It changes
    * only when a visitor picks a moment, but the scene reads it every frame with
    * useMapStore.getState(), like the camera state.
@@ -158,7 +158,7 @@ export interface MapUiState {
 }
 
 /**
- * The two ends of a view switch (see lib/viewSwitch.ts): where the camera is on the
+ * The two ends of a view switch (see lib/camera/viewSwitch.ts): where the camera is on the
  * globe and where it is on the flat map.
  */
 export interface SwitchPath {
@@ -168,13 +168,13 @@ export interface SwitchPath {
 
 /**
  * The projection centre: the parts of the camera state that set the scene's frame (see
- * toFrame in lib/geo.ts).
+ * toFrame in lib/map/geo.ts).
  */
 export type ProjectionFrame = Pick<CameraState, "centralMeridian" | "originLat">;
 
 /**
  * Where a flight is heading: onto the view switch's path, when a switch starts with
- * the camera elsewhere (see lib/viewSwitch.ts), or the spot in returnTo.
+ * the camera elsewhere (see lib/camera/viewSwitch.ts), or the spot in returnTo.
  */
 export type Goal = "path" | CameraSpot;
 

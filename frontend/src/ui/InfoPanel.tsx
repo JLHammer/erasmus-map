@@ -11,8 +11,8 @@ import styled from "styled-components";
 import { useInformation } from "../hooks/queries/useInformation";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { panelTouchHandlers } from "../lib/panelTouch";
-import { PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
+import { panelTouchHandlers } from "../lib/overlay/panelTouch";
+import { PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { CloseButton, Content, Panel, Photos, RichText, Scroller, Title } from "./Panel";
 
 /** For the info button's aria-controls. */

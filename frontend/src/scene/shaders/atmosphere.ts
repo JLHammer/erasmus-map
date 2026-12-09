@@ -1,5 +1,5 @@
 /*
- * atmosphere.ts: the atmosphere's shaders (the theory is in lib/atmosphere.ts).
+ * atmosphere.ts: the atmosphere's shaders (the theory is in lib/map/atmosphere.ts).
  *
  * atmosphereGlsl is shared with the globe's shader, so the halo and the haze on the
  * globe's edge have the same colour and follow the sun the same way.
@@ -12,8 +12,13 @@
  * depends on the line of sight, the glow keeps its shape at any zoom.
  */
 
-import { ATMOSPHERE_RADIUS, HALO_FALLOFF, HALO_STRENGTH, NIGHT_GLOW } from "../../lib/atmosphere";
-import { GLOBE_RADIUS } from "../../lib/geo";
+import {
+  ATMOSPHERE_RADIUS,
+  HALO_FALLOFF,
+  HALO_STRENGTH,
+  NIGHT_GLOW,
+} from "../../lib/map/atmosphere";
+import { GLOBE_RADIUS } from "../../lib/map/geo";
 import { theme } from "../../styles/theme";
 import { glslColor, glslFloat } from "./glsl";
 

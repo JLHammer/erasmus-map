@@ -34,13 +34,13 @@ import {
 import { useMapStore, type MapState } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useFade } from "../hooks/useFade";
-import { overlayMaterial } from "../lib/canvasTexture";
-import { TAP_SLOP_PX, TAP_TARGET_NAME } from "../lib/controls";
+import { TAP_SLOP_PX, TAP_TARGET_NAME } from "../lib/camera/controls";
+import { unitsPerPixel } from "../lib/camera/zoom";
 import { easeOutCubic } from "../lib/easing";
-import { horizonOpacity, MIN_TAPPABLE_OPACITY, placeOnSurface, toFrame } from "../lib/geo";
-import { easedMorph } from "../lib/morph";
-import { noRaycast } from "../lib/noRaycast";
-import { unitsPerPixel } from "../lib/zoom";
+import { overlayMaterial } from "../lib/map/canvasTexture";
+import { horizonOpacity, MIN_TAPPABLE_OPACITY, placeOnSurface, toFrame } from "../lib/map/geo";
+import { easedMorph } from "../lib/map/morph";
+import { noRaycast } from "../lib/map/noRaycast";
 
 /** Seconds a new marker takes to grow in. */
 const APPEAR_SECONDS = 0.25;

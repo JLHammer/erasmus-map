@@ -1,6 +1,6 @@
 /*
  * Moon: the moon behind the globe, where it really is and in its real phase (see
- * lib/celestial.ts). 3D only: it fades out with the stars as the globe unfolds. The
+ * lib/sky/celestial.ts). 3D only: it fades out with the stars as the globe unfolds. The
  * dock's moon switch fades it out (the `moon` setting, see useSkyFade).
  */
 
@@ -11,12 +11,12 @@ import { MathUtils, SRGBColorSpace, Vector3, type Mesh, type Texture } from "thr
 
 import { useMapStore } from "../../hooks/store/mapStore";
 import { useSkyFade } from "../../hooks/useSkyFade";
-import { DISC_SIZE, moonVisibility } from "../../lib/celestial";
-import { moonDirectionInFrame, moonNorthInFrame } from "../../lib/moon";
-import { noRaycast } from "../../lib/noRaycast";
-import { RENDER_ORDER } from "../../lib/renderOrder";
-import { skyDate } from "../../lib/skyTime";
-import { sunDirectionInFrame } from "../../lib/sun";
+import { noRaycast } from "../../lib/map/noRaycast";
+import { RENDER_ORDER } from "../../lib/map/renderOrder";
+import { DISC_SIZE, moonVisibility } from "../../lib/sky/celestial";
+import { moonDirectionInFrame, moonNorthInFrame } from "../../lib/sky/moon";
+import { skyDate } from "../../lib/sky/skyTime";
+import { sunDirectionInFrame } from "../../lib/sky/sun";
 import type { ShaderMaterialWith } from "../../types/shaders";
 import { celestialVertexShader } from "../shaders/celestial";
 import { moonFragmentShader } from "../shaders/moon";

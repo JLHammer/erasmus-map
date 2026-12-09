@@ -3,23 +3,23 @@
  *
  * One plane, bent by `uMorph` between the sphere (0) and the flat map (1). The
  * position formula is shared with the coastline and border lines (geo.ts) and
- * mirrors latLngToPosition in lib/geo.ts, so pins and lines stay on the surface
+ * mirrors latLngToPosition in lib/map/geo.ts, so pins and lines stay on the surface
  * in both views.
  *
- * The plane is a grid in the scene's projection frame (see toFrame in lib/geo.ts): its
+ * The plane is a grid in the scene's projection frame (see toFrame in lib/map/geo.ts): its
  * left and right edges are the cut, its top and bottom the frame's poles. So the
  * vertices never move with the frame. Instead each pixel works out which real
  * lat/lng it shows (geoFromFrame) and samples the textures there.
  *
  * Day and night: from that real lat/lng each pixel also knows which way the
  * ground faces, and compares it with the direction of the sun (uSunDirection,
- * from lib/sun.ts). Facing the sun it shows the day texture; facing away, a
+ * from lib/sky/sun.ts). Facing the sun it shows the day texture; facing away, a
  * dimmed day texture with the city lights on top; in between, a soft twilight
  * band. As it uses the real position, the night side sits in the same place on
  * the globe, on the flat map and during the morph.
  *
  * Map brightness: the day texture can be dimmed (uMapBrightness, see
- * the settings panel's slider in lib/settings.ts), so pins and names read better over bright land. It keeps its
+ * the settings panel's slider in lib/overlay/settings.ts), so pins and names read better over bright land. It keeps its
  * colours. It's dimmed before day and night are blended: the night side is the same
  * picture made darker, so the land dims on both sides. The city lights don't.
  *
@@ -29,14 +29,14 @@
  * clouds go on, so the clouds over the sea stay white.
  *
  * Clouds: one fixed picture of clouds (the blue channel of uCloudTexture, see
- * lib/clouds.ts) whitens the day texture, before it's dimmed and before day and night
+ * lib/map/clouds.ts) whitens the day texture, before it's dimmed and before day and night
  * are blended. So they're part of the ground: the pins, names and lines are drawn over
  * them, at night they darken with the land and hide part of the city lights under
  * them, and they come along onto the flat map. uClouds fades them with the dock's
  * switch, the zoom and the morph; uNightClouds thins them out a little on the night side.
  *
  * Climate zones (the heatmap setting): a hue by real latitude, hot at the equator and
- * cold at the poles, following the season (lib/heatmap.ts). Each pixel keeps its
+ * cold at the poles, following the season (lib/map/heatmap.ts). Each pixel keeps its
  * brightness and takes the zone's hue, after day and night are blended, so the night
  * side stays dark; uNightHeat thins it there so the city lights keep their colour. It's
  * part of the ground like the clouds, under the pins, names and lines. uHeat fades it
@@ -47,9 +47,9 @@
  * It fades out as the globe unfolds.
  */
 
-import { HAZE_FALLOFF, HAZE_STRENGTH } from "../../lib/atmosphere";
-import { CLOUD_LIGHTS_HIDDEN, CLOUD_OPACITY, CLOUD_THRESHOLD } from "../../lib/clouds";
-import { HEAT_BANDS, HEAT_BLEND_DEG, HEAT_OPACITY } from "../../lib/heatmap";
+import { HAZE_FALLOFF, HAZE_STRENGTH } from "../../lib/map/atmosphere";
+import { CLOUD_LIGHTS_HIDDEN, CLOUD_OPACITY, CLOUD_THRESHOLD } from "../../lib/map/clouds";
+import { HEAT_BANDS, HEAT_BLEND_DEG, HEAT_OPACITY } from "../../lib/map/heatmap";
 import { atmosphereGlsl } from "./atmosphere";
 import { geoGlsl } from "./geo";
 import { glslColor, glslFloat } from "./glsl";
@@ -63,7 +63,7 @@ const LAND_MASK_EDGE = [0.3, 0.7] as const;
 
 /**
  * heatColor(lat, sunLat): the climate zones' colour at a latitude, with the sun overhead
- * at sunLat, both in degrees north (lib/heatmap.ts). The band comes from the distance to
+ * at sunLat, both in degrees north (lib/map/heatmap.ts). The band comes from the distance to
  * the equator, with a narrow blend where two meet; the colour inside it from the
  * distance to the sun's latitude, warm side to cold side, so it follows the season.
  *
@@ -135,9 +135,9 @@ export const globeFragmentShader = /* glsl */ `
   uniform float uAtmosphere; // how visible the haze on the edge is (atmosphereFade)
   uniform float uMapBrightness; // a factor on the day texture, 1 as it is
   uniform float uOceanBrightness; // a factor on the sea only, 1 as it is
-  uniform float uClouds; // how visible the clouds are, 0–1 (lib/clouds.ts)
+  uniform float uClouds; // how visible the clouds are, 0–1 (lib/map/clouds.ts)
   uniform float uNightClouds; // how much of the clouds is left on the night side
-  uniform float uHeat; // how visible the heatmap is, 0–1 (lib/heatmap.ts)
+  uniform float uHeat; // how visible the heatmap is, 0–1 (lib/map/heatmap.ts)
   uniform float uNightHeat; // how much of the heatmap is left on the night side
   varying vec2 vFrame;
   varying vec3 vPosition;
@@ -189,7 +189,7 @@ export const globeFragmentShader = /* glsl */ `
 
     // Clouds whiten the ground: the thin haze left out, the rest partly see-through, and
     // thinner on the night side. They also hide part of the city lights under them
-    // (lib/clouds.ts). Skipped while they're switched off.
+    // (lib/map/clouds.ts). Skipped while they're switched off.
     if (uClouds > 0.0) {
       float cloud = surface.y;
       float thickness = smoothstep(${glslFloat(CLOUD_THRESHOLD)}, 1.0, cloud) * uClouds;
@@ -198,7 +198,7 @@ export const globeFragmentShader = /* glsl */ `
       lights *= 1.0 - thickness * ${glslFloat(CLOUD_LIGHTS_HIDDEN)};
     }
 
-    // Dimmed, keeping its colours (lib/settings.ts). 1 leaves it as it is.
+    // Dimmed, keeping its colours (lib/overlay/settings.ts). 1 leaves it as it is.
     day *= uMapBrightness;
 
     // At night the countries stay visible, just dimmer, with the city lights on top.
@@ -206,7 +206,7 @@ export const globeFragmentShader = /* glsl */ `
     vec3 color = mix(night, day, daylight);
 
     // The climate zones take over the hue by real latitude and keep the brightness,
-    // thinner on the night side (lib/heatmap.ts). The sun's latitude is the season: its
+    // thinner on the night side (lib/map/heatmap.ts). The sun's latitude is the season: its
     // direction's northward part. Skipped while they're switched off.
     if (uHeat > 0.0) {
       float heat = ${glslFloat(HEAT_OPACITY)} * uHeat * mix(uNightHeat, 1.0, daylight);

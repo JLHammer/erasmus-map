@@ -8,7 +8,7 @@ import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX, SCREEN_MARGIN_PX } from "../lib/placement";
+import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { ACCESSIBILITY_PANEL_ID } from "./AccessibilityPanel";
 import { PanelButton } from "./PanelButton";
 

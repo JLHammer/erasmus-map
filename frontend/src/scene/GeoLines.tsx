@@ -10,7 +10,7 @@
  * (Graticule.tsx), and use GeoLineLayer directly.
  *
  * A GeoLines layer has two files: a simplified one for most zooms and the full one
- * for close zooms (lib/lineDetail.ts). Both stay built, and they cross-fade, one
+ * for close zooms (lib/map/lineDetail.ts). Both stay built, and they cross-fade, one
  * fading out as the other fades in, so the switch can't be seen. The shader's work
  * grows with the number of points, so zoomed out it does about half as much. Both are
  * drawn on the first frame, the hidden one unseen, so the first close zoom doesn't
@@ -29,10 +29,10 @@ import { FileLoader, MathUtils } from "three";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useFade } from "../hooks/useFade";
-import { stepFade } from "../lib/fade";
-import { geoLineSegments } from "../lib/geoLines";
-import { wantsDetail } from "../lib/lineDetail";
-import { zoomFromAltitude } from "../lib/zoom";
+import { zoomFromAltitude } from "../lib/camera/zoom";
+import { stepFade } from "../lib/map/fade";
+import { geoLineSegments } from "../lib/map/geoLines";
+import { wantsDetail } from "../lib/map/lineDetail";
 import type { GeoBuffer } from "../types/geo";
 import { writeFrameUniforms } from "./shaders/geo";
 import { makeGeoLineMaterial, type GeoLineUniforms } from "./shaders/geoLine";

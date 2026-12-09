@@ -1,5 +1,5 @@
 /*
- * AccessibilityPanel: the switches placed in it in lib/settings.ts (e.g. "Reduce
+ * AccessibilityPanel: the switches placed in it in lib/overlay/settings.ts (e.g. "Reduce
  * motion"), opened from its own button in the bottom-right corner and placed just above
  * it. It shares the right-hand side with the settings panel, the information panel and
  * the activity panel, so opening one closes the others.
@@ -11,9 +11,9 @@ import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { panelTouchHandlers } from "../lib/panelTouch";
-import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
-import { ACCESSIBILITY_KEYS } from "../lib/settings";
+import { panelTouchHandlers } from "../lib/overlay/panelTouch";
+import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
+import { ACCESSIBILITY_KEYS } from "../lib/overlay/settings";
 import { CloseButton, Content, Panel, Scroller, Title } from "./Panel";
 import { SettingSwitch } from "./SettingSwitch";
 

@@ -76,7 +76,7 @@ export const theme = {
      */
     sunTime: "#FFE6A6",
     /**
-     * The climate zones' hues (lib/heatmap.ts), each from its warm side (towards the sun)
+     * The climate zones' hues (lib/map/heatmap.ts), each from its warm side (towards the sun)
      * to its cold side: red to orange in the tropics, golden to pale yellow-green in the
      * temperate belts, ice blue to pale blue in the polar regions. Only their hue and
      * saturation show: the map keeps its brightness.
@@ -115,7 +115,7 @@ export const theme = {
     dayGlow: "#8FB8EA",
     duskGlow: "#E0A383",
     /**
-     * Star colours by B−V colour index (lib/stars.ts): hot blue-white, sun-like white,
+     * Star colours by B−V colour index (lib/sky/stars.ts): hot blue-white, sun-like white,
      * cool orange. Toned down towards white before they're drawn.
      */
     starHot: "#AFC6FF",
@@ -186,7 +186,7 @@ export const theme = {
   /** Upper-case headings and tags, which read better a little spaced out. */
   upperCaseLetterSpacing: "0.04em",
 
-  // ── Text sizes on the map (canvas textures: lib/labelTexture.ts, lib/pinMarker.ts) ─
+  // ── Text sizes on the map (canvas textures: lib/markers/labelTexture.ts, lib/markers/pinMarker.ts) ─
 
   mapTextPx: {
     /** A city's name beside its pin. */

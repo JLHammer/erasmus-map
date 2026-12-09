@@ -9,7 +9,7 @@
 // icon it's lifted from, a plain tap, the pins switched off collapsing an expanded
 // location, the borders, coastlines, names and stars hidden, the switches kept over a
 // reload and out of the settings panel, and no sky switches or spin button on the flat
-// map. Then the idle spin (lib/idleSpin.ts) and its button in the zoom pill: turning west
+// map. Then the idle spin (lib/camera/idleSpin.ts) and its button in the zoom pill: turning west
 // after the idle time, stopping at a touch, not at all when locked, at once when switched
 // back on, and on through taps on the docks' switches and their icons. Last, a dock staying open while a
 // finger is held on it or a mouse rests on it, and closing on its own when left alone.
@@ -287,7 +287,7 @@ await page.evaluate(() =>
 );
 await page.waitForTimeout(400);
 await pins.tap();
-// Once the pins have faded out (lib/fade.ts).
+// Once the pins have faded out (lib/map/fade.ts).
 await page.waitForTimeout(400);
 log("pins off collapses", await page.evaluate(() => window.__store.getState().expandedLocationIds));
 await shot("6-no-pins", 1500);

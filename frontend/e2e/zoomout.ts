@@ -1,4 +1,4 @@
-// The flat map fully zoomed out (lib/zoom.ts, flatMaxAltitude): the map's full
+// The flat map fully zoomed out (lib/camera/zoom.ts, flatMaxAltitude): the map's full
 // width fits the screen. On a 16:9 screen the whole world shows, centred, with bands
 // above and below, and a drag doesn't move it. On a wider screen the poles are
 // trimmed, and a drag moves it up or down but not sideways. Saves a screenshot of each.

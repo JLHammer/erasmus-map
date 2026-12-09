@@ -5,7 +5,7 @@ import {
   NEWS_DRAWER_MIN_SCREEN_PX,
   NEWS_DRAWER_PUSH_PX,
   NEWS_DRAWER_SECONDS,
-} from "../lib/newsDrawer";
+} from "../lib/overlay/newsDrawer";
 
 export const GlobalStyle = createGlobalStyle`
   :root {
@@ -25,9 +25,9 @@ export const GlobalStyle = createGlobalStyle`
   }
 
   /*
-   * The news drawer (lib/newsDrawer.ts): --news-progress runs from 0 (shut) to 1
+   * The news drawer (lib/overlay/newsDrawer.ts): --news-progress runs from 0 (shut) to 1
    * (open), and the drawer and the things beside it (besideNewsDrawer, also in
-   * lib/newsDrawer.ts) are placed from it, so they all slide as one. Registered, so
+   * lib/overlay/newsDrawer.ts) are placed from it, so they all slide as one. Registered, so
    * it can be animated. --news-push is how far the things beside it move: nothing on
    * a narrow screen, where the panel opens over the map instead.
    */

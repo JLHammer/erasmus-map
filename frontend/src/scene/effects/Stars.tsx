@@ -1,6 +1,6 @@
 /*
  * Stars: the real night sky behind the globe, turning with the real time like the
- * sun does (see lib/stars.ts). 3D only: the stars fade out with the atmosphere as
+ * sun does (see lib/sky/stars.ts). 3D only: the stars fade out with the atmosphere as
  * the globe unfolds. The dock's star switch fades them out (the `stars`
  * setting, see useSkyFade); they stay built, so showing them again is cheap.
  */
@@ -18,10 +18,10 @@ import {
 
 import { useMapStore } from "../../hooks/store/mapStore";
 import { useSkyFade } from "../../hooks/useSkyFade";
-import { noRaycast } from "../../lib/noRaycast";
-import { RENDER_ORDER } from "../../lib/renderOrder";
-import { skyDate } from "../../lib/skyTime";
-import { buildStars, skyRotation } from "../../lib/stars";
+import { noRaycast } from "../../lib/map/noRaycast";
+import { RENDER_ORDER } from "../../lib/map/renderOrder";
+import { skyDate } from "../../lib/sky/skyTime";
+import { buildStars, skyRotation } from "../../lib/sky/stars";
 import type { ShaderMaterialWith } from "../../types/shaders";
 import { starsFragmentShader, starsVertexShader } from "../shaders/stars";
 

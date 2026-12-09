@@ -6,12 +6,12 @@
  * spot no panel covers, and the lowest, so a seated visitor reaches it too.
  *
  * The zoom starts the moment a button is pressed. A tap zooms one ZOOM_STEP, quick
- * taps add up, and a hold keeps zooming and stops where it's let go (lib/zoomMotion.ts). The two
+ * taps add up, and a hold keeps zooming and stops where it's let go (lib/camera/zoomMotion.ts). The two
  * buttons share one movement, so pressing the other one turns it round. It stops at
  * the zoom limits, where that button greys out. With reduced motion a press jumps a
  * step at once instead, and a hold zooms on at a steady speed.
  *
- * The reset button between them glides back to the default zoom (lib/zoom.ts) over
+ * The reset button between them glides back to the default zoom (lib/camera/zoom.ts) over
  * the spot where the camera is, or jumps there with reduced motion. It greys out at
  * the default zoom. A press on − or + stops its glide, and it stops theirs.
  *
@@ -29,15 +29,7 @@ import styled, { css } from "styled-components";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { MAX_FRAME_SECONDS, STILL } from "../lib/controls";
-import { easedMorph, isMorphing } from "../lib/morph";
-import { MAP_CENTER_LEFT, mapAspect } from "../lib/newsDrawer";
-import {
-  KEEP_CLEAR_ATTRIBUTE,
-  SCREEN_MARGIN_PX,
-  ZOOM_BUTTON_SIZE_PX,
-  ZOOM_ICON_SIZE_PX,
-} from "../lib/placement";
+import { MAX_FRAME_SECONDS, STILL } from "../lib/camera/controls";
 import {
   atDefaultZoom,
   atZoomLimit,
@@ -45,7 +37,7 @@ import {
   defaultAltitude,
   steppedAltitude,
   ZOOM_STEP,
-} from "../lib/zoom";
+} from "../lib/camera/zoom";
 import {
   pressZoom,
   releaseZoom,
@@ -53,13 +45,21 @@ import {
   stepZoomMotion,
   ZOOM_HOLD_DELAY_MS,
   ZOOM_RESET_SECONDS,
-} from "../lib/zoomMotion";
+} from "../lib/camera/zoomMotion";
+import { easedMorph, isMorphing } from "../lib/map/morph";
+import { MAP_CENTER_LEFT, mapAspect } from "../lib/overlay/newsDrawer";
+import {
+  KEEP_CLEAR_ATTRIBUTE,
+  SCREEN_MARGIN_PX,
+  ZOOM_BUTTON_SIZE_PX,
+  ZOOM_ICON_SIZE_PX,
+} from "../lib/overlay/placement";
 import { darkGlass } from "../styles/darkGlass";
 import { focusRing } from "../styles/focusRing";
 import type { ZoomDirection, ZoomMotion } from "../types/zoom";
 
 /**
- * The map fills the window, less the news drawer when that's open (lib/newsDrawer.ts),
+ * The map fills the window, less the news drawer when that's open (lib/overlay/newsDrawer.ts),
  * as in the camera rig's limits.
  */
 const screenAspect = (viewShiftPx = useMapStore.getState().viewShiftPx) =>
@@ -282,7 +282,7 @@ function ResetButton({ reset }: { reset: () => void }) {
 const EXPLAIN_MS = 4000;
 
 /**
- * The idle spin's switch (lib/idleSpin.ts), only on the globe: the flat map has nothing
+ * The idle spin's switch (lib/camera/idleSpin.ts), only on the globe: the flat map has nothing
  * to turn. It shows what a tap does: the earth with a lock while the globe spins, the
  * spin while it doesn't, and its name above the pill says it too. With reduced motion
  * it's disabled and off, keeping the setting's value, and a tap shows how to get it

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { msToNextMinute } from "../lib/clock";
+import { msToNextMinute } from "../lib/sky/clock";
 
 /**
  * The real time, for the clock (ui/SkyCalendar.tsx): re-renders on the turn of every

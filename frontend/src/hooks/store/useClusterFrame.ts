@@ -1,13 +1,13 @@
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 
-import { snapToFrameGrid } from "../../lib/clusterProjection";
+import { snapToFrameGrid } from "../../lib/markers/clusterProjection";
 import type { ClusterFrame } from "../../types/clusters";
 import type { LatLng } from "../../types/geo";
 import { useMapStore } from "./mapStore";
 
 /**
- * The frame to lay out the clusters in (see lib/clusterProjection.ts), matching the
+ * The frame to lay out the clusters in (see lib/markers/clusterProjection.ts), matching the
  * view. On the globe it's always around `center`, the middle of the places, so turning
  * the globe never changes the clusters: only zooming does. On the flat map it's rounded
  * to a grid (snapToFrameGrid), so the cluster index is only rebuilt when the central

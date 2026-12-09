@@ -1,4 +1,4 @@
-// The news drawer's edge cases (lib/newsDrawer.ts), beside the walk-through in news.ts:
+// The news drawer's edge cases (lib/overlay/newsDrawer.ts), beside the walk-through in news.ts:
 // the page and the map sliding as one, turning round mid-slide, reduced motion, the
 // screen narrowed and widened again with it open, and no news at all. Saves a
 // screenshot of each.

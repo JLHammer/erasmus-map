@@ -1,10 +1,10 @@
-// The quick fades of the dock's switches (lib/fade.ts): samples the map's picture every
+// The quick fades of the dock's switches (lib/map/fade.ts): samples the map's picture every
 // frame while each layer is switched off and on again, and logs how far it has changed
 // (0 = as before, 1 = done) at a few moments. A cut would show only 0 and 1. Then a
 // switch tapped again halfway, the pins with an expanded location (its chips or activity panel
 // fade along, can't be tapped at once, and it collapses after the fade), and the
 // "Reduce motion" setting, which cuts.
-import type { KeyOfKind } from "../src/lib/settings.ts";
+import type { KeyOfKind } from "../src/lib/overlay/settings.ts";
 import { collectErrors, launch, log, openMap } from "./common.ts";
 
 type SwitchKey = KeyOfKind<"switch">;

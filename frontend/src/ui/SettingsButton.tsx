@@ -8,7 +8,7 @@ import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { SCREEN_MARGIN_PX } from "../lib/placement";
+import { SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { PanelButton } from "./PanelButton";
 import { SETTINGS_PANEL_ID } from "./SettingsPanel";
 

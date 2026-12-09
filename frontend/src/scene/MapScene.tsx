@@ -9,7 +9,7 @@ import { Canvas } from "@react-three/fiber";
 import { useMapLocations } from "../hooks/queries/useActivities";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useNewsDrawerOpen } from "../hooks/useNewsDrawerOpen";
-import { CAMERA_FOV } from "../lib/zoom";
+import { CAMERA_FOV } from "../lib/camera/zoom";
 import { theme } from "../styles/theme";
 import { ActivityChips } from "../ui/ActivityChips";
 import { ActivityPanel } from "../ui/ActivityPanel";
@@ -34,7 +34,7 @@ const NO_LOCATIONS: never[] = [];
 
 /**
  * Natural Earth 1:50m lines, prepared for the map (see README, Credits): simplified
- * for most zooms, and in full for close ones (lib/lineDetail.ts).
+ * for most zooms, and in full for close ones (lib/map/lineDetail.ts).
  */
 const COASTLINES = { url: "/geo/coastlines-low.json", detailUrl: "/geo/coastlines.json" };
 const BORDERS = { url: "/geo/borders-low.json", detailUrl: "/geo/borders.json" };
@@ -54,7 +54,7 @@ const DebugScene = __DEBUG_TOOLS__
 export function MapScene() {
   // Fetched out here and passed in, so the data doesn't depend on the Canvas's own React tree.
   const { data: locations = NO_LOCATIONS } = useMapLocations();
-  // Two of the dock's switches (lib/settings.ts). The other layers read their own.
+  // Two of the dock's switches (lib/overlay/settings.ts). The other layers read their own.
   const showBorders = useSettingsStore((s) => s.borders);
   const showCoastlines = useSettingsStore((s) => s.coastlines);
   const newsDrawerOpen = useNewsDrawerOpen();

@@ -8,7 +8,7 @@
 import type { LucideIcon } from "lucide-react";
 import styled from "styled-components";
 
-import { KEEP_CLEAR_ATTRIBUTE } from "../lib/placement";
+import { KEEP_CLEAR_ATTRIBUTE } from "../lib/overlay/placement";
 import { darkGlass } from "../styles/darkGlass";
 import { roundButton } from "../styles/roundButton";
 

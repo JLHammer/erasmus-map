@@ -1,5 +1,5 @@
 /*
- * zoom.ts: types for the zoom buttons' movement (lib/zoom.ts, lib/zoomMotion.ts,
+ * zoom.ts: types for the zoom buttons' movement (lib/camera/zoom.ts, lib/camera/zoomMotion.ts,
  * ui/ZoomButtons.tsx).
  */
 

@@ -22,10 +22,10 @@ import { useThree } from "@react-three/fiber";
 import { useGesture } from "@use-gesture/react";
 
 import { useMapStore } from "../hooks/store/mapStore";
-import { panCenter, releaseVelocity, STILL, TAP_SLOP_PX } from "../lib/controls";
-import { easedMorph } from "../lib/morph";
-import { isSwitching } from "../lib/viewSwitch";
-import { pinchAltitude, trackpadPinchAltitude, wheelAltitude } from "../lib/zoom";
+import { panCenter, releaseVelocity, STILL, TAP_SLOP_PX } from "../lib/camera/controls";
+import { isSwitching } from "../lib/camera/viewSwitch";
+import { pinchAltitude, trackpadPinchAltitude, wheelAltitude } from "../lib/camera/zoom";
+import { easedMorph } from "../lib/map/morph";
 
 export function TouchControls() {
   const target = useThree((s) => s.gl.domElement);

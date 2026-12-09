@@ -1,4 +1,4 @@
-// The climate zones (lib/heatmap.ts, scene/shaders/globe.ts): on the globe from the
+// The climate zones (lib/map/heatmap.ts, scene/shaders/globe.ts): on the globe from the
 // side and over a pole, at night, in June and December, on the flat map, and the right
 // dock with its switch.
 // Saves a screenshot of each to compare by eye, and fails on console errors.

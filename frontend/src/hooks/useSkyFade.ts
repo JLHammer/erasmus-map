@@ -1,5 +1,5 @@
-import { atmosphereFade } from "../lib/atmosphere";
-import { easedMorph } from "../lib/morph";
+import { atmosphereFade } from "../lib/map/atmosphere";
+import { easedMorph } from "../lib/map/morph";
 import { useMapStore } from "./store/mapStore";
 import { useSettingsStore } from "./store/settingsStore";
 import { useFade } from "./useFade";

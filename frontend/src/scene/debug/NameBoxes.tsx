@@ -1,6 +1,6 @@
 /*
  * NameBoxes: the debug overlay that shows how the names on the map were placed this
- * frame (see lib/labels.ts), as outlined boxes on top of everything:
+ * frame (see lib/markers/labels.ts), as outlined boxes on top of everything:
  * - Amber: the space kept free for each open panel and each control over the map,
  *   before any name is placed.
  * - White: the space kept free for each pin and cluster, the same way.
@@ -32,9 +32,9 @@ import {
 } from "three";
 
 import { useMapStore } from "../../hooks/store/mapStore";
-import { viewShiftOf } from "../../lib/newsDrawer";
-import { RENDER_ORDER } from "../../lib/renderOrder";
-import { unitsPerPixel } from "../../lib/zoom";
+import { unitsPerPixel } from "../../lib/camera/zoom";
+import { RENDER_ORDER } from "../../lib/map/renderOrder";
+import { viewShiftOf } from "../../lib/overlay/newsDrawer";
 import { theme } from "../../styles/theme";
 import type { NameBox } from "../../types/debug";
 
@@ -91,7 +91,7 @@ export function NameBoxes() {
     const s = useMapStore.getState();
 
     // On the plane through the middle of the picture (shifted with the news drawer:
-    // lib/newsDrawer.ts), where a pixel is `scale` units, facing the camera.
+    // lib/overlay/newsDrawer.ts), where a pixel is `scale` units, facing the camera.
     const scale = unitsPerPixel(s.altitude, size.height);
     group.position
       .set(-viewShiftOf(camera) * scale, 0, -s.altitude)

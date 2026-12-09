@@ -1,7 +1,7 @@
 /*
  * BackgroundTap: a tap that hits no pin collapses the expanded location and closes
  * the activity panel and the information, settings, accessibility, credits and debug
- * panels (lib/sceneTap.ts).
+ * panels (lib/overlay/sceneTap.ts).
  * A tap that closes one of those doesn't stop the idle spin (useTouchTracking).
  *
  * It replaces the Canvas's onPointerMissed, which only fires when the pointer moved
@@ -21,8 +21,8 @@ import type { ThreeEvent } from "@react-three/fiber";
 import { Vector3, type Intersection, type Object3D, type Raycaster } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
-import { TAP_SLOP_PX } from "../lib/controls";
-import { closeSceneTapPanels } from "../lib/sceneTap";
+import { TAP_SLOP_PX } from "../lib/camera/controls";
+import { closeSceneTapPanels } from "../lib/overlay/sceneTap";
 
 /** Farther than anything in the scene (the camera's far plane is 100). */
 const BEHIND_EVERYTHING = 1e6;

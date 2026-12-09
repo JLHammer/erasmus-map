@@ -1,5 +1,5 @@
 /*
- * SunTime: the sun-time lines (lib/sunTime.ts), switched on in the right dock (the
+ * SunTime: the sun-time lines (lib/sky/sunTime.ts), switched on in the right dock (the
  * `sunTime` setting). One line for every hour of local sun time, with the noon line,
  * under the sun, drawn stronger. Their hour labels are placed with the other names on
  * the map (Labels.tsx), so the two make room for each other.
@@ -14,9 +14,9 @@ import { useMemo } from "react";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
-import { geoLineSegments } from "../lib/geoLines";
-import { skyDate } from "../lib/skyTime";
-import { hourLines, noonLine, noonLongitude } from "../lib/sunTime";
+import { geoLineSegments } from "../lib/map/geoLines";
+import { skyDate } from "../lib/sky/skyTime";
+import { hourLines, noonLine, noonLongitude } from "../lib/sky/sunTime";
 import { theme } from "../styles/theme";
 import { GeoLineLayer } from "./GeoLines";
 

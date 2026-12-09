@@ -1,10 +1,10 @@
 /*
- * Labels: country and city names on the map (see lib/labels.ts for which show).
+ * Labels: country and city names on the map (see lib/markers/labels.ts for which show).
  *
- * Every name is a quad with its own texture (lib/labelTexture.ts), standing upright
+ * Every name is a quad with its own texture (lib/markers/labelTexture.ts), standing upright
  * and facing the camera like the markers do, at the same size on screen at every
  * zoom. One useFrame places them all: it reserves the space of the open panels and
- * the controls over the map (UiBounds in lib/placement.ts), the pins and the clusters
+ * the controls over the map (UiBounds in lib/overlay/placement.ts), the pins and the clusters
  * first, then gives each name, in priority order, a place if it fits, and fades the
  * names that don't fit out. Names fade at the horizon like pins.
  *
@@ -15,7 +15,7 @@
  * Country names are in the screen's language (i18n/countryNames.ts), and city names
  * come with the activities, in the same language.
  *
- * The sun-time lines' hours (lib/sunTime.ts) are placed here too, before the names,
+ * The sun-time lines' hours (lib/sky/sunTime.ts) are placed here too, before the names,
  * so the names make room for them. They're a row that follows a line of latitude: the
  * one that crosses the middle of the view a little under the screen's middle on the
  * globe, and near the bottom on the flat map, like a printed world map's strip of
@@ -28,7 +28,7 @@
  * moves towards the equator until the hours have room, so they make a ring round it. They come and go with the lines' own switch
  * (`sunTime`), not the name switch.
  *
- * The heatmap's regions (lib/heatmap.ts) are named here too, after the hours and before
+ * The heatmap's regions (lib/map/heatmap.ts) are named here too, after the hours and before
  * the names: each in the middle of its band, where the meridian through the middle of
  * the view crosses it, or further along the band on either side where that spot is
  * taken by a pin, a panel or a button. They come and go with the heatmap's switch.
@@ -59,7 +59,8 @@ import { useFade } from "../hooks/useFade";
 import { useLanguage } from "../hooks/useLanguage";
 import { useMapMarkers } from "../hooks/useMapMarkers";
 import { countryNames } from "../i18n/countryNames";
-import { overlayMaterial } from "../lib/canvasTexture";
+import { unitsPerPixel, zoomFromAltitude } from "../lib/camera/zoom";
+import { overlayMaterial } from "../lib/map/canvasTexture";
 import {
   GLOBE_RADIUS,
   horizonOpacity,
@@ -68,8 +69,12 @@ import {
   MIN_TAPPABLE_OPACITY,
   toFrame,
   wrapLng,
-} from "../lib/geo";
-import { HEAT_ZONE_SHIFTS_DEG, HEAT_ZONES } from "../lib/heatmap";
+} from "../lib/map/geo";
+import { HEAT_ZONE_SHIFTS_DEG, HEAT_ZONES } from "../lib/map/heatmap";
+import { besideLineBox, placeOnScreen } from "../lib/map/lineLabels";
+import { easedMorph } from "../lib/map/morph";
+import { noRaycast } from "../lib/map/noRaycast";
+import { RENDER_ORDER } from "../lib/map/renderOrder";
 import {
   boxAt,
   captionMaxZoom,
@@ -80,23 +85,18 @@ import {
   LabelPlacer,
   parseCountryLabels,
   stepLabelFade,
-} from "../lib/labels";
-import { heatZoneLabelImage, labelImage } from "../lib/labelTexture";
-import { besideLineBox, placeOnScreen } from "../lib/lineLabels";
-import { easedMorph } from "../lib/morph";
-import { noRaycast } from "../lib/noRaycast";
-import { EXPANDED_SCALE, markerBox } from "../lib/pinMarker";
-import { UiBounds } from "../lib/placement";
-import { RENDER_ORDER } from "../lib/renderOrder";
-import { skyDate } from "../lib/skyTime";
+} from "../lib/markers/labels";
+import { heatZoneLabelImage, labelImage } from "../lib/markers/labelTexture";
+import { EXPANDED_SCALE, markerBox } from "../lib/markers/pinMarker";
+import { UiBounds } from "../lib/overlay/placement";
+import { skyDate } from "../lib/sky/skyTime";
 import {
   formatSunHour,
   HOUR_DEG,
   noonLongitude,
   SUN_TIME_OFFSETS,
   sunTimeHour,
-} from "../lib/sunTime";
-import { unitsPerPixel, zoomFromAltitude } from "../lib/zoom";
+} from "../lib/sky/sunTime";
 import type { Activity } from "../sanity/groq/activities";
 import type { LatLng } from "../types/geo";
 import type { LabelImage } from "../types/labels";

@@ -42,26 +42,38 @@ It refuses to start while other programs use the graphics card or processor (Win
 
 ## Folders in `src/`
 
-| Folder    | What goes there                                                                                                                  |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `lib/`    | Plain logic with no React: maths, geometry, timing, settings. Each file has its tests next to it (`*.test.ts`).                  |
-| `hooks/`  | React hooks. `hooks/store/` holds the Zustand stores and the hooks that read only them; `hooks/queries/` the React Query hooks.  |
-| `scene/`  | What's drawn in the 3D canvas (React Three Fiber). `effects/` for the sky, `shaders/` for GLSL, `debug/` for the debug overlays. |
-| `ui/`     | The HTML controls and panels over the map.                                                                                       |
-| `styles/` | The theme, the global styles and shared styled-components snippets.                                                              |
-| `i18n/`   | The Danish and English text.                                                                                                     |
-| `sanity/` | The Sanity client, the GROQ queries (`groq/`) and the types Sanity TypeGen generates (`sanity.types.ts`).                        |
-| `types/`  | Types that several parts of the app share (see below).                                                                           |
+| Folder    | What goes there                                                                                                                               |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/`    | Plain logic with no React: maths, geometry, timing, settings, grouped by topic (see below). Each file has its tests next to it (`*.test.ts`). |
+| `hooks/`  | React hooks. `hooks/store/` holds the Zustand stores and the hooks that read only them; `hooks/queries/` the React Query hooks.               |
+| `scene/`  | What's drawn in the 3D canvas (React Three Fiber). `effects/` for the sky, `shaders/` for GLSL, `debug/` for the debug overlays.              |
+| `ui/`     | The HTML controls and panels over the map.                                                                                                    |
+| `styles/` | The theme, the global styles and shared styled-components snippets.                                                                           |
+| `i18n/`   | The Danish and English text.                                                                                                                  |
+| `sanity/` | The Sanity client, the GROQ queries (`groq/`) and the types Sanity TypeGen generates (`sanity.types.ts`).                                     |
+| `types/`  | Types that several parts of the app share (see below).                                                                                        |
 
-`types/` imports only from other files in `types/` and from packages. `lib/` never imports from `scene/` or `ui/`, and from `hooks/` only to reach a store's actions (`lib/panelTouch.ts`).
+`lib/` is grouped by topic. A new file goes in the folder its topic belongs to, and only in the root if several topics use it:
+
+| Folder         | Topic                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------- |
+| `lib/sky/`     | The sun, the moon, the stars and the sky's time                                                 |
+| `lib/map/`     | The globe and flat map's surface: projection, lines, layers, the morph, the scale               |
+| `lib/markers/` | The places on the map: locations, clusters, pins, names, arcs                                   |
+| `lib/camera/`  | Moving the view: zoom, touch gestures, the 2D/3D switch, the idle spin                          |
+| `lib/overlay/` | The HTML panels and docks: placement, settings, the news drawer, the idle reset                 |
+| `lib/content/` | Sanity content as text and dates                                                                |
+| `lib/`         | Shared by several topics: easing, reduced motion, the specs readout, the reload, debug overlays |
+
+`types/` imports only from other files in `types/` and from packages. `lib/` never imports from `scene/` or `ui/`, and from `hooks/` only to reach a store's actions (`lib/overlay/panelTouch.ts`).
 
 ## Where a type goes
 
 TypeScript itself has no rule for this, so these are the project's:
 
 1. **A type used by two or more modules goes in `types/`**, in the file for its subject (`map.ts`, `geo.ts`, `settings.ts` …). These are the app's shared shapes, like `LatLng`, `CameraState` and `MapMarkerItem`.
-2. **A type only one module uses lives in that module.** Export it from there if its callers or tests need to name it, e.g. `ClusterIndex` in `lib/clusters.ts`.
-3. **A type worked out from a value stays next to that value**, e.g. `SettingKey` from `SETTINGS` in `lib/settings.ts`, `Theme` in `styles/theme.ts` and `Language` in `sanity/languages.ts`. The query result types (`Activity`, `NewsItem`) come from `sanity.types.ts`: never write them out by hand.
+2. **A type only one module uses lives in that module.** Export it from there if its callers or tests need to name it, e.g. `ClusterIndex` in `lib/markers/clusters.ts`.
+3. **A type worked out from a value stays next to that value**, e.g. `SettingKey` from `SETTINGS` in `lib/overlay/settings.ts`, `Theme` in `styles/theme.ts` and `Language` in `sanity/languages.ts`. The query result types (`Activity`, `NewsItem`) come from `sanity.types.ts`: never write them out by hand.
 4. **A component's props stay in the component's file**, unexported unless another file needs them.
 
 And how to write them:

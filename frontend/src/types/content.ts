@@ -1,5 +1,5 @@
 /*
- * content.ts: types for what the map says about its content (lib/contentStatus.ts,
+ * content.ts: types for what the map says about its content (lib/overlay/contentStatus.ts,
  * ui/MapStatus.tsx).
  */
 

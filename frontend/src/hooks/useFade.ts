@@ -1,11 +1,11 @@
 import { useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 
-import { stepFade } from "../lib/fade";
+import { stepFade } from "../lib/map/fade";
 import { useSettingsStore } from "./store/settingsStore";
 
 /**
- * How visible a layer is (0–1) as it's switched on and off (see lib/fade.ts): read
+ * How visible a layer is (0–1) as it's switched on and off (see lib/map/fade.ts): read
  * the ref in useFrame and multiply the opacity by it. It starts at its end, so
  * nothing fades on load. Only for use inside the Canvas.
  *

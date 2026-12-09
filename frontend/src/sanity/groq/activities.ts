@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { defineQuery } from "groq";
 
-import { localDate } from "../../lib/dates";
+import { localDate } from "../../lib/content/dates";
 import { sanityClient } from "../client";
 import { translated, type Language } from "../languages";
 import type { ActivitiesQueryResult } from "../sanity.types";

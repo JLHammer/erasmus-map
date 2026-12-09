@@ -1,5 +1,5 @@
 /*
- * stars.ts: the star background's shaders (the stars themselves are in lib/stars.ts).
+ * stars.ts: the star background's shaders (the stars themselves are in lib/sky/stars.ts).
  *
  * Each star is one point. Its position is a direction on the sky, turned into the
  * scene by uSky. Stars are so far away that moving the camera never shifts them, so
@@ -7,7 +7,7 @@
  * to the very back of the depth range: the globe hides whatever is behind it.
  */
 
-import { STAR_BRIGHTNESS } from "../../lib/stars";
+import { STAR_BRIGHTNESS } from "../../lib/sky/stars";
 import { glslFloat } from "./glsl";
 
 export const starsVertexShader = /* glsl */ `

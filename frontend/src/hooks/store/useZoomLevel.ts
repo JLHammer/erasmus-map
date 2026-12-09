@@ -1,5 +1,5 @@
-import { clusterLevel } from "../../lib/clusters";
-import { zoomFromAltitude } from "../../lib/zoom";
+import { zoomFromAltitude } from "../../lib/camera/zoom";
+import { clusterLevel } from "../../lib/markers/clusters";
 import { useMapStore } from "./mapStore";
 
 /**

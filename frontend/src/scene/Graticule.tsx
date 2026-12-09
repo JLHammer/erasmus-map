@@ -1,6 +1,6 @@
 /*
  * Graticule: the latitude and longitude lines, switched on and tuned in the settings
- * panel (lib/settings.ts).
+ * panel (lib/overlay/settings.ts).
  *
  * While the climate zones are on (the `heatmap` setting), the tropics and the polar
  * circles are drawn faintly as well, to show where the zones meet, unless the named
@@ -10,8 +10,8 @@
 import { useMemo } from "react";
 
 import { useSettingsStore } from "../hooks/store/settingsStore";
-import { geoLineSegments } from "../lib/geoLines";
-import { graticuleLines, specialLines, zoneBorderLines } from "../lib/graticule";
+import { geoLineSegments } from "../lib/map/geoLines";
+import { graticuleLines, specialLines, zoneBorderLines } from "../lib/map/graticule";
 import { theme } from "../styles/theme";
 import { GeoLineLayer } from "./GeoLines";
 

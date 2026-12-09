@@ -1,4 +1,4 @@
-// The idle reset and the nightly reload (lib/idleReset.ts, hooks/useIdleReset.ts). Three
+// The idle reset and the nightly reload (lib/overlay/idleReset.ts, hooks/useIdleReset.ts). Three
 // minutes after the last touch the panels go back to how they start: from the flat map
 // with the information panel and the sky calendar open, a sky moment picked and the spin
 // switched off, the map folds back into the globe over the same spot, the news list

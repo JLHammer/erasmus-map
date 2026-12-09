@@ -8,11 +8,11 @@ import type { Camera } from "three";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { isUpcoming } from "../lib/dates";
-import { centroid, latLngToScreen, toFrame } from "../lib/geo";
-import { easedMorph } from "../lib/morph";
-import { EXPANDED_SCALE, PIN_HEAD_HEIGHT_PX } from "../lib/pinMarker";
-import { besidePoint } from "../lib/placement";
+import { isUpcoming } from "../lib/content/dates";
+import { centroid, latLngToScreen, toFrame } from "../lib/map/geo";
+import { easedMorph } from "../lib/map/morph";
+import { EXPANDED_SCALE, PIN_HEAD_HEIGHT_PX } from "../lib/markers/pinMarker";
+import { besidePoint } from "../lib/overlay/placement";
 import type { Activity } from "../sanity/groq/activities";
 import { HtmlOverlay } from "../scene/HtmlOverlay";
 import { upperCaseHeading } from "../styles/upperCaseHeading";

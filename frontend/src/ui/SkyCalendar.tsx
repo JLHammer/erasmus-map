@@ -1,10 +1,10 @@
 /*
  * SkyCalendar: the clock at the top centre, above the globe, which is also the sky
- * calendar's button. The clock always shows the real time (lib/clock.ts), on the turn
+ * calendar's button. The clock always shows the real time (lib/sky/clock.ts), on the turn
  * of every minute, and beside it the day: today's, or the sky's while a moment is
  * picked. A tap unfolds a date picker with a time-of-day slider and
  * a "Now" button beside it. The sun, the moon, the stars and day and night then show
- * the picked moment, and run on from it at the normal speed (lib/skyTime.ts). "Now"
+ * the picked moment, and run on from it at the normal speed (lib/sky/skyTime.ts). "Now"
  * puts the sky back to the real time, and so does the idle reset, for the next visitor.
  *
  * The button is centred over the globe like the map's status line (ui/MapStatus.tsx),
@@ -42,11 +42,10 @@ import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useClock } from "../hooks/useClock";
 import { useLanguage } from "../hooks/useLanguage";
 import { countryNames } from "../i18n/countryNames";
-import { formatClockDate, formatClockDateLong, formatClockTime } from "../lib/clock";
-import { localDate } from "../lib/dates";
-import { INSTANT_TRANSITION } from "../lib/dock";
-import { MAP_CENTER_LEFT } from "../lib/newsDrawer";
-import { panelTouchHandlers } from "../lib/panelTouch";
+import { localDate } from "../lib/content/dates";
+import { INSTANT_TRANSITION } from "../lib/overlay/dock";
+import { MAP_CENTER_LEFT } from "../lib/overlay/newsDrawer";
+import { panelTouchHandlers } from "../lib/overlay/panelTouch";
 import {
   BUTTON_GAP_PX,
   KEEP_CLEAR_ATTRIBUTE,
@@ -54,7 +53,8 @@ import {
   SCREEN_MARGIN_PX,
   ZOOM_PILL_END_PADDING_PX,
   ZOOM_PILL_HEIGHT_PX,
-} from "../lib/placement";
+} from "../lib/overlay/placement";
+import { formatClockDate, formatClockDateLong, formatClockTime } from "../lib/sky/clock";
 import {
   isSameDay,
   LAST_MINUTE_OF_DAY,
@@ -64,7 +64,7 @@ import {
   SKY_TIME_STEP_MINUTES,
   skyDate,
   withMinutes,
-} from "../lib/skyTime";
+} from "../lib/sky/skyTime";
 import type { Activity } from "../sanity/groq/activities";
 import { darkGlass } from "../styles/darkGlass";
 import { focusRing } from "../styles/focusRing";
@@ -298,7 +298,9 @@ function Picker({ sky, offset }: { sky: Date; offset: number }) {
                       onClick={() => setSkyTime(withMinutes(day, timeOfDay))}
                     >
                       {day.getDate()}
-                      {count > 0 && <Dot $outside={day.getMonth() !== page.month} aria-hidden="true" />}
+                      {count > 0 && (
+                        <Dot $outside={day.getMonth() !== page.month} aria-hidden="true" />
+                      )}
                     </Day>
                   </span>
                 );

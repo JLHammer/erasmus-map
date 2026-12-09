@@ -34,7 +34,7 @@ import { fileURLToPath } from "node:url";
 import { chromium, type Browser, type Page } from "playwright-core";
 import { build } from "vite";
 
-import type { Settings } from "../src/lib/settings.ts";
+import type { Settings } from "../src/lib/overlay/settings.ts";
 import {
   APP_URL,
   collectErrors,
@@ -109,7 +109,7 @@ const LAYER_ROUNDS = 2;
 const MEASURE_MS = 3000;
 /** From opening the page until everything has loaded and settled. */
 const SETTLE_MS = 6000;
-/** Until the idle spin has started: longer than IDLE_SPIN_DELAY_MS (lib/idleSpin.ts). */
+/** Until the idle spin has started: longer than IDLE_SPIN_DELAY_MS (lib/camera/idleSpin.ts). */
 const SPIN_WAIT_MS = 13_000;
 
 /** A scene counts as changed past both of these, so noise on a fast frame isn't flagged. */
@@ -128,7 +128,7 @@ const SIZES: Size[] = QUICK
   ? [FULL_HD]
   : [FULL_HD, { name: "4K", viewport: { width: 3840, height: 2160 } }];
 
-/** What's switched off, one at a time. The settings are those in lib/settings.ts. */
+/** What's switched off, one at a time. The settings are those in lib/overlay/settings.ts. */
 const LAYERS: Layer[] = [
   { name: "coastlines", settings: { coastlines: false } },
   { name: "borders", settings: { borders: false } },

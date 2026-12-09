@@ -8,7 +8,7 @@
 import type { Locator, Page } from "playwright-core";
 
 import type { MapState } from "../src/hooks/store/mapStore.ts";
-import type { KeyOfKind } from "../src/lib/settings.ts";
+import type { KeyOfKind } from "../src/lib/overlay/settings.ts";
 import {
   boxOf,
   collectErrors,

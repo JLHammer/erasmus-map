@@ -1,5 +1,5 @@
 /*
- * NewsPanel: the news list, as a drawer down the left-hand side (lib/newsDrawer.ts).
+ * NewsPanel: the news list, as a drawer down the left-hand side (lib/overlay/newsDrawer.ts).
  * On a wide screen it runs from top to bottom against the screen's edges, with only
  * its right edge drawn, and the news button, the DA/EN
  * toggle and the © beside it, and the map moves over to make room. On a narrow screen
@@ -17,11 +17,11 @@ import styled from "styled-components";
 import { useNews } from "../hooks/queries/useNews";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { formatDate } from "../lib/dates";
-import { NEWS_DRAWER_MIN_SCREEN_PX, NEWS_DRAWER_WIDTH_PX } from "../lib/newsDrawer";
-import { panelTouchHandlers } from "../lib/panelTouch";
-import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/placement";
-import { plainText } from "../lib/richText";
+import { formatDate } from "../lib/content/dates";
+import { plainText } from "../lib/content/richText";
+import { NEWS_DRAWER_MIN_SCREEN_PX, NEWS_DRAWER_WIDTH_PX } from "../lib/overlay/newsDrawer";
+import { panelTouchHandlers } from "../lib/overlay/panelTouch";
+import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import type { NewsItem } from "../sanity/groq/news";
 import { imageUrl } from "../sanity/image";
 import { BackButton, Content, Panel, Photos, RichText, Scroller, Title } from "./Panel";

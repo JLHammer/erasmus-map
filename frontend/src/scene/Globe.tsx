@@ -1,7 +1,7 @@
 /*
  * Globe: the Earth's surface, one mesh the globe shader bends between the globe and
  * the flat map (uMorph), with the day and night textures blended by the sun, and the
- * clouds and the heatmap painted onto it (lib/clouds.ts, lib/heatmap.ts).
+ * clouds and the heatmap painted onto it (lib/map/clouds.ts, lib/map/heatmap.ts).
  */
 
 import { useMemo, useRef } from "react";
@@ -12,12 +12,12 @@ import { RepeatWrapping, SRGBColorSpace, Vector3, type Texture } from "three";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useFade } from "../hooks/useFade";
-import { atmosphereFade } from "../lib/atmosphere";
-import { cloudStrength, NIGHT_CLOUDS } from "../lib/clouds";
-import { GLOBE_RADIUS } from "../lib/geo";
-import { NIGHT_HEAT } from "../lib/heatmap";
-import { skyDate } from "../lib/skyTime";
-import { sunDirection } from "../lib/sun";
+import { atmosphereFade } from "../lib/map/atmosphere";
+import { cloudStrength, NIGHT_CLOUDS } from "../lib/map/clouds";
+import { GLOBE_RADIUS } from "../lib/map/geo";
+import { NIGHT_HEAT } from "../lib/map/heatmap";
+import { skyDate } from "../lib/sky/skyTime";
+import { sunDirection } from "../lib/sky/sun";
 import type { ShaderMaterialWith } from "../types/shaders";
 import { writeFrameUniforms } from "./shaders/geo";
 import { globeFragmentShader, globeVertexShader } from "./shaders/globe";
@@ -65,13 +65,13 @@ export function Globe() {
   // It holds numbers, not colours, so it keeps no colour space and the shader reads its
   // values as they are. The preload above has already started its download.
   const cloudTexture = useTexture(CLOUD_TEXTURE_URL, setUpTexture);
-  // The dock's switch (lib/settings.ts). Before this component's useFrame, so it reads
+  // The dock's switch (lib/overlay/settings.ts). Before this component's useFrame, so it reads
   // this frame's fade.
   const showClouds = useSettingsStore((s) => s.clouds);
   const cloudFade = useFade(showClouds);
   const showHeatmap = useSettingsStore((s) => s.heatmap);
   const heatFade = useFade(showHeatmap);
-  // The settings panel's sliders (lib/settings.ts).
+  // The settings panel's sliders (lib/overlay/settings.ts).
   const mapBrightness = useSettingsStore((s) => s.mapBrightness);
   const oceanBrightness = useSettingsStore((s) => s.oceanBrightness);
 
@@ -109,7 +109,7 @@ export function Globe() {
     mat.uniforms.uAtmosphere.value = atmosphereFade(morph);
     mat.uniforms.uClouds.value = cloudFade.current * cloudStrength(morph, s.altitude);
     mat.uniforms.uHeat.value = heatFade.current;
-    // The sun at the sky's time (lib/skyTime.ts): the real time unless the sky
+    // The sun at the sky's time (lib/sky/skyTime.ts): the real time unless the sky
     // calendar picked another, so day and night move by themselves. A few lines
     // of trigonometry, cheap enough to do every frame.
     sunDirection(skyDate(s.skyTimeOffsetMs), mat.uniforms.uSunDirection.value);
