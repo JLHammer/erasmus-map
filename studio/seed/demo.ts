@@ -1,5 +1,5 @@
 /*
- * seed/demo.mjs: builds the demo content for the `demo` dataset.
+ * seed/demo.ts: builds the demo content for the `demo` dataset.
  *
  *   npm run seed:demo   (writes seed/demo.ndjson and imports it, replacing what's there)
  *
@@ -20,25 +20,104 @@
  */
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 import { weeksFromDates } from "../lib/duration.ts";
 
-const here = dirname(fileURLToPath(import.meta.url));
+const here = import.meta.dirname;
 
 /** AI image asset IDs, filled in after the images are generated (seed/images.json). */
-const IMAGES = JSON.parse(readFileSync(join(here, "images.json"), "utf8"));
+const IMAGES: Partial<Record<ImageKey, string>> = JSON.parse(
+  readFileSync(join(here, "images.json"), "utf8"),
+);
+
+// ---------------------------------------------------------------------------
+// Types
+
+/** Paragraphs (strings) and bullet lists (arrays of strings), turned into Portable Text. */
+type Paragraphs = (string | string[])[];
+
+/** A document as written to demo.ndjson. */
+type SeedDoc = { _id: string; _type: string; [field: string]: unknown };
+
+type ImageKey = keyof typeof IMAGE_TEXT;
+type EducationKey = keyof typeof EDUCATIONS;
+type LocationKey = keyof typeof LOCATIONS;
+
+type Education = {
+  image: ImageKey;
+  da: string;
+  en: string;
+  descDa: string;
+  descEn: string;
+  source: string;
+};
+
+type Location = {
+  name: string;
+  /** Danish name, then the English one if it's different. */
+  city: [da: string, en?: string];
+  country: string;
+  /** Latitude, longitude. */
+  at: [number, number];
+  address?: string;
+  zipcode?: string;
+  source?: string;
+};
+
+type Activity = {
+  id: string;
+  location: LocationKey;
+  education: EducationKey;
+  titleDa: string;
+  titleEn?: string | undefined;
+  descDa: Paragraphs;
+  descEn?: Paragraphs | undefined;
+  start: string;
+  stop: string;
+  hidden?: boolean | undefined;
+  source?: string;
+};
+
+type Kind = "erasmus" | "opu" | "school";
+
+type InventedOptions = { noEn?: boolean; hidden?: boolean; source?: string; eux?: boolean };
+
+/** [location, education, kind, start, stop, options] */
+type Invented = [LocationKey, EducationKey, Kind, string, string, InventedOptions?];
+
+/** How an invented activity of each kind is written, from its education, city, weeks and students. */
+type KindText = {
+  titleDa: (edu: Education) => string;
+  titleEn: (edu: Education) => string;
+  descDa: (edu: Education, city: string, weeks: number | null, n: number) => Paragraphs;
+  descEn: (edu: Education, city: string, weeks: number | null, n: number) => Paragraphs;
+};
+
+type News = {
+  id: string;
+  titleDa: string;
+  titleEn: string;
+  contentDa: Paragraphs;
+  contentEn: Paragraphs;
+  author: string;
+  start: string;
+  stop?: string;
+  isActive?: boolean;
+  image: ImageKey;
+  source?: string;
+};
 
 // ---------------------------------------------------------------------------
 // Helpers
 
 /** A stable _key, so re-running the script doesn't change every key. */
-const key = (...parts) => createHash("sha1").update(parts.join("|")).digest("hex").slice(0, 12);
+const key = (...parts: (string | number)[]) =>
+  createHash("sha1").update(parts.join("|")).digest("hex").slice(0, 12);
 
 /** A translated field. `en` is optional: leaving it out shows the Danish fallback. */
-function tr(kind, id, da, en) {
-  const row = (language, value) => ({
+function tr<T>(kind: "String" | "Text" | "RichText", id: string, da: T, en?: T) {
+  const row = (language: "da" | "en", value: T) => ({
     _key: key(id, language),
     _type: `internationalizedArray${kind}Value`,
     language,
@@ -46,12 +125,12 @@ function tr(kind, id, da, en) {
   });
   return en === undefined ? [row("da", da)] : [row("da", da), row("en", en)];
 }
-const trString = (id, da, en) => tr("String", id, da, en);
-const trText = (id, da, en) => tr("Text", id, da, en);
+const trString = (id: string, da: string, en?: string) => tr("String", id, da, en);
+const trText = (id: string, da: string, en?: string) => tr("Text", id, da, en);
 
 /** Portable Text from paragraphs (strings) and bullet lists (arrays of strings). */
-function blocks(id, parts) {
-  const out = [];
+function blocks(id: string, parts: Paragraphs) {
+  const out: Record<string, unknown>[] = [];
   parts.forEach((part, i) => {
     const items = Array.isArray(part) ? part : [part];
     items.forEach((text, j) => {
@@ -67,13 +146,13 @@ function blocks(id, parts) {
   });
   return out;
 }
-const trRich = (id, da, en) =>
+const trRich = (id: string, da: Paragraphs, en?: Paragraphs) =>
   tr("RichText", id, blocks(`${id}-da`, da), en === undefined ? undefined : blocks(`${id}-en`, en));
 
-const ref = (_ref) => ({ _type: "reference", _ref });
+const ref = (_ref: string) => ({ _type: "reference", _ref });
 
 /** A photo pointing at one of the AI images, or nothing if it isn't generated yet. */
-function photo(imageKey, id) {
+function photo(imageKey: ImageKey, id: string) {
   const image = IMAGE_TEXT[imageKey];
   const assetId = IMAGES[imageKey];
   if (!assetId) return undefined;
@@ -89,7 +168,7 @@ function photo(imageKey, id) {
     author: "AI-genereret (Sanity AI)",
   };
 }
-const photos = (imageKey, id) => {
+const photos = (imageKey: ImageKey, id: string) => {
   const p = photo(imageKey, id);
   return p ? [p] : undefined;
 };
@@ -139,7 +218,7 @@ const IMAGE_TEXT = {
     da: "elever med rygsække ved et verdenskort på en skolegang",
     en: "students with backpacks at a world map in a school corridor",
   },
-};
+} satisfies Record<string, { da: string; en: string }>;
 
 // ---------------------------------------------------------------------------
 // Educations (real). Source: each programme page on techcollege.dk.
@@ -265,7 +344,7 @@ const EDUCATIONS = {
       "You work with IT systems, networks, servers and support, from installation and troubleshooting to operations and security. The programme has three tracks, including one in cybersecurity.",
     source: "https://techcollege.dk/erhvervsuddannelser/datatekniker-og-it-supporter/",
   },
-};
+} satisfies Record<string, Education>;
 
 // ---------------------------------------------------------------------------
 // Locations. [name, cityDa, cityEn, country, lat, lng, real?, extra]
@@ -505,12 +584,12 @@ const LOCATIONS = {
     country: "NZ",
     at: [-43.5321, 172.6362],
   },
-};
+} satisfies Record<string, Location>;
 
 // ---------------------------------------------------------------------------
 // Real activities, written by hand from the sources.
 
-const psycareRole = {
+const psycareRole: Partial<Record<LocationKey, [da: string, en: string]>> = {
   godalen: ["koordinerer projektet", "coordinates the project"],
   auralArt: ["producerer projektets materiale", "produces the project’s material"],
   kristianstad: [
@@ -526,25 +605,27 @@ const psycareRole = {
   ushynsky: ["er universitetspartner i projektet", "is a university partner in the project"],
 };
 
-const REAL_ACTIVITIES = [
-  ...Object.entries(psycareRole).map(([loc, [roleDa, roleEn]]) => ({
-    id: `psycare-${loc}`,
-    location: loc,
-    education: "frisor",
-    titleDa: `Psycare: frisørfaget og svære samtaler`,
-    titleEn: `Psycare: hairdressing and difficult conversations`,
-    descDa: [
-      `Psycare er et Erasmus+-partnerskab med 8 partnere i 7 lande. Sammen udvikler de et undervisningsmodul til frisøruddannelser om at håndtere kunders svære personlige emner i stolen.`,
-      `${LOCATIONS[loc].name} ${roleDa}. Techcollege afprøver modulet i en dansk sammenhæng og oversætter det til dansk.`,
-    ],
-    descEn: [
-      `Psycare is an Erasmus+ partnership with 8 partners in 7 countries. Together they are developing a training module for hairdressing programmes on handling clients’ difficult personal topics in the chair.`,
-      `${LOCATIONS[loc].name} ${roleEn}. Techcollege tests the module in a Danish context and translates it into Danish.`,
-    ],
-    start: "2025-09-01",
-    stop: "2027-08-31",
-    source: PSYCARE,
-  })),
+const REAL_ACTIVITIES: Activity[] = [
+  ...(Object.entries(psycareRole) as [LocationKey, [string, string]][]).map(
+    ([loc, [roleDa, roleEn]]): Activity => ({
+      id: `psycare-${loc}`,
+      location: loc,
+      education: "frisor",
+      titleDa: `Psycare: frisørfaget og svære samtaler`,
+      titleEn: `Psycare: hairdressing and difficult conversations`,
+      descDa: [
+        `Psycare er et Erasmus+-partnerskab med 8 partnere i 7 lande. Sammen udvikler de et undervisningsmodul til frisøruddannelser om at håndtere kunders svære personlige emner i stolen.`,
+        `${LOCATIONS[loc].name} ${roleDa}. Techcollege afprøver modulet i en dansk sammenhæng og oversætter det til dansk.`,
+      ],
+      descEn: [
+        `Psycare is an Erasmus+ partnership with 8 partners in 7 countries. Together they are developing a training module for hairdressing programmes on handling clients’ difficult personal topics in the chair.`,
+        `${LOCATIONS[loc].name} ${roleEn}. Techcollege tests the module in a Danish context and translates it into Danish.`,
+      ],
+      start: "2025-09-01",
+      stop: "2027-08-31",
+      source: PSYCARE,
+    }),
+  ),
   {
     id: "greenmec-helsinki",
     location: "prakticumHelsinki",
@@ -620,7 +701,7 @@ const REAL_ACTIVITIES = [
 // Invented activities. [location, education, kind, start, stop, options]
 // kind: 'erasmus' (2–3 week placement), 'opu' (apprenticeship abroad), 'school' (stay at a partner school)
 
-const INVENTED = [
+const INVENTED: Invented[] = [
   // The hub: a partner school with many programmes at once (tests the chip list)
   ["valencia", "webudvikler", "school", "2026-11-09", "2026-11-27"],
   ["valencia", "mediegrafiker", "school", "2026-11-09", "2026-11-27"],
@@ -705,7 +786,7 @@ const INVENTED = [
   ["sevilla", "gastronom", "opu", "2027-02-01", "2027-04-23"],
 ];
 
-const KIND = {
+const KIND: Record<Kind, KindText> = {
   erasmus: {
     titleDa: (edu) => `${edu.da}: Erasmus+-praktik`,
     titleEn: (edu) => `${edu.en}: Erasmus+ placement`,
@@ -747,7 +828,7 @@ const KIND = {
 // ---------------------------------------------------------------------------
 // News. Real ones paraphrase Techcollege's articles and project pages.
 
-const NEWS = [
+const NEWS: News[] = [
   {
     id: "news-femdobles",
     titleDa: "Flere elever og lærlinge skal ud i verden",
@@ -887,9 +968,9 @@ const NEWS = [
 // ---------------------------------------------------------------------------
 // Build the documents
 
-const docs = [];
+const docs: SeedDoc[] = [];
 
-for (const [id, edu] of Object.entries(EDUCATIONS)) {
+for (const [id, edu] of Object.entries<Education>(EDUCATIONS)) {
   docs.push({
     _id: `education-${id}`,
     _type: "education",
@@ -898,7 +979,7 @@ for (const [id, edu] of Object.entries(EDUCATIONS)) {
   });
 }
 
-for (const [id, loc] of Object.entries(LOCATIONS)) {
+for (const [id, loc] of Object.entries<Location>(LOCATIONS)) {
   const [cityDa, cityEn] = loc.city;
   docs.push({
     _id: `location-${id}`,
@@ -925,7 +1006,7 @@ const activityDoc = ({
   stop,
   hidden,
   withWeeks,
-}) => ({
+}: Activity & { withWeeks: boolean }): SeedDoc => ({
   _id: `activity-${id}`,
   _type: "activity",
   title: trString(`activity-${id}-title`, titleDa, titleEn),
@@ -942,8 +1023,8 @@ const activityDoc = ({
 REAL_ACTIVITIES.forEach((a) => docs.push(activityDoc({ ...a, withWeeks: true })));
 
 INVENTED.forEach(([location, education, kind, start, stop, opts = {}], i) => {
-  const edu = EDUCATIONS[education];
-  const [cityDa, cityEn = cityDa] = LOCATIONS[location].city;
+  const edu: Education = EDUCATIONS[education];
+  const [cityDa, cityEn = cityDa]: Location["city"] = LOCATIONS[location].city;
   const weeks = weeksFromDates(start, stop);
   const n = 3 + (i % 6); // 3–8 students on a group stay
   const k = KIND[kind];
@@ -1015,13 +1096,13 @@ docs.push({
 });
 
 // Drop undefined fields (e.g. images before they're generated).
-const clean = (doc) => JSON.parse(JSON.stringify(doc));
+const clean = (doc: SeedDoc): SeedDoc => JSON.parse(JSON.stringify(doc));
 writeFileSync(
   join(here, "demo.ndjson"),
   docs.map((d) => JSON.stringify(clean(d))).join("\n") + "\n",
 );
 
-const count = (type) => docs.filter((d) => d._type === type).length;
+const count = (type: string) => docs.filter((d) => d._type === type).length;
 console.log(
   `Wrote seed/demo.ndjson: ${count("education")} educations, ${count("location")} locations, ` +
     `${count("activity")} activities, ${count("news")} news, ${count("information")} information. ` +

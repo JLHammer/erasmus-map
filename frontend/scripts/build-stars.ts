@@ -5,7 +5,7 @@
 // Download the catalogue (public domain) and unpack it:
 //   http://tdc-www.harvard.edu/catalogs/bsc5.dat.gz  (also on CDS as catalogue V/50)
 // Then, from frontend/:
-//   node scripts/build-stars.mjs path/to/bsc5.dat
+//   node scripts/build-stars.ts path/to/bsc5.dat
 //
 // The output is one flat list, four numbers per star: right ascension and declination
 // in degrees (J2000), visual magnitude, and B−V colour index (0 when unknown).
@@ -17,15 +17,15 @@ const FAINTEST_MAGNITUDE = 5.5;
 
 const input = process.argv[2];
 if (!input) {
-  console.error("Usage: node scripts/build-stars.mjs path/to/bsc5.dat");
+  console.error("Usage: node scripts/build-stars.ts path/to/bsc5.dat");
   process.exit(1);
 }
 const out = fileURLToPath(new URL("../public/sky/stars.json", import.meta.url));
 
 // The catalogue has fixed-width columns. Positions are 1-based in its ReadMe.
-const field = (line, from, to) => line.slice(from - 1, to).trim();
+const field = (line: string, from: number, to: number) => line.slice(from - 1, to).trim();
 
-const stars = [];
+const stars: number[] = [];
 for (const line of readFileSync(input, "latin1").split(/\r?\n/)) {
   const raH = field(line, 76, 77);
   const vmag = field(line, 103, 107);

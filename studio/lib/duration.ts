@@ -2,7 +2,7 @@
  * duration.ts: how many weeks an activity lasts, worked out from its dates.
  *
  * Used by the activity schema (to warn when an entered duration doesn't match the
- * dates) and by seed/demo.mjs (to fill in durations). frontend/src/lib/duration.ts
+ * dates) and by seed/demo.ts (to fill in durations). frontend/src/lib/content/duration.ts
  * has the same rule, for when the field is left empty. Keep the two in step.
  *
  * Plain TypeScript with no imports, so Node can run it directly from the seed script.

@@ -1,7 +1,7 @@
 /*
  * lineDetail.ts: when the coastlines and borders switch to their full detail.
  *
- * Each of those layers comes in two levels (scripts/build-geo-lines.mjs): simplified,
+ * Each of those layers comes in two levels (scripts/build-geo-lines.ts): simplified,
  * where no line strays more than LOW_TOLERANCE_KM (2.5 km) from the full one, and full.
  * Zoomed out, a pixel covers more than that, so the simplified level looks the same
  * and has far fewer points for the line shader to place. Zoomed in, the full level

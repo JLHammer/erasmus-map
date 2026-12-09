@@ -3,7 +3,7 @@
  *
  * Three kinds of label:
  * - Country names, at Natural Earth's label point for each country (see
- *   scripts/build-country-labels.mjs). Each shows from its own zoom level, so
+ *   scripts/build-country-labels.ts). Each shows from its own zoom level, so
  *   zoomed out only the big countries are named, and the small ones join in as
  *   the user zooms in.
  * - City names, under the pins of locations with activities. Only under a single

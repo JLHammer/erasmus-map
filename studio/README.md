@@ -20,11 +20,11 @@ Locations and educations that an activity still uses can't be deleted either: ac
 
 ## Scripts
 
-| Command             | What it does                                                                                             |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| `npm run dev`       | Starts the Studio locally at `http://localhost:3333`                                                     |
-| `npm run build`     | Builds the Studio for production                                                                         |
-| `npm run deploy`    | Deploys the Studio to Sanity's hosting                                                                   |
-| `npm run lint`      | Lints the code with Oxlint                                                                               |
-| `npm run typegen`   | Extracts the schema and generates TypeScript types into `frontend/src/sanity/sanity.types.ts`            |
-| `npm run seed:demo` | Builds the demo content (`seed/demo.mjs`) and imports it into the `demo` dataset, replacing what's there |
+| Command             | What it does                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `npm run dev`       | Starts the Studio locally at `http://localhost:3333`                                                    |
+| `npm run build`     | Builds the Studio for production                                                                        |
+| `npm run deploy`    | Deploys the Studio to Sanity's hosting                                                                  |
+| `npm run lint`      | Lints the code with Oxlint                                                                              |
+| `npm run typegen`   | Extracts the schema and generates TypeScript types into `frontend/src/sanity/sanity.types.ts`           |
+| `npm run seed:demo` | Builds the demo content (`seed/demo.ts`) and imports it into the `demo` dataset, replacing what's there |

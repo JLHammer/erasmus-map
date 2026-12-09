@@ -11,7 +11,7 @@
     "start": "sanity start",
     "lint": "oxlint",
     "typegen": "sanity schema extract --workspace default --enforce-required-fields --force && sanity typegen generate",
-    "seed:demo": "node seed/demo.mjs && sanity dataset import seed/demo.ndjson demo --replace"
+    "seed:demo": "node seed/demo.ts && sanity dataset import seed/demo.ndjson demo --replace"
   },
   "dependencies": {
     "@sanity/icons": "^5.3.0",
@@ -24,6 +24,7 @@
     "styled-components": "^6.6.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "oxlint": "^1.94.0",
     "typescript": "~7.0.2"

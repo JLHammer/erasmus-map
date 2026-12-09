@@ -34,7 +34,7 @@ export function Stars() {
   const text = useLoader(FileLoader, STARS_URL) as string;
 
   const geometry = useMemo(() => {
-    // Our own file, made by scripts/build-stars.mjs, so it isn't validated here.
+    // Our own file, made by scripts/build-stars.ts, so it isn't validated here.
     const stars = buildStars(JSON.parse(text) as number[]);
     const g = new BufferGeometry();
     g.setAttribute("position", new BufferAttribute(stars.directions, 3));

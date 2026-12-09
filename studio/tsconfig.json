@@ -24,5 +24,6 @@
     "forceConsistentCasingInFileNames": true
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", ".sanity"]
+  // seed/ runs in Node, not the browser: tsconfig.seed.json checks it.
+  "exclude": ["node_modules", ".sanity", "seed"]
 }

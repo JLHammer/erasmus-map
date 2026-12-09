@@ -1,0 +1,13 @@
+{
+  // The seed script in seed/. Node runs it as it is (it strips the types), so this
+  // only checks it, as part of npm run typecheck. Node needs the ".ts" on each
+  // relative import, hence allowImportingTsExtensions.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "allowImportingTsExtensions": true
+  },
+  "include": ["seed/**/*.ts"],
+  "exclude": ["node_modules"]
+}

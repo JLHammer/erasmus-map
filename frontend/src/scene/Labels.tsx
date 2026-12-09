@@ -172,7 +172,7 @@ interface LabelsProps {
 export function Labels({ locations }: LabelsProps) {
   // FileLoader returns text unless it's given another responseType.
   const text = useLoader(FileLoader, COUNTRY_LABELS_URL) as string;
-  // Our own file, made by scripts/build-country-labels.mjs.
+  // Our own file, made by scripts/build-country-labels.ts.
   const countries = useMemo(() => parseCountryLabels(JSON.parse(text)), [text]);
   const { locale, t } = useLanguage();
   const { markers, expanded, byId } = useMapMarkers(locations);

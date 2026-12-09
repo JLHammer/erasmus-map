@@ -22,5 +22,6 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts"]
+  // vite.config.ts and the one-off build scripts in scripts/, which Node runs as they are.
+  "include": ["vite.config.ts", "scripts/**/*.ts"]
 }
