@@ -21,6 +21,10 @@ import type { ShaderMaterialWith } from "../../types/shaders";
 import { celestialVertexShader } from "../shaders/celestial";
 import { moonFragmentShader } from "../shaders/moon";
 
+/**
+ * From Solar System Scope (https://www.solarsystemscope.com/textures/), based on NASA
+ * data, CC BY 4.0, scaled down to 1024 × 512. Credited in the credits panel and the README.
+ */
 const MOON_TEXTURE_URL = "/textures/moon.jpg";
 
 // Starts the download when this file is imported, before the Moon first renders.

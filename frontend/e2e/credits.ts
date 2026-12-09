@@ -22,24 +22,36 @@ async function shot(name: string, settleMs = 800) {
 }
 
 const panel = page.locator("#credits-panel");
-const newsPanel = page.locator("#news-panel");
+/**
+ * Whether the news drawer is open, asked from the app: shut, the drawer is only slid out
+ * of sight, so Playwright still counts it as visible.
+ */
+const newsOpen = () => page.evaluate(() => window.__store.getState().newsOpen);
+/** Whether the last credit ends inside the panel, so every credit shows without scrolling. */
+const allCreditsFit = () =>
+  panel.evaluate((el) => {
+    const last = [...el.querySelectorAll("dd")].at(-1)!;
+    return last.getBoundingClientRect().bottom <= el.getBoundingClientRect().bottom;
+  });
 // Danish or English, so the steps work in either language.
 const button = page.getByRole("button", { name: /^(kreditering|credits)$/i });
 
 log("closed at start", !(await panel.isVisible()));
 await button.click();
 log("open", await panel.isVisible());
-log("news drawer left open", await newsPanel.isVisible());
+log("news drawer left open", await newsOpen());
+log("all credits fit without scrolling", await allCreditsFit());
 log("items", await panel.locator("dt").count());
 await shot("1-danish");
 
 await page.getByRole("button", { name: /english/i }).click();
 log("heading in English", await panel.getByRole("heading", { level: 2 }).textContent());
+log("all credits fit without scrolling", await allCreditsFit());
 await shot("2-english");
 
 await page.getByRole("button", { name: /^(nyheder|news)$/i }).click();
 await page.waitForTimeout(800);
-log("news shut, credits still open", !(await newsPanel.isVisible()) && (await panel.isVisible()));
+log("news shut, credits still open", !(await newsOpen()) && (await panel.isVisible()));
 await shot("3-news-shut");
 
 await panel.getByRole("button", { name: /^(luk|close)$/i }).click();
@@ -48,7 +60,7 @@ log("closed by its close button", !(await panel.isVisible()));
 await button.click();
 await page.evaluate(() => window.__store.getState().resetView());
 log("closed by the idle reset", !(await panel.isVisible()));
-log("news back after the idle reset", await newsPanel.isVisible());
+log("news back after the idle reset", await newsOpen());
 
 await page.getByRole("button", { name: /^information$/i }).click();
 log(

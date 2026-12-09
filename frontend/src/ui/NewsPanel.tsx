@@ -197,6 +197,10 @@ const ItemButton = styled.button`
   text-align: left;
   transition: background-color 0.15s ease-out;
 
+  li:last-child > & {
+    border-bottom: 1px solid ${({ theme }) => theme.colors.glassBorder};
+  }
+
   @media (hover: hover) {
     &:hover {
       background-color: ${({ theme }) => theme.colors.glass};

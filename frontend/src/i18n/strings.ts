@@ -166,7 +166,8 @@ export interface DebugStrings {
 }
 
 /** Which credit a line is, the same in every language: the panel picks its icon by it. */
-export type CreditId = "surface" | "geography" | "stars" | "sunAndMoon" | "icons" | "software";
+export type CreditId =
+  "surface" | "geography" | "countryNames" | "stars" | "sunAndMoon" | "icons" | "software";
 
 /** One credit in the credits panel: what it is, its source, then its licence on its own line. */
 export interface CreditItem {
@@ -288,7 +289,7 @@ const da: Strings = {
     {
       id: "surface",
       title: "Jordens og månens overflade",
-      text: "Dag-, nat-, sky- og månekort fra Solar System Scope, baseret på data fra NASA. Skyerne er ét fast billede, ikke dagens vejr.",
+      text: "Dag-, nat-, sky- og månekort fra Solar System Scope, baseret på data fra NASA. Skykortet er tilpasset af three.js.",
       licence: "Licens: CC BY 4.0",
     },
     {
@@ -296,6 +297,11 @@ const da: Strings = {
       title: "Kystlinjer, grænser og placering af landenavne",
       text: "Natural Earth.",
       licence: "Fri af ophavsret (public domain)",
+    },
+    {
+      id: "countryNames",
+      title: "Landenavne",
+      text: "Fra browseren. Enkelte danske navne fra Danmarks Statistiks landeliste.",
     },
     {
       id: "stars",
@@ -306,7 +312,7 @@ const da: Strings = {
     {
       id: "sunAndMoon",
       title: "Solens og månens placering",
-      text: "Beregnet i appen med U.S. Naval Observatorys formler for solen og Jean Meeus' Astronomical Algorithms for månen og Jordens rotation. Selve solen tegnes af appen, ikke et billede.",
+      text: "Beregnet i appen med formler fra U.S. Naval Observatory og Jean Meeus.",
     },
     { id: "icons", title: "Ikoner", text: "Lucide.", licence: "Licens: ISC" },
     {
@@ -470,7 +476,7 @@ const en: Strings = {
     {
       id: "surface",
       title: "The Earth's and the moon's surface",
-      text: "Day, night, cloud and moon maps from Solar System Scope, based on NASA data. The clouds are one fixed picture, not today's weather.",
+      text: "Day, night, cloud and moon maps from Solar System Scope, based on NASA data. The cloud map was adjusted by three.js.",
       licence: "Licence: CC BY 4.0",
     },
     {
@@ -478,6 +484,11 @@ const en: Strings = {
       title: "Coastlines, borders and country label positions",
       text: "Natural Earth.",
       licence: "Public domain",
+    },
+    {
+      id: "countryNames",
+      title: "Country names",
+      text: "From the browser. A few Danish names from Statistics Denmark's country list.",
     },
     {
       id: "stars",
@@ -488,7 +499,7 @@ const en: Strings = {
     {
       id: "sunAndMoon",
       title: "Where the sun and the moon are",
-      text: "Calculated in the app with the U.S. Naval Observatory's formulas for the sun and Jean Meeus' Astronomical Algorithms for the moon and the Earth's turning. The sun itself is drawn by the app, not a picture.",
+      text: "Calculated in the app with formulas from the U.S. Naval Observatory and Jean Meeus.",
     },
     { id: "icons", title: "Icons", text: "Lucide.", licence: "Licence: ISC" },
     {

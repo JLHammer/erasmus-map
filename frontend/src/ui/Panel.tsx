@@ -36,12 +36,18 @@ export function CloseButton({ onClick }: { onClick: () => void }) {
   );
 }
 
+/**
+ * How far the close and back buttons sit from the panel's top and side edges: the same
+ * both ways, so they sit evenly in the corner. Still clear of the Scroller's thin
+ * scrollbar along the right edge.
+ */
+const CORNER_BUTTON_INSET_PX = 12;
+
 const CloseIconButton = styled.button`
   ${roundButton}
   position: absolute;
-  top: 12px;
-  /* Far enough in to stay clear of the Scroller's scrollbar along the right edge. */
-  right: 24px;
+  top: ${CORNER_BUTTON_INSET_PX}px;
+  right: ${CORNER_BUTTON_INSET_PX}px;
   z-index: 1;
   background-color: ${({ theme }) => theme.colors.panel};
 `;
@@ -62,8 +68,8 @@ export function BackButton({ onClick }: { onClick: () => void }) {
 const BackIconButton = styled.button`
   ${roundButton}
   position: absolute;
-  top: 12px;
-  left: 24px;
+  top: ${CORNER_BUTTON_INSET_PX}px;
+  left: ${CORNER_BUTTON_INSET_PX}px;
   z-index: 1;
   background-color: ${({ theme }) => theme.colors.panel};
 `;
@@ -151,13 +157,20 @@ const PhotoCredit = styled.figcaption`
   font-size: ${({ theme }) => theme.fontSizePx.caption}px;
 `;
 
+/** The content's padding on the sides. */
+export const CONTENT_SIDE_PADDING_PX = 24;
+
+/** How far from the panel's right edge text stays, to clear the close button. */
+export const CLOSE_BUTTON_CLEARANCE_PX = 80;
+
 export const Content = styled.div<{ $clearCloseButton: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px 24px 24px;
+  padding: 20px ${CONTENT_SIDE_PADDING_PX}px 24px;
   /* Without a photo the title starts at the top, so leave room for the close button. */
-  padding-right: ${({ $clearCloseButton }) => ($clearCloseButton ? "80px" : "24px")};
+  padding-right: ${({ $clearCloseButton }) =>
+    $clearCloseButton ? CLOSE_BUTTON_CLEARANCE_PX : CONTENT_SIDE_PADDING_PX}px;
 `;
 
 export const Title = styled.h2`

@@ -22,6 +22,12 @@ import type { ShaderMaterialWith } from "../types/shaders";
 import { writeFrameUniforms } from "./shaders/geo";
 import { globeFragmentShader, globeVertexShader } from "./shaders/globe";
 
+/*
+ * The textures are from Solar System Scope (https://www.solarsystemscope.com/textures/),
+ * based on NASA data, CC BY 4.0. The cloud texture is theirs too, scaled down and merged
+ * by the three.js examples (examples/textures/planets in mrdoob/three.js). Credited in
+ * the credits panel (creditItems in strings.ts) and the README.
+ */
 const DAY_TEXTURE_URL = "/textures/earth_day.jpg";
 const NIGHT_TEXTURE_URL = "/textures/earth_night.jpg";
 /**

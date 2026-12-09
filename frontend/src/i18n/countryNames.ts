@@ -1,6 +1,10 @@
 /*
  * countryNames.ts: country names in the screen's language.
  *
+ * The Danish names in DANISH_NAMES are from Statistics Denmark's country list
+ * (https://www.dst.dk/da/Statistik/dokumentation/nomenklaturer/lande-iso). They're
+ * credited in the credits panel (creditItems in strings.ts) and the README.
+ *
  * Studio has the same list for its country dropdown (studio/lib/countries.ts), and a
  * test checks that they match.
  */

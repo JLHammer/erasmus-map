@@ -6,7 +6,16 @@
  */
 
 import { useId } from "react";
-import { Code, Earth, MapIcon, Shapes, Sparkles, SunMoon, type LucideIcon } from "lucide-react";
+import {
+  Code,
+  Earth,
+  Languages,
+  MapIcon,
+  Shapes,
+  Sparkles,
+  SunMoon,
+  type LucideIcon,
+} from "lucide-react";
 import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
@@ -17,7 +26,15 @@ import { panelTouchHandlers } from "../lib/overlay/panelTouch";
 import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { upperCaseHeading } from "../styles/upperCaseHeading";
 import { GithubIcon } from "./GithubIcon";
-import { CloseButton, Content, Panel, Scroller, Title } from "./Panel";
+import {
+  CLOSE_BUTTON_CLEARANCE_PX,
+  CloseButton,
+  Content,
+  CONTENT_SIDE_PADDING_PX,
+  Panel,
+  Scroller,
+  Title,
+} from "./Panel";
 
 /** For the credits button's aria-controls. */
 export const CREDITS_PANEL_ID = "credits-panel";
@@ -37,6 +54,7 @@ const CREDIT_ICON_PX = 28;
 const CREDIT_ICONS: Record<CreditId, LucideIcon> = {
   surface: Earth,
   geography: MapIcon,
+  countryNames: Languages,
   stars: Sparkles,
   sunAndMoon: SunMoon,
   icons: Shapes,
@@ -54,8 +72,9 @@ export function CreditsPanel() {
     <Frame as="aside" id={CREDITS_PANEL_ID} aria-labelledby={titleId} {...panelTouchHandlers}>
       <CloseButton onClick={close} />
       <Scroller>
-        <Content $clearCloseButton>
-          <Title id={titleId}>{t.credits}</Title>
+        {/* Only the title is beside the close button, so the rest can use the full width. */}
+        <Content $clearCloseButton={false}>
+          <CreditsTitle id={titleId}>{t.credits}</CreditsTitle>
           {/* One paragraph, so a screen reader reads it as one sentence. */}
           <Developer>
             <Byline>{t.developedBy}</Byline> <Name>{DEVELOPER_NAME}</Name>{" "}
@@ -98,6 +117,11 @@ const Frame = styled(Panel)`
   bottom: ${PANEL_BOTTOM_PX}px;
   /* Stays below the buttons along the top edge. */
   max-height: calc(100dvh - ${PANEL_TOP_PX + PANEL_BOTTOM_PX}px);
+`;
+
+/** Keeps clear of the close button, which sits beside it. */
+const CreditsTitle = styled(Title)`
+  padding-right: ${CLOSE_BUTTON_CLEARANCE_PX - CONTENT_SIDE_PADDING_PX}px;
 `;
 
 const Developer = styled.p`
