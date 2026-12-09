@@ -25,6 +25,9 @@ import type { ScreenPoint, ScreenSize } from "../../types/screen";
  */
 export const GLOBE_RADIUS = 1;
 
+/** The Earth's mean radius in km: what one GLOBE_RADIUS stands for on the ground. */
+export const EARTH_RADIUS_KM = 6371;
+
 /** The tilt of the Earth's axis, in degrees: where the tropics and polar circles lie. */
 export const AXIAL_TILT_DEG = 23.44;
 

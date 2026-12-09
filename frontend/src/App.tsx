@@ -19,6 +19,7 @@ import { LanguageToggle } from "./ui/LanguageToggle";
 import { MapStatus } from "./ui/MapStatus";
 import { NewsButton } from "./ui/NewsButton";
 import { NewsPanel } from "./ui/NewsPanel";
+import { ScaleBar } from "./ui/ScaleBar";
 import { SettingsButton } from "./ui/SettingsButton";
 import { SettingsPanel } from "./ui/SettingsPanel";
 import { SkyCalendar } from "./ui/SkyCalendar";
@@ -44,8 +45,8 @@ function App() {
 
   return (
     <>
-      {/* Scene hierarchy; draw order */}
       <MapScene />
+      <ScaleBar />
       <Dock side="left" />
       <DockButton side="left" />
       <Dock side="right" />

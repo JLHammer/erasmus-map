@@ -149,6 +149,14 @@ export const SETTINGS = {
     place: "leftDock",
     default: false,
   },
+  /** A km ruler in the bottom-left corner for the scale at the screen centre (ui/ScaleBar.tsx). */
+  scaleBar: {
+    kind: "switch",
+    group: "map",
+    saved: true,
+    place: "leftDock",
+    default: false,
+  },
   /**
    * Clouds painted onto the map, under the pins, names and lines: one fixed picture, not
    * today's weather (lib/map/clouds.ts). They stay on the flat map.

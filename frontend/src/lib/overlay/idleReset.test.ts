@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { STILL } from "../camera/controls";
 import { GLOBE_ALTITUDE } from "../camera/zoom";
 import { idleResetAction, nextNightlyReload, type ResetState } from "./idleReset";
+import { SCALE_BAR_HOME } from "./scaleBarPlace";
 
 /** How the screen starts. */
 const start: ResetState = {
@@ -19,6 +20,7 @@ const start: ResetState = {
   docksOpen: { left: false, right: false },
   calendarOpen: false,
   skyTimeOffsetMs: 0,
+  scaleBar: SCALE_BAR_HOME,
   altitude: GLOBE_ALTITUDE.default,
   returnTo: null,
   switchPath: null,
@@ -43,6 +45,8 @@ describe("idleResetAction", () => {
     ["the sky calendar", { calendarOpen: true }],
     ["a picked sky time", { skyTimeOffsetMs: -3_600_000 }],
     ["a zoom", { altitude: GLOBE_ALTITUDE.default * 0.6 }],
+    ["a moved scale bar", { scaleBar: { offset: { x: 200, y: -100 }, vertical: false } }],
+    ["an upright scale bar", { scaleBar: { offset: { x: 0, y: 0 }, vertical: true } }],
   ])("resets %s", (_, change) => {
     expect(idleResetAction({ ...start, ...change }, true)).toBe("reset");
   });

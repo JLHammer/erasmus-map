@@ -50,6 +50,11 @@ export const theme = {
     shadow: "#00000073",
     /** Dark backing for small text on top of a photo, e.g. the photo credit. */
     scrim: "#0000008C",
+    /**
+     * The scale bar's ruler (ui/ScaleBar.tsx): its outline and its filled blocks, every
+     * other block left hollow, as on an atlas's scale.
+     */
+    scaleBar: "#FFFFFF",
 
     // ── Markers: pins and clusters on the map ───────────────────────────────────────
 
@@ -209,6 +214,25 @@ export const theme = {
     sunTimeHour: 12,
     /** A line's name in the map seams debug overlay. */
     debugLine: 14,
+  },
+
+  // ── The scale bar (ui/ScaleBar.tsx) ────────────────────────────────────────────────
+
+  scaleBarPx: {
+    /**
+     * The longest the ruler may be: it takes the longest round length that fits. Shorter
+     * on a narrower screen (lib/overlay/placement.ts SCALE_BAR_WIDE_SCREEN_PX), so even at its
+     * longest the bar keeps clear of the zoom pill with the news drawer open.
+     */
+    maxLength: 140,
+    maxLengthNarrow: 80,
+    /** The ruler's thickness. */
+    thickness: 10,
+    /** Its flip and reset buttons, filling the bar's height like the zoom pill's, and their icons. */
+    button: 42,
+    buttonIcon: 20,
+    /** The grip at its start that shows it can be dragged. */
+    grip: 18,
   },
 
   // ── Shapes ────────────────────────────────────────────────────────────────────────

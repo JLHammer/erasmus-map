@@ -21,6 +21,7 @@ import {
   Globe,
   MapPin,
   Moon,
+  Ruler,
   Sparkles,
   Sun,
   Tag,
@@ -71,6 +72,7 @@ type Icon = ComponentType<{ "aria-hidden"?: "true" }>;
 /** Each switch's icon, the same on and off: the tile and its colours show the state. */
 const ICONS: Record<DockKey, Icon> = {
   graticule: Globe,
+  scaleBar: Ruler,
   sunTime: Clock,
   pins: MapPin,
   borders: Flag,

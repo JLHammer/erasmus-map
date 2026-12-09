@@ -25,6 +25,7 @@
 import type { CameraState, MapUiState } from "../../types/map";
 import { GLOBE_ALTITUDE } from "../camera/zoom";
 import { isMorphing } from "../map/morph";
+import { isScaleBarHome } from "./scaleBarPlace";
 
 /** The parts of the map's state the idle reset looks at. */
 export interface ResetState
@@ -44,6 +45,7 @@ export interface ResetState
       | "docksOpen"
       | "calendarOpen"
       | "skyTimeOffsetMs"
+      | "scaleBar"
     > {}
 
 /**
@@ -58,8 +60,8 @@ export const NIGHTLY_RELOAD_HOUR = 4;
 /**
  * What the idle reset should do once the screen has been left alone long enough:
  * - "wait": something still moves (a flight, a switch, a glide) or a dock is open. Ask again.
- * - "reset": a panel, the view, the zoom, the sky's time or the spin switch differs from
- *   how the screen starts. Where the globe faces doesn't count.
+ * - "reset": a panel, the view, the zoom, the sky's time, the scale bar's place or the
+ *   spin switch differs from how the screen starts. Where the globe faces doesn't count.
  * - "none": they already are as the screen starts.
  *
  * `spinOn`: the idleSpin setting, which the reset switches back on.
@@ -85,6 +87,7 @@ export function idleResetAction(s: ResetState, spinOn: boolean): "wait" | "reset
     s.creditsOpen ||
     s.calendarOpen ||
     s.skyTimeOffsetMs !== 0 ||
+    !isScaleBarHome(s.scaleBar) ||
     Math.abs(s.altitude - GLOBE_ALTITUDE.default) > GLOBE_ALTITUDE.default * 1e-3 ||
     !spinOn;
   return changed ? "reset" : "none";

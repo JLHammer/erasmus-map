@@ -103,6 +103,15 @@ export interface Strings {
    */
   docks: Record<DockSide, string>;
   dockActions: Record<DockKey, { on: string; off: string }>;
+  /**
+   * The scale bar (ui/ScaleBar.tsx): its name, also before its length for screen readers,
+   * and its two buttons' labels: `flip` by which way it lies now, and `reset`.
+   */
+  scaleBar: {
+    name: string;
+    flip: { horizontal: string; vertical: string };
+    reset: string;
+  };
   /** The climate zones, named on the map (lib/map/heatmap.ts, scene/Labels.tsx). */
   heatZones: Record<HeatZoneName, string>;
   /** The credits panel (ui/CreditsPanel.tsx): its heading, also its button's label. */
@@ -245,6 +254,7 @@ const da: Strings = {
     reduceMotion: "Reducer bevægelse",
     idleSpin: "Drej langsomt, når ingen bruger skærmen",
     graticule: "Vis længde- og breddegrader",
+    scaleBar: "Vis målestok",
     sunTime: "Vis soltid",
     pins: "Vis aktivitetsnåle",
     borders: "Vis grænser",
@@ -263,8 +273,14 @@ const da: Strings = {
     graticuleSpecial: "Fremhæv ækvator, vendekredse, polarcirkler og nulmeridian",
   },
   docks: { left: "Kortet", right: "Himmel og natur" },
+  scaleBar: {
+    name: "Målestok",
+    flip: { horizontal: "Stil målestokken lodret", vertical: "Læg målestokken vandret" },
+    reset: "Sæt målestokken tilbage",
+  },
   dockActions: {
     graticule: { on: "Skjul længde- og breddegrader", off: "Vis længde- og breddegrader" },
+    scaleBar: { on: "Skjul målestok", off: "Vis målestok" },
     sunTime: { on: "Skjul soltid", off: "Vis soltid" },
     pins: { on: "Skjul aktivitetsnåle", off: "Vis aktivitetsnåle" },
     borders: { on: "Skjul grænser", off: "Vis grænser" },
@@ -432,6 +448,7 @@ const en: Strings = {
     reduceMotion: "Reduce motion",
     idleSpin: "Turn slowly when nobody is using the screen",
     graticule: "Show latitude and longitude lines",
+    scaleBar: "Show scale bar",
     sunTime: "Show sun time",
     pins: "Show pins",
     borders: "Show borders",
@@ -450,8 +467,14 @@ const en: Strings = {
     graticuleSpecial: "Highlight the equator, tropics, polar circles and prime meridian",
   },
   docks: { left: "The map", right: "Sky and nature" },
+  scaleBar: {
+    name: "Scale",
+    flip: { horizontal: "Stand the scale bar upright", vertical: "Lay the scale bar flat" },
+    reset: "Put the scale bar back",
+  },
   dockActions: {
     graticule: { on: "Hide latitude and longitude", off: "Show latitude and longitude" },
+    scaleBar: { on: "Hide scale bar", off: "Show scale bar" },
     sunTime: { on: "Hide sun time", off: "Show sun time" },
     pins: { on: "Hide pins", off: "Show pins" },
     borders: { on: "Hide borders", off: "Show borders" },

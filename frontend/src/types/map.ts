@@ -9,6 +9,15 @@ export interface Vec2 {
   y: number;
 }
 
+/**
+ * Where the scale bar (ui/ScaleBar.tsx) is: dragged `offset` CSS pixels from its corner
+ * (right and down), and turned upright or lying flat. See lib/overlay/scaleBarPlace.ts.
+ */
+export interface ScaleBarPlace {
+  offset: Vec2;
+  vertical: boolean;
+}
+
 /** A camera position in map terms: the point at the screen centre and the altitude above it. */
 export interface CameraSpot {
   center: LatLng;
@@ -132,6 +141,13 @@ export interface MapUiState {
    * useMapStore.getState(), like the camera state.
    */
   skyTimeOffsetMs: number;
+  /**
+   * Where a visitor has dragged the scale bar, and which way it's turned. Its reset
+   * button puts it back in the corner for the way it lies; the idle reset and switching
+   * it off lay it flat in its first corner (lib/overlay/scaleBarPlace.ts SCALE_BAR_HOME). Not
+   * saved, so a reload puts it back too.
+   */
+  scaleBar: ScaleBarPlace;
   /** A finger (or mouse button) is down. Background refetches wait until it lifts. */
   isTouching: boolean;
   /**

@@ -30,9 +30,10 @@ import { STILL } from "../../lib/camera/controls";
 import { GLOBE_ALTITUDE } from "../../lib/camera/zoom";
 import { HOME } from "../../lib/map/geo";
 import { isMorphing } from "../../lib/map/morph";
+import { SCALE_BAR_HOME } from "../../lib/overlay/scaleBarPlace";
 import { offsetFor } from "../../lib/sky/skyTime";
 import type { LatLng } from "../../types/geo";
-import type { CameraSpot, CameraState, MapUiState, MapView } from "../../types/map";
+import type { CameraSpot, CameraState, MapUiState, MapView, Vec2 } from "../../types/map";
 import type { DockSide } from "../../types/settings";
 
 /**
@@ -151,9 +152,19 @@ export interface MapState extends CameraState, MapUiState {
    * collapses the location and opens the news list. The
    * camera stays over the same spot, back at the default globe zoom: from the flat map
    * it folds back into the globe there. hooks/useIdleReset.ts calls it three minutes
-   * after the last touch, and switches the idle spin back on.
+   * after the last touch, and switches the idle spin back on. It also puts the scale bar
+   * back in its corner.
    */
   resetView: () => void;
+  /** Drags the scale bar to `offset` from its corner. The caller keeps it on screen. */
+  moveScaleBar: (offset: Vec2) => void;
+  /** Turns the scale bar upright, or lays it flat again. */
+  flipScaleBar: () => void;
+  /**
+   * Puts the scale bar back in the corner for the way it lies (lib/overlay/scaleBarPlace.ts), or
+   * with `layFlat` in its first corner lying flat, as the screen starts.
+   */
+  resetScaleBar: (layFlat?: boolean) => void;
 }
 
 /** Nothing expanded. Shared, so the selector's value only changes when something is expanded. */
@@ -219,6 +230,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
   docksOpen: DOCKS_CLOSED,
   calendarOpen: false,
   skyTimeOffsetMs: 0,
+  scaleBar: SCALE_BAR_HOME,
   isTouching: false,
   lastTouchAt: 0,
   touchingScene: false,
@@ -409,6 +421,14 @@ export const useMapStore = create<MapState>()((set, get) => ({
       docksOpen: DOCKS_CLOSED,
       calendarOpen: false,
       skyTimeOffsetMs: 0,
+      scaleBar: SCALE_BAR_HOME,
     });
   },
+  moveScaleBar: (offset) => set((s) => ({ scaleBar: { ...s.scaleBar, offset } })),
+  flipScaleBar: () => set((s) => ({ scaleBar: { ...s.scaleBar, vertical: !s.scaleBar.vertical } })),
+  resetScaleBar: (layFlat = false) =>
+    set((s) => ({
+      scaleBar:
+        layFlat || !s.scaleBar.vertical ? SCALE_BAR_HOME : { ...SCALE_BAR_HOME, vertical: true },
+    })),
 }));

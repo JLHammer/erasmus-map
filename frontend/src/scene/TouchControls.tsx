@@ -14,7 +14,7 @@
  * not one that closes something (mapStore's closingTouch), so the spin keeps turning
  * while a visitor folds a dock or a panel away. A tap still does what it does, but a
  * drag or a pinch moves the map, so then it counts after all. The wheel zooms, like
- * the zoom buttons, without stopping it.
+ * the zoom buttons, without stopping it (lib/camera/wheelZoom.ts).
  */
 
 import { useRef } from "react";
@@ -24,7 +24,8 @@ import { useGesture } from "@use-gesture/react";
 import { useMapStore } from "../hooks/store/mapStore";
 import { panCenter, releaseVelocity, STILL, TAP_SLOP_PX } from "../lib/camera/controls";
 import { isSwitching } from "../lib/camera/viewSwitch";
-import { pinchAltitude, trackpadPinchAltitude, wheelAltitude } from "../lib/camera/zoom";
+import { zoomByWheel } from "../lib/camera/wheelZoom";
+import { pinchAltitude } from "../lib/camera/zoom";
 import { easedMorph } from "../lib/map/morph";
 
 export function TouchControls() {
@@ -84,15 +85,7 @@ export function TouchControls() {
         return start;
       },
 
-      onWheel: ({ delta: [, dy], event }) => {
-        // The browser sends a trackpad pinch as wheel events with ctrlKey set.
-        const trackpadPinch = event.ctrlKey;
-        if (trackpadPinch) event.preventDefault(); // or the browser zooms the page
-        const s = useMapStore.getState();
-        if (isSwitching(s)) return;
-        const zoom = trackpadPinch ? trackpadPinchAltitude : wheelAltitude;
-        s.setCamera({ altitude: zoom(s.altitude, dy) });
-      },
+      onWheel: ({ event }) => zoomByWheel(event),
     },
     {
       target,

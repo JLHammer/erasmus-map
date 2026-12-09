@@ -48,7 +48,14 @@ describe("the settings list", () => {
   });
 
   it("keeps the docks' switches out of the panel, and the lines' tuning in it", () => {
-    expect(DOCK_KEYS.left).toEqual(["pins", "labels", "borders", "coastlines", "graticule"]);
+    expect(DOCK_KEYS.left).toEqual([
+      "pins",
+      "labels",
+      "borders",
+      "coastlines",
+      "graticule",
+      "scaleBar",
+    ]);
     expect(DOCK_KEYS.right).toEqual(["clouds", "sun", "moon", "stars", "heatmap", "sunTime"]);
     expect(SETTINGS.idleSpin.place).toBe("zoomButtons");
     expect(settingGroups("main")).toEqual([

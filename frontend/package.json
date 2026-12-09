@@ -38,7 +38,8 @@
     "e2e:calendar": "node e2e/calendar.ts",
     "e2e:calendar-activities": "node e2e/calendar-activities.ts",
     "e2e:sun-time": "node e2e/sun-time.ts",
-    "e2e:heatmap": "node e2e/heatmap.ts"
+    "e2e:heatmap": "node e2e/heatmap.ts",
+    "e2e:scale-bar": "node e2e/scale-bar.ts"
   },
   "dependencies": {
     "@portabletext/react": "^8.0.1",

@@ -70,6 +70,25 @@ export const PANEL_BOTTOM_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_
 export const LANGUAGE_TOGGLE_LEFT_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
 
 /**
+ * The scale bar (ui/ScaleBar.tsx) sits just right of the © button in the bottom-left
+ * corner, measured with the news drawer closed.
+ */
+export const SCALE_BAR_LEFT_PX = SCREEN_MARGIN_PX + ROUND_BUTTON_SIZE_PX + BUTTON_GAP_PX;
+
+/**
+ * Standing upright, the scale bar's corner is above the © button instead, lined up with
+ * its left edge: as far up as the panels above the bottom buttons start.
+ */
+export const SCALE_BAR_UPRIGHT_BOTTOM_PX = PANEL_BOTTOM_PX;
+
+/**
+ * From this screen width the scale bar's ruler may be its longest
+ * (theme.scaleBarPx.maxLength). On a narrower screen it keeps clear of the zoom pill,
+ * with the news drawer open, by being shorter (maxLengthNarrow).
+ */
+export const SCALE_BAR_WIDE_SCREEN_PX = 1600;
+
+/**
  * Keeps an overlay inside the screen margins along one axis. One too big for the
  * screen is aligned to the start margin (left or top).
  */
