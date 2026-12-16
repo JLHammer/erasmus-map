@@ -283,14 +283,19 @@ const EXPLAIN_MS = 4000;
 
 /**
  * The idle spin's switch (lib/camera/idleSpin.ts), only on the globe: the flat map has nothing
- * to turn. It shows what a tap does: the earth with a lock while the globe spins, the
- * spin while it doesn't, and its name above the pill says it too. With reduced motion
- * it's disabled and off, keeping the setting's value, and a tap shows how to get it
- * back. Like the zoom buttons, a press counts as using the screen, but it doesn't stop
- * the spin.
+ * to turn. It follows whether the globe turns right now, not the setting, and shows what
+ * a tap does: the earth with a lock while the globe spins, the spin while it stands
+ * still, and its name above the pill says it too. A tap on a spinning globe switches
+ * the setting off. A tap on a still one starts it at once, also in the wait after a
+ * touch on the map with the setting on, so one tap always does what the button says.
+ * With reduced motion it's disabled and off, keeping the setting's value, and a tap
+ * shows how to get it back. Like the zoom buttons, a press counts as using the screen,
+ * but it doesn't stop the spin.
  */
 function useSpin() {
   const { t } = useLanguage();
+  const spinning = useMapStore((s) => s.spinning);
+  // The setting too, so switching it off shows at once, not a frame later.
   const spin = useSettingsStore((s) => s.idleSpin);
   const disabled = useSettingsStore((s) => s.reduceMotion);
   const shown = useMapStore((s) => s.view === "globe");
@@ -301,12 +306,16 @@ function useSpin() {
     const timer = setTimeout(() => setExplaining(false), EXPLAIN_MS);
     return () => clearTimeout(timer);
   }, [explaining]);
-  const on = spin && !disabled;
+  const on = spinning && spin && !disabled;
 
   const toggle = () => {
-    useMapStore.getState().claimTouch();
+    const map = useMapStore.getState();
+    map.claimTouch();
     if (disabled) return setExplaining(true);
-    useSettingsStore.getState().setSetting("idleSpin", !spin);
+    const settings = useSettingsStore.getState();
+    if (map.spinning && settings.idleSpin) return settings.setSetting("idleSpin", false);
+    map.startSpin();
+    if (!settings.idleSpin) settings.setSetting("idleSpin", true);
   };
 
   return {

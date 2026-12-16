@@ -45,12 +45,11 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
   // The view switch's current flight. Only this component steps it, so it lives here, not
   // in the store.
   const flight = useRef<Flight | null>(null);
-  // The idle spin's switch as of the last frame, and when it was last switched on,
-  // so switching it on starts the spin straight away (see spinStartsAt). A reload
-  // with it already on waits as usual. Switching back from 2D to 3D counts as switching
-  // it on, so a spin that's on carries on once the globe has folded back.
+  // The idle spin's switch as of the last frame, so switching it on starts the spin
+  // straight away (the store's spinNowAt, see spinStartsAt). A reload with it already on
+  // waits as usual. Switching back from 2D to 3D counts as switching it on, so a spin
+  // that's on carries on once the globe has folded back.
   const spinWasOn = useRef(useSettingsStore.getState().idleSpin);
-  const spinSwitchedOnAt = useRef<number | null>(null);
   const viewWas = useRef(useMapStore.getState().view);
   // How long the current spin has lasted, in seconds; 0 while not spinning.
   const spunFor = useRef(0);
@@ -70,7 +69,9 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
     // The space beside the drawer, which the zoom and pan limits keep the map inside.
     const aspect = mapAspect(size.width, size.height, viewShift);
     const backToGlobe = s.view === "globe" && viewWas.current === "flat";
-    if (spinOn && (!spinWasOn.current || backToGlobe)) spinSwitchedOnAt.current = now;
+    const spinNow = spinOn && (!spinWasOn.current || backToGlobe);
+    if (spinNow) useMapStore.setState({ spinNowAt: now });
+    const spinNowAt = spinNow ? now : s.spinNowAt;
     spinWasOn.current = spinOn;
     viewWas.current = s.view;
 
@@ -104,7 +105,7 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
       center = panCenter(center, glide.dx, glide.dy, altitude, easedMorph(s), size.height);
       flickVelocity = glide.stopped ? STILL : glide.velocity;
     } else if (spinOn && maySpin(s)) {
-      const speed = idleSpinSpeed(now - spinStartsAt(s.sceneTouchAt, spinSwitchedOnAt.current));
+      const speed = idleSpinSpeed(now - spinStartsAt(s.sceneTouchAt, spinNowAt));
       if (speed > 0) {
         spinning = true;
         center = spinCenter(
@@ -117,6 +118,8 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
       }
     }
     spunFor.current = spinning ? spunFor.current + dt : 0;
+    // Only when it changes, as the spin button re-renders on it.
+    if (spinning !== s.spinning) useMapStore.setState({ spinning });
 
     // Before the limits, whose left and right edges are measured from it.
     centralMeridian = endlessMeridian(

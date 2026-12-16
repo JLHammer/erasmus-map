@@ -163,6 +163,19 @@ export interface MapUiState {
    */
   sceneTouchAt: number;
   /**
+   * performance.now() when the idle spin was last asked to start straight away, without
+   * the wait after a touch (lib/camera/idleSpin.ts spinStartsAt): its switch turned on,
+   * the globe folded back from 2D with it on (both noticed by scene/CameraRig.tsx), or
+   * the spin button tapped while the globe stood still. null until then.
+   */
+  spinNowAt: number | null;
+  /**
+   * The globe is turning by itself (the idle spin) right now. scene/CameraRig.tsx writes
+   * it, only when it changes, and the spin button (ui/ZoomButtons.tsx) shows it, so the
+   * button never offers to stop a globe that a touch has already stopped.
+   */
+  spinning: boolean;
+  /**
    * The last touch to start closed something: the docks or the sky calendar (a touch
    * anywhere outside them while one was open), or the information, settings,
    * accessibility or credits panel (a touch on the scene while one was open). It still

@@ -10,8 +10,9 @@
 // location, the borders, coastlines, names and stars hidden, the switches kept over a
 // reload and out of the settings panel, and no sky switches or spin button on the flat
 // map. Then the idle spin (lib/camera/idleSpin.ts) and its button in the zoom pill: turning west
-// after the idle time, stopping at a touch, not at all when locked, at once when switched
-// back on, and on through taps on the docks' switches and their icons. Last, a dock staying open while a
+// after the idle time, stopping at a touch, its button then offering to turn it and doing
+// so at one tap, not at all when locked, at once when switched back on, and on through
+// taps on the docks' switches and their icons. Last, a dock staying open while a
 // finger is held on it or a mouse rests on it, and closing on its own when left alone.
 // Saves a screenshot of each.
 import type { Locator } from "playwright-core";
@@ -362,6 +363,21 @@ log(
   "spin button at the pill's right end",
   Math.round(pill.x + pill.width - spinBox.x - spinBox.width),
 );
+// It follows the globe, not the setting: after a touch on the map, in the wait before
+// the spin comes back, it offers to turn the Earth, and one tap does.
+await page.touchscreen.tap(960, 300);
+await page.waitForTimeout(500);
+const paused = await lng();
+log("paused by a touch: offers to turn", {
+  checked: await spin.getAttribute("aria-checked"),
+  name: await page.locator("[data-spin-name]").textContent(),
+});
+await spin.tap();
+await page.waitForTimeout(1500);
+log("one tap turns it at once", {
+  checked: await spin.getAttribute("aria-checked"),
+  turned: (await lng()) < paused,
+});
 await spin.tap();
 log("locked", await spin.getAttribute("aria-checked"));
 await leaveAlone();
@@ -396,6 +412,9 @@ await page.touchscreen.tap(960, 300);
 const touchedAgain = await lng();
 await page.waitForTimeout(2000);
 log("a touch brings the wait back", (await lng()) === touchedAgain);
+// Off for the rest: a tap to start it in the wait, another to stop it.
+await spin.tap();
+await page.waitForTimeout(500);
 await spin.tap();
 
 await openMap(page, 4000, { spin: true });

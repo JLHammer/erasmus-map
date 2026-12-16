@@ -1,5 +1,5 @@
 // When the idle spin runs (lib/camera/idleSpin.ts): starting 10 s after the last touch, held
-// while a location is expanded, going on through the DA/EN toggle (tapped and dragged),
+// while a location is expanded (until its button is tapped), going on through the DA/EN toggle (tapped and dragged),
 // and through the 2D/3D toggle too unless it's let go on the other view. The spin
 // itself and its button are checked in dock.ts, its latitude in sky.ts.
 import type { Locator } from "playwright-core";
@@ -86,7 +86,15 @@ const id = await page.evaluate(() => window.__locations[0]!.id);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), id);
 await leaveAlone();
 log("turns with a location expanded", await turns(3000));
-await page.evaluate(() => window.__store.getState().expandLocation(null));
+// Its button offers to turn it, and a tap collapses the location and turns it.
+const spinButton = page.locator("[data-spin]");
+log("spin button with a location expanded", await spinButton.getAttribute("aria-checked"));
+await spinButton.tap();
+log("spin button tapped: collapses and turns", [
+  await page.evaluate(() => window.__store.getState().expandedLocationIds.length),
+  await turns(1500),
+]);
+await page.touchscreen.tap(960, 300);
 await page.waitForTimeout(1500);
 
 const language = page.getByRole("button", { name: /Switch to English|Skift til dansk/ });

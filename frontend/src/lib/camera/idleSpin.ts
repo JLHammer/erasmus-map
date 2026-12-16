@@ -5,11 +5,12 @@
  * It starts IDLE_SPIN_DELAY_MS after the last touch on the screen (the map, a panel
  * or a button, but not the docks or the two toggles, which work on their own, nor the
  * touch that folds the docks away: see useTouchTracking), at full speed, and stops dead
- * at the next touch. Switching it on in the dock starts it straight away, without the
- * wait, until the next touch, and so does switching back from 2D to 3D with it on,
- * once the globe has folded back. It turns west to east like the real Earth, so places
- * further west keep coming into view. When the spin stops, the globe stays where it
- * got to; it doesn't fly back.
+ * at the next touch. Switching it on with its button starts it straight away, without
+ * the wait, until the next touch, and so does a tap on the button during the wait
+ * (the button follows the spin itself, not the setting: ui/ZoomButtons.tsx) and
+ * switching back from 2D to 3D with it on, once the globe has folded back. It turns
+ * west to east like the real Earth, so places further west keep coming into view. When
+ * the spin stops, the globe stays where it got to; it doesn't fly back.
  *
  * Meanwhile the latitude eases to where the sun passes just above the globe on every
  * turn (spinLatitude). From Aalborg's latitude the camera looks too steeply down for
@@ -18,7 +19,8 @@
  *
  * It only spins on the globe, with nothing expanded (the chips would swing round
  * the back with their pin), nothing flying or gliding, and never with reduced
- * motion. The dock's spin switch turns it off (the idleSpin setting).
+ * motion. The spin button turns it off (the idleSpin setting), and a tap on it with a
+ * location expanded collapses it so the globe can spin (mapStore's startSpin).
  *
  * CameraRig steps it every frame.
  */

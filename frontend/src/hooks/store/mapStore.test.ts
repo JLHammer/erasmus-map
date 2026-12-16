@@ -628,6 +628,22 @@ describe("scene touches", () => {
     expect(useMapStore.getState()).toMatchObject({ lastTouchAt: 400, sceneTouchAt: 400 });
   });
 
+  it("start the spin now from its button, collapsing the expanded location", () => {
+    const s = useMapStore.getState();
+    useMapStore.setState({
+      sceneTouchAt: 100,
+      expandedLocationIds: ["a"],
+      selectedActivityId: "x",
+    });
+    s.startSpin(500);
+    expect(useMapStore.getState()).toMatchObject({
+      spinNowAt: 500,
+      sceneTouchAt: 100,
+      expandedLocationIds: [],
+      selectedActivityId: null,
+    });
+  });
+
   it("count a closing touch claimed by a drag on the scene", () => {
     const s = useMapStore.getState();
     useMapStore.setState({ lastTouchAt: 100, sceneTouchAt: 100 });

@@ -142,6 +142,13 @@ export interface MapState extends CameraState, MapUiState {
    */
   claimTouch: (timeMs?: number, onScene?: boolean) => void;
   /**
+   * The spin button tapped while the globe stands still: the spin starts now, without
+   * the wait after a touch (spinNowAt). It collapses the expanded location and closes
+   * its activity panel, as the globe never spins with one expanded. The caller switches
+   * the idle spin setting on.
+   */
+  startSpin: (timeMs?: number) => void;
+  /**
    * A tap on the scene: closes the information, settings, accessibility and credits
    * panels (scene/BackgroundTap.tsx).
    */
@@ -235,6 +242,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
   lastTouchAt: 0,
   touchingScene: false,
   sceneTouchAt: 0,
+  spinNowAt: null,
+  spinning: false,
   closingTouch: false,
   ...initialCamera(),
 
@@ -384,6 +393,8 @@ export const useMapStore = create<MapState>()((set, get) => ({
       lastTouchAt: Math.max(timeMs, s.lastTouchAt),
       ...(onScene && { sceneTouchAt: Math.max(timeMs, s.sceneTouchAt) }),
     })),
+  startSpin: (timeMs = performance.now()) =>
+    set({ spinNowAt: timeMs, expandedLocationIds: NONE, selectedActivityId: null }),
   closePanels: () =>
     set((s) =>
       s.infoOpen || s.settingsOpen || s.accessibilityOpen || s.creditsOpen
