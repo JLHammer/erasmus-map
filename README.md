@@ -36,7 +36,7 @@ An interactive world map for the Globalisation Department at Techcollege, built 
 
    The `demo` dataset is filled by running `npm run seed:demo` in `studio/` (see [`studio/README.md`](studio/README.md)). The live site uses it too for now (`VITE_SANITY_DATASET` in [`netlify.toml`](netlify.toml)), as `production` holds no activities yet. Once real Erasmus+ activities are entered in `production`, set both to `production`.
 
-3. Allow the app to fetch from Sanity: in [sanity.io/manage](https://www.sanity.io/manage), open the project, go to **API → CORS origins** and add `http://localhost:5173`. Add the Netlify URL as well for production. Without this, the browser blocks all requests to Sanity.
+3. Allow the app to fetch from Sanity: in [sanity.io/manage](https://www.sanity.io/manage), open the project, go to **API → CORS origins** and add `http://localhost:5173`. The live site, `https://erasmus-plus-jlhammer.netlify.app`, is already there (without credentials). Without this, the browser blocks all requests to Sanity.
 
 4. Start the dev server:
 
@@ -80,7 +80,8 @@ See [`frontend/README.md`](frontend/README.md) and [`studio/README.md`](studio/R
 
 ## Deployment
 
-- **Frontend:** deployed to Netlify. [`netlify.toml`](netlify.toml) tells Netlify to build only `frontend/`.
+- **Frontend:** deployed to Netlify at [erasmus-plus-jlhammer.netlify.app](https://erasmus-plus-jlhammer.netlify.app), built from `main` on every push. [`netlify.toml`](netlify.toml) tells Netlify to build only `frontend/` and holds both `VITE_SANITY_*` variables, so nothing needs setting in the Netlify dashboard. The build stops if either is missing, which leaves the last good version live.
+- **Releases:** work happens on `develop`. A release moves `main` forward to match it (same commits, no merge commit) and tags it, e.g. `v1.0`.
 - **Studio:** deployed separately with `npm run deploy` in `studio/`.
 
 ## Packages

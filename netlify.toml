@@ -7,6 +7,10 @@
 
 [build.environment]
   NODE_VERSION = "26"
+  # Public, not a secret: it ends up in the site's JavaScript anyway. Here rather than
+  # in the Netlify dashboard, so the site doesn't depend on a setting outside the repo.
+  # Without it the build stops (vite.config.ts).
+  VITE_SANITY_PROJECT_ID = "bzdy5w94"
   # The live site shows the demo content for now, as `production` holds no real
   # activities yet. Change this to "production" once the Globalisation Office
   # enters real Erasmus+ activities there. A value here overrides one set in the
