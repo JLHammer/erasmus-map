@@ -16,17 +16,14 @@
  * come with the activities, in the same language.
  *
  * The sun-time lines' hours (lib/sky/sunTime.ts) are placed here too, before the names,
- * so the names make room for them. They're a row that follows a line of latitude: the
- * one that crosses the middle of the view a little under the screen's middle on the
- * globe, and near the bottom on the flat map, like a printed world map's strip of
- * hours. Each hour stands upright just east of where its line crosses the row, so the
- * row curves with the globe while the hours stay level. As the globe unfolds, the row
- * slides down and straightens out. An hour shows as soon as its
- * line comes over the horizon at the row, and never anywhere else, so none jumps in
- * from the top or bottom as the globe turns. Near the edge, where the lines bunch up,
- * the ones that don't fit are left out. Near a pole, where all the lines meet, the row
- * moves towards the equator until the hours have room, so they make a ring round it. They come and go with the lines' own switch
- * (`sunTime`), not the name switch.
+ * so the names make room for them. They're a row along a line of latitude, like a
+ * printed world map's strip of hours (lib/sky/hourRow.ts picks it). Each hour stands
+ * upright just east of where its line crosses the row, so the row curves with the globe
+ * while the hours stay level. As the globe unfolds, the row slides down and straightens
+ * out. An hour shows as soon as its line comes over the horizon at the row, and never
+ * anywhere else, so none jumps in from the top or bottom as the globe turns. Near the
+ * edge, where the lines bunch up, the ones that don't fit are left out. They come and go
+ * with the lines' own switch (`sunTime`), not the name switch.
  *
  * The heatmap's regions (lib/map/heatmap.ts) are named here too, after the hours and before
  * the names: each in the middle of its band, where the meridian through the middle of
@@ -46,9 +43,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import {
   FileLoader,
-  MathUtils,
   MeshBasicMaterial,
   PlaneGeometry,
+  type Camera,
   type Mesh,
   type Quaternion,
 } from "three";
@@ -62,7 +59,6 @@ import { countryNames } from "../i18n/countryNames";
 import { unitsPerPixel, zoomFromAltitude } from "../lib/camera/zoom";
 import { overlayMaterial } from "../lib/map/canvasTexture";
 import {
-  GLOBE_RADIUS,
   horizonOpacity,
   latLngToPosition,
   latLngToScreen,
@@ -89,19 +85,14 @@ import {
 import { heatZoneLabelImage, labelImage } from "../lib/markers/labelTexture";
 import { EXPANDED_SCALE, markerBox } from "../lib/markers/pinMarker";
 import { UiBounds } from "../lib/overlay/placement";
+import { HOUR_ROW_STEP_DEG, hourRowLatitude, hourRowY } from "../lib/sky/hourRow";
 import { skyDate } from "../lib/sky/skyTime";
-import {
-  formatSunHour,
-  HOUR_DEG,
-  noonLongitude,
-  SUN_TIME_OFFSETS,
-  sunTimeHour,
-} from "../lib/sky/sunTime";
+import { formatSunHour, noonLongitude, SUN_TIME_OFFSETS, sunTimeHour } from "../lib/sky/sunTime";
 import type { Activity } from "../sanity/groq/activities";
 import type { LatLng } from "../types/geo";
 import type { LabelImage } from "../types/labels";
 import type { MapLocation } from "../types/locations";
-import type { ScreenBox, ScreenPoint } from "../types/screen";
+import type { ScreenBox, ScreenPoint, ScreenSize } from "../types/screen";
 
 const COUNTRY_LABELS_URL = "/geo/country-labels.json";
 
@@ -121,33 +112,82 @@ const MARKER_GAP_PX = LABEL_PADDING_PX + 1;
 const MIN_PLACED_OPACITY = MIN_TAPPABLE_OPACITY;
 
 /**
- * Where the row of sun-time hours crosses the middle of the view: on the globe this far
- * down the screen, a little under the middle the camera looks at...
+ * A layer's label (an hour or a region's name) only goes where its spot is at least this
+ * far faded in over the horizon (see horizonOpacity), like the pins and names: half, so it
+ * comes in close to the globe's edge, but not on the very rim.
  */
-const HOUR_ROW_GLOBE = 0.55;
-/** ...and on the flat map this far above the bottom edge, clear of the zoom buttons. */
-const HOUR_ROW_FLAT_FROM_BOTTOM_PX = 96;
+const LAYER_LABEL_MIN_OPACITY = 0.5;
+
+type LabelMesh = Mesh<PlaneGeometry, MeshBasicMaterial>;
+
 /**
- * Towards the poles the lines crowd together, as all of them meet there. Where two
- * neighbouring hours would be closer than this on screen, the row moves towards the
- * equator until they aren't: looking down on a pole, the hours make a ring round it...
+ * The labels of a map layer that can be switched on and off: the sun-time hours and the
+ * heatmap's regions. Each is placed afresh each frame in a box on screen, and fades out
+ * where it was last placed once it's left out.
  */
-const HOUR_MIN_SPACING_PX = 56;
-/**
- * ...or closer than this share of the most two lines are ever apart (at the equator,
- * facing the camera), on a globe zoomed out so far that they never get 56 px apart.
- */
-const HOUR_MIN_SPACING_SHARE = 0.7;
-/** The row's latitude is found along the meridian through the middle of the view, in these steps. */
-const HOUR_ROW_STEP_DEG = 1;
-/** The row is looked for up to this close to the poles. */
-const HOUR_ROW_MAX_LAT = 89;
-/**
- * An hour only goes where its line is at least this far faded in over the horizon (see
- * horizonOpacity), like the pins and names: half, so it comes in close to the globe's
- * edge, but not on the very rim.
- */
-const HOUR_MIN_OPACITY = 0.5;
+interface LayerLabels {
+  meshes: Map<string, LabelMesh>;
+  /** How far each has faded in (0–1), by key. */
+  fades: Map<string, number>;
+  /** Where each was last placed, so one that's left out fades out where it was. */
+  boxes: Map<string, ScreenBox>;
+}
+
+const layerLabels = (): LayerLabels => ({ meshes: new Map(), fades: new Map(), boxes: new Map() });
+
+/** Hides them all and forgets their places, so they're given out anew when switched back on. */
+function hideLayerLabels(labels: LayerLabels) {
+  for (const mesh of labels.meshes.values()) mesh.visible = false;
+  labels.fades.clear();
+  labels.boxes.clear();
+}
+
+/** This frame's view, for showing a label in its box. */
+interface LabelFrame {
+  delta: number;
+  camera: Camera;
+  size: ScreenSize;
+  altitude: number;
+}
+
+/** A layer's labels this frame, with its switch fade and whether it's being switched on. */
+interface LayerFrame {
+  labels: LayerLabels;
+  layerFade: number;
+  coming: boolean;
+}
+
+/** Shows one of a layer's labels in `box`, or fades it out where it was when `box` is null. */
+function showLayerLabel(
+  { labels, layerFade, coming }: LayerFrame,
+  { key, image }: { key: string; image: LabelImage },
+  box: ScreenBox | null,
+  { delta, camera, size, altitude }: LabelFrame,
+) {
+  const mesh = labels.meshes.get(key);
+  if (!mesh) return;
+  if (box) labels.boxes.set(key, box);
+  const placedFade = stepLabelFade(labels.fades.get(key) ?? 0, box !== null, delta, coming);
+  labels.fades.set(key, placedFade);
+  const shown = box ?? labels.boxes.get(key);
+  const opacity = Math.min(placedFade, layerFade);
+  mesh.visible = opacity > 0 && shown !== undefined;
+  if (!mesh.visible || !shown) return;
+  mesh.material.opacity = opacity;
+  // A new language only swaps the texture, as for the names.
+  mesh.material.map = image.texture;
+  placeOnScreen(mesh, shown, camera, size, altitude);
+}
+
+/** Hands a label's mesh to `meshes`, and takes it back when the label goes. */
+function registerIn(meshes: Map<string, LabelMesh>, key: string) {
+  return (mesh: LabelMesh) => {
+    meshes.set(key, mesh);
+    return () => {
+      if (meshes.get(key) === mesh) meshes.delete(key);
+    };
+  };
+}
 
 /** One name to place. */
 interface LabelItem {
@@ -246,7 +286,7 @@ export function Labels({ locations }: LabelsProps) {
     return [...list, ...withActivities, ...captions, ...others];
   }, [markers, byId, countries, locations, locale]);
 
-  const meshes = useRef(new Map<string, Mesh<PlaneGeometry, MeshBasicMaterial>>());
+  const [meshes] = useState(() => new Map<string, LabelMesh>());
   // How far each label has faded in (0–1), by key. Kept when a label is re-created,
   // e.g. for the other language, so its name changes without fading out and in.
   const fades = useRef(new Map<string, number>());
@@ -274,13 +314,8 @@ export function Labels({ locations }: LabelsProps) {
       })),
     [t, locale],
   );
-  const zoneMeshes = useRef(new Map<string, Mesh<PlaneGeometry, MeshBasicMaterial>>());
-  const zoneFades = useRef(new Map<string, number>());
-  const zoneBoxes = useRef(new Map<string, ScreenBox>());
-  const hourMeshes = useRef(new Map<string, Mesh<PlaneGeometry, MeshBasicMaterial>>());
-  const hourFades = useRef(new Map<string, number>());
-  // Where each hour was last placed, so one that's left out fades out where it was.
-  const hourBoxes = useRef(new Map<string, ScreenBox>());
+  const [hourLabels] = useState(layerLabels);
+  const [zoneLabels] = useState(layerLabels);
   const [placer] = useState(() => new LabelPlacer());
   const [ui] = useState(() => new UiBounds());
   // The countries named at their own label point this frame, which need no caption.
@@ -315,19 +350,11 @@ export function Labels({ locations }: LabelsProps) {
     const zonesOff = heatmapFade.current === 0;
     // Places are given out anew when they're switched back on.
     if (namesOff) {
-      for (const mesh of meshes.current.values()) mesh.visible = false;
+      for (const mesh of meshes.values()) mesh.visible = false;
       fades.current.clear();
     }
-    if (hoursOff) {
-      for (const mesh of hourMeshes.current.values()) mesh.visible = false;
-      hourFades.current.clear();
-      hourBoxes.current.clear();
-    }
-    if (zonesOff) {
-      for (const mesh of zoneMeshes.current.values()) mesh.visible = false;
-      zoneFades.current.clear();
-      zoneBoxes.current.clear();
-    }
+    if (hoursOff) hideLayerLabels(hourLabels);
+    if (zonesOff) hideLayerLabels(zoneLabels);
     if (namesOff && hoursOff && zonesOff) return;
     const s = useMapStore.getState();
     const morph = easedMorph(s);
@@ -365,48 +392,12 @@ export function Labels({ locations }: LabelsProps) {
       }
     }
 
-    // The latitude at height `y` on screen along the meridian `lng`, or null where it
-    // doesn't get there on this side of the horizon.
-    const latitudeAt = (lng: number, y: number) => {
-      let last: ScreenPoint | null = null;
-      for (let lat = -HOUR_ROW_MAX_LAT; lat <= HOUR_ROW_MAX_LAT; lat += HOUR_ROW_STEP_DEG) {
-        const point = project({ lat, lng })?.point ?? null;
-        if (point && last && last.y >= y !== point.y >= y) {
-          return lat - HOUR_ROW_STEP_DEG * (1 - (last.y - y) / (last.y - point.y));
-        }
-        last = point;
-      }
-      return null;
-    };
-
-    // How far apart two neighbouring hours would be on the row at `lat`, in the middle of
-    // the view. 0 where either is over the horizon.
-    const hourSpacing = (lat: number) => {
-      const a = project({ lat, lng: s.center.lng });
-      const b = project({ lat, lng: s.center.lng + HOUR_DEG });
-      return a && b ? Math.hypot(b.point.x - a.point.x, b.point.y - a.point.y) : 0;
-    };
-
-    // The row's latitude: where the meridian through the middle of the view crosses
-    // height `y`, or nearest the pole the camera is over when it doesn't (looking down on
-    // a pole). Then moved towards the equator while the hours would be too close.
-    const rowLatitude = (y: number) => {
-      let lat = latitudeAt(s.center.lng, y) ?? Math.sign(s.center.lat) * HOUR_ROW_MAX_LAT;
-      const widest = (GLOBE_RADIUS * HOUR_DEG * MathUtils.DEG2RAD) / scale;
-      const minSpacing = Math.min(HOUR_MIN_SPACING_PX, HOUR_MIN_SPACING_SHARE * widest);
-      while (lat !== 0 && hourSpacing(lat) < minSpacing) {
-        const step = Math.min(HOUR_ROW_STEP_DEG, Math.abs(lat));
-        lat -= Math.sign(lat) * step;
-      }
-      return lat;
-    };
-
     // Places an hour upright just east of its line (west where there's no room), where
     // the line crosses the row's latitude, clear of the line however it runs on screen.
     // Returns its box, or null where it doesn't fit.
     const placeHour = (lat: number, lng: number, image: LabelImage) => {
       const seen = project({ lat, lng });
-      if (!seen || seen.opacity < HOUR_MIN_OPACITY) return null;
+      if (!seen || seen.opacity < LAYER_LABEL_MIN_OPACITY) return null;
       const at = (dLat: number, dLng: number) => {
         const p = toFrame(lat + dLat, lng + dLng, s);
         return latLngToScreen(p.lat, p.lng, morph, camera, size);
@@ -424,37 +415,16 @@ export function Labels({ locations }: LabelsProps) {
       return null;
     };
 
+    const frame = { delta, camera, size, altitude: s.altitude };
     if (!hoursOff) {
       const noon = noonLongitude(skyDate(s.skyTimeOffsetMs));
-      const rowY = MathUtils.lerp(
-        HOUR_ROW_GLOBE * size.height,
-        size.height - HOUR_ROW_FLAT_FROM_BOTTOM_PX,
-        morph,
-      );
-      const rowLat = rowLatitude(rowY);
+      const rowLat = hourRowLatitude(project, s.center, hourRowY(morph, size.height), scale);
+      const layer = { labels: hourLabels, layerFade: sunTimeFade.current, coming: sunTimeComing };
       for (const hour of hours) {
-        const mesh = hourMeshes.current.get(hour.key);
-        if (!mesh) continue;
+        if (!hourLabels.meshes.has(hour.key)) continue;
         const box = placeHour(rowLat, wrapLng(noon + hour.offset), hour.image);
-        if (box) {
-          hourBoxes.current.set(hour.key, box);
-          debugBoxes?.push({ kind: "placed", box });
-        }
-        const placedFade = stepLabelFade(
-          hourFades.current.get(hour.key) ?? 0,
-          box !== null,
-          delta,
-          sunTimeComing,
-        );
-        hourFades.current.set(hour.key, placedFade);
-        const shown = box ?? hourBoxes.current.get(hour.key);
-        const opacity = Math.min(placedFade, sunTimeFade.current);
-        mesh.visible = opacity > 0 && shown !== undefined;
-        if (!mesh.visible || !shown) continue;
-        mesh.material.opacity = opacity;
-        // A new language only swaps the texture, as for the names.
-        mesh.material.map = hour.image.texture;
-        placeOnScreen(mesh, shown, camera, size, s.altitude);
+        if (box) debugBoxes?.push({ kind: "placed", box });
+        showLayerLabel(layer, hour, box, frame);
       }
     }
 
@@ -463,7 +433,7 @@ export function Labels({ locations }: LabelsProps) {
     const placeZone = (lat: number, image: LabelImage) => {
       for (const shift of HEAT_ZONE_SHIFTS_DEG) {
         const seen = project({ lat, lng: wrapLng(s.center.lng + shift) });
-        if (!seen || seen.opacity < HOUR_MIN_OPACITY) continue;
+        if (!seen || seen.opacity < LAYER_LABEL_MIN_OPACITY) continue;
         const { width, height } = image;
         const box = boxAt(seen.point, { x: -width / 2, y: -height / 2 }, width, height);
         const whole =
@@ -474,34 +444,18 @@ export function Labels({ locations }: LabelsProps) {
     };
 
     if (!zonesOff) {
+      const layer = { labels: zoneLabels, layerFade: heatmapFade.current, coming: heatmapComing };
       for (const zone of zones) {
-        const mesh = zoneMeshes.current.get(zone.key);
-        if (!mesh) continue;
+        if (!zoneLabels.meshes.has(zone.key)) continue;
         const box = placeZone(zone.lat, zone.image);
-        if (box) {
-          zoneBoxes.current.set(zone.key, box);
-          debugBoxes?.push({ kind: "placed", box });
-        }
-        const placedFade = stepLabelFade(
-          zoneFades.current.get(zone.key) ?? 0,
-          box !== null,
-          delta,
-          heatmapComing,
-        );
-        zoneFades.current.set(zone.key, placedFade);
-        const shown = box ?? zoneBoxes.current.get(zone.key);
-        const opacity = Math.min(placedFade, heatmapFade.current);
-        mesh.visible = opacity > 0 && shown !== undefined;
-        if (!mesh.visible || !shown) continue;
-        mesh.material.opacity = opacity;
-        mesh.material.map = zone.image.texture;
-        placeOnScreen(mesh, shown, camera, size, s.altitude);
+        if (box) debugBoxes?.push({ kind: "placed", box });
+        showLayerLabel(layer, zone, box, frame);
       }
     }
 
     if (namesOff) return;
     for (const item of items) {
-      const mesh = meshes.current.get(item.key);
+      const mesh = meshes.get(item.key);
       if (!mesh) continue;
       // City names and captions belong to the pins.
       const ofPins = item.kind !== "country";
@@ -545,16 +499,7 @@ export function Labels({ locations }: LabelsProps) {
   return (
     <>
       {items.map((item) => (
-        <Label
-          key={item.key}
-          item={item}
-          register={(mesh) => {
-            meshes.current.set(item.key, mesh);
-            return () => {
-              if (meshes.current.get(item.key) === mesh) meshes.current.delete(item.key);
-            };
-          }}
-        />
+        <Label key={item.key} item={item} register={registerIn(meshes, item.key)} />
       ))}
       {zones.map((zone) => (
         <Label
@@ -565,12 +510,7 @@ export function Labels({ locations }: LabelsProps) {
             offset: { x: -zone.image.width / 2, y: -zone.image.height / 2 },
             renderOrder: RENDER_ORDER.heatZoneLabel,
           }}
-          register={(mesh) => {
-            zoneMeshes.current.set(zone.key, mesh);
-            return () => {
-              if (zoneMeshes.current.get(zone.key) === mesh) zoneMeshes.current.delete(zone.key);
-            };
-          }}
+          register={registerIn(zoneLabels.meshes, zone.key)}
         />
       ))}
       {hours.map((hour) => (
@@ -582,12 +522,7 @@ export function Labels({ locations }: LabelsProps) {
             offset: { x: -hour.image.width / 2, y: -hour.image.height / 2 },
             renderOrder: RENDER_ORDER.sunTimeLabel,
           }}
-          register={(mesh) => {
-            hourMeshes.current.set(hour.key, mesh);
-            return () => {
-              if (hourMeshes.current.get(hour.key) === mesh) hourMeshes.current.delete(hour.key);
-            };
-          }}
+          register={registerIn(hourLabels.meshes, hour.key)}
         />
       ))}
     </>
@@ -607,7 +542,7 @@ function placeBillboard(mesh: Mesh, at: LatLng, morph: number, facing: Quaternio
 interface LabelProps {
   item: Pick<LabelItem, "image" | "offset" | "renderOrder">;
   /** Hands the parent the mesh to place every frame. Returns the cleanup. */
-  register: (mesh: Mesh<PlaneGeometry, MeshBasicMaterial>) => () => void;
+  register: (mesh: LabelMesh) => () => void;
 }
 
 function Label({ item: { image, offset, renderOrder }, register }: LabelProps) {
