@@ -4,6 +4,7 @@ import { defineQuery } from "groq";
 import { sanityClient } from "../client";
 import { translated, type Language } from "../languages";
 import type { InformationQueryResult } from "../sanity.types";
+import { PHOTO_FIELDS } from "./photo";
 
 /** The information text and image, as the panel shows them. */
 export type InformationContent = NonNullable<InformationQueryResult>;
@@ -12,13 +13,7 @@ export type InformationContent = NonNullable<InformationQueryResult>;
 export const informationQuery = defineQuery(`
   *[_id == "information" && isActive != false][0]{
     "content": ${translated("content")},
-    "image": select(defined(image.asset) => image{
-      asset,
-      hotspot,
-      crop,
-      "title": ${translated("title")},
-      author
-    })
+    "image": select(defined(image.asset) => image{ ${PHOTO_FIELDS} })
   }
 `);
 

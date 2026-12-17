@@ -4,6 +4,7 @@ import { defineQuery } from "groq";
 import { sanityClient } from "../client";
 import { translated, type Language } from "../languages";
 import type { NewsQueryResult } from "../sanity.types";
+import { PHOTO_FIELDS } from "./photo";
 
 export type NewsItem = NewsQueryResult[number];
 
@@ -17,14 +18,7 @@ export const newsQuery = defineQuery(`
     "content": ${translated("content")},
     author,
     startDate,
-    "images": images[defined(asset)]{
-      _key,
-      asset,
-      hotspot,
-      crop,
-      "title": ${translated("title")},
-      author
-    }
+    "images": images[defined(asset)]{ _key, ${PHOTO_FIELDS} }
   }
 `);
 

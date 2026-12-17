@@ -5,6 +5,7 @@ import { localDate } from "../../lib/content/dates";
 import { sanityClient } from "../client";
 import { translated, type Language } from "../languages";
 import type { ActivitiesQueryResult } from "../sanity.types";
+import { PHOTO_FIELDS } from "./photo";
 
 export type Activity = ActivitiesQueryResult[number];
 
@@ -31,14 +32,7 @@ export const activitiesQuery = defineQuery(`
       country,
       position
     },
-    "images": images[defined(asset)]{
-      _key,
-      asset,
-      hotspot,
-      crop,
-      "title": ${translated("title")},
-      author
-    }
+    "images": images[defined(asset)]{ _key, ${PHOTO_FIELDS} }
   }
 `);
 
