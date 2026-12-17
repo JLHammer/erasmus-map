@@ -1,7 +1,13 @@
 // Shared setup for the browser scripts in this folder. They need the dev server
-// (npm run dev) on localhost:5173 and Google Chrome installed.
+// (npm run dev) on localhost:5173 and Google Chrome installed. `npm run e2e` (run.ts)
+// starts the server if it isn't running and runs them all.
+//
+// A script states what it expects with check() and checkThat(), which print ✓ or ✗,
+// and ends with finish(), which exits with 1 if any check failed. log() prints what's
+// only worth reading, such as a screenshot's name or a measurement without a set limit.
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 import { chromium, type Browser, type Locator, type Page } from "playwright-core";
 import type { StorageValue } from "zustand/middleware";
@@ -29,7 +35,14 @@ declare global {
   }
 }
 
-export const APP_URL = "http://localhost:5173/";
+/**
+ * The dev server's port: 5173, Vite's default and the one origin Sanity's CORS lets the
+ * dev server read from. E2E_PORT overrides it, e.g. when another project has 5173.
+ */
+const PORT = Number(process.env.E2E_PORT ?? 5173);
+export const APP_URL = `http://localhost:${PORT}/`;
+/** The page's title, so run.ts can tell this app's dev server from another project's. */
+export const APP_TITLE = "Kort over Erasmus+-aktiviteter";
 
 /**
  * What the app saves in localStorage. Node can't load the app's modules, so these are
@@ -85,20 +98,27 @@ async function stop(error: unknown) {
 }
 
 /**
- * Starts headless Chrome. Software GL (SwiftShader) by default, so it runs the same
- * on any machine; `gpu: true` uses the real GPU, for smooth burst screenshots.
+ * Starts headless Chrome on the real graphics card, where a frame takes milliseconds as
+ * on the kiosk. `software: true` uses software GL (SwiftShader) instead, which runs the
+ * same on any machine but slowly: on the reference laptop at about 0.15 fps, too slow
+ * for a view switch to finish.
  *
  * If the script then throws, the browser is closed and the script exits with 1. (An
  * open browser would otherwise keep Node running until something kills it.)
  */
-export async function launch({ gpu = false }: { gpu?: boolean } = {}) {
+export async function launch({ software = false }: { software?: boolean } = {}) {
   if (process.listenerCount("uncaughtException") === 0) process.on("uncaughtException", stop);
   const browser = await chromium.launch({
     channel: "chrome",
     headless: true,
-    args: gpu
-      ? ["--ignore-gpu-blocklist", "--enable-gpu", "--use-angle=d3d11"]
-      : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+    args: [
+      ...(software
+        ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"]
+        : ["--ignore-gpu-blocklist", "--enable-gpu", "--use-angle=d3d11"]),
+      // On another port Sanity refuses the page's requests (CORS), so this test browser
+      // lets them through instead. Never needed on 5173.
+      ...(PORT === 5173 ? [] : ["--disable-web-security"]),
+    ],
   });
   browsers.add(browser);
   browser.on("disconnected", () => browsers.delete(browser));
@@ -142,10 +162,18 @@ function watchForReloads(page: Page, reloads: boolean) {
   return fresh;
 }
 
+/**
+ * Warnings from the packages, not the app, that the app can't avoid. Each with why:
+ * - three 0.187 deprecates THREE.Clock, which React Three Fiber 9 still creates for
+ *   its frame loop. Gone once R3F moves to THREE.Timer.
+ */
+const KNOWN_WARNINGS = ["THREE.Clock: This module has been deprecated"];
+
 /** Collects console errors (and warnings, with `warnings`) and uncaught page errors. */
 export function collectErrors(page: Page, { warnings = false }: { warnings?: boolean } = {}) {
   const errors: string[] = [];
   page.on("console", (m) => {
+    if (m.type() === "warning" && KNOWN_WARNINGS.some((known) => m.text().includes(known))) return;
     if (m.type() === "error" || (warnings && m.type() === "warning")) {
       errors.push(`[${m.type()}] ${m.text()}`);
     }
@@ -269,6 +297,29 @@ export async function switchToggle(button: Locator, { touch = false }: { touch?:
  */
 export type TouchType = "touchStart" | "touchMove" | "touchEnd";
 
+/**
+ * The app's layout sizes (src/lib/overlay/placement.ts), read from the dev server, so a
+ * check can state the rule it protects ("at the screen's margin") rather than today's
+ * pixels.
+ */
+export const placement = (page: Page) =>
+  page.evaluate(async () => {
+    const p = await import("/src/lib/overlay/placement.ts");
+    return {
+      SCREEN_MARGIN_PX: p.SCREEN_MARGIN_PX,
+      DOCK_ICON_EDGE_PX: p.DOCK_ICON_EDGE_PX,
+      LANGUAGE_TOGGLE_LEFT_PX: p.LANGUAGE_TOGGLE_LEFT_PX,
+      ROUND_BUTTON_SIZE_PX: p.ROUND_BUTTON_SIZE_PX,
+      PANEL_WIDTH_PX: p.PANEL_WIDTH_PX,
+      PANEL_TOP_PX: p.PANEL_TOP_PX,
+      PANEL_BOTTOM_PX: p.PANEL_BOTTOM_PX,
+      SCALE_BAR_LEFT_PX: p.SCALE_BAR_LEFT_PX,
+      SCALE_BAR_UPRIGHT_BOTTOM_PX: p.SCALE_BAR_UPRIGHT_BOTTOM_PX,
+    };
+  });
+
+export type Placement = Awaited<ReturnType<typeof placement>>;
+
 /** Where an element is on the screen. Throws if it isn't shown. */
 export async function boxOf(locator: Locator) {
   const box = await locator.boundingBox();
@@ -278,3 +329,40 @@ export async function boxOf(locator: Locator) {
 
 export const log = (label: string, value: unknown) =>
   console.log(label.padEnd(34), JSON.stringify(value));
+
+/** The checks so far: their labels, and whether each held. */
+const results: { label: string; ok: boolean }[] = [];
+
+/**
+ * States one thing the script expects: prints ✓ or ✗ with its label, and `value` too if
+ * given, to show what was seen. A failed check doesn't stop the script, so one run shows
+ * every failure; finish() then exits with 1.
+ */
+export function check(label: string, ok: boolean, value?: unknown) {
+  results.push({ label, ok });
+  const seen = value === undefined ? "" : ` ${JSON.stringify(value)}`;
+  console.log(`${ok ? "✓" : "✗"} ${label}${seen}`);
+}
+
+/** Checks that `actual` equals `expected` (deeply), printing what was seen on a failure. */
+export function checkThat(label: string, actual: unknown, expected: unknown) {
+  const ok = isDeepStrictEqual(actual, expected);
+  check(label, ok, ok ? actual : { seen: actual, expected });
+}
+
+/** Checks that no console or page errors were collected (collectErrors). */
+export const checkNoErrors = (errors: readonly string[]) =>
+  checkThat("no console errors", errors, []);
+
+/**
+ * Ends the script: closes the browser, prints the tally (run.ts reads its last line) and
+ * exits with 1 if any check failed, or if the script made none.
+ */
+export async function finish(browser: Browser) {
+  await browser.close();
+  const failed = results.filter((r) => !r.ok);
+  if (failed.length > 0)
+    console.log(`\nFailed:\n${failed.map((r) => `  ✗ ${r.label}`).join("\n")}`);
+  console.log(`\nCHECKS: ${results.length - failed.length} passed, ${failed.length} failed`);
+  process.exit(failed.length > 0 || results.length === 0 ? 1 : 0);
+}

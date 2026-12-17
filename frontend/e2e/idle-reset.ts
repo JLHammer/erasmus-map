@@ -8,9 +8,12 @@
 // reload at 04:00, which waits until nobody uses the screen. Instead of waiting, each
 // check moves the last touch back in time.
 import {
+  check,
+  checkNoErrors,
+  checkThat,
   collectErrors,
+  finish,
   launch,
-  log,
   openMap,
   outDir,
   shiftClock,
@@ -19,8 +22,7 @@ import {
 } from "./common.ts";
 
 const OUT = outDir("idle-reset");
-// The real GPU: under software GL the view switch takes far longer.
-const browser = await launch({ gpu: true });
+const browser = await launch();
 const context = await browser.newContext({ viewport: { width: 1920, height: 1080 } });
 const page = await context.newPage();
 const errors = collectErrors(page);
@@ -54,7 +56,22 @@ const snapshot = () =>
 const spinOff = () => store(() => window.__settings.getState().setSetting("idleSpin", false));
 
 const start = await snapshot();
-log("at start", start);
+checkThat(
+  "at start: the globe at the default zoom, the news open, the rest shut",
+  { ...start, center: undefined },
+  {
+    view: "globe",
+    info: false,
+    news: true,
+    settings: false,
+    calendar: false,
+    skyOffset: 0,
+    docks: { left: false, right: false },
+    spin: false,
+    center: undefined,
+    altitude: 2,
+  },
+);
 
 // From the flat map, dragged away from home, with the information panel and the sky
 // calendar open and a sky moment picked: midsummer midday.
@@ -69,32 +86,40 @@ await store(() => {
   s.setSkyTime(new Date(2027, 5, 21, 12, 0));
 });
 const flat = await snapshot();
-log("flat, over Spain", flat);
+check(
+  "flat, over Spain, with the information and the calendar open",
+  flat.view === "flat" && flat.info && flat.calendar && flat.skyOffset !== 0,
+  flat,
+);
 await idleFor(TIMING.idleResetMs - 10_000);
 await page.waitForTimeout(2500);
-log(`after ${(TIMING.idleResetMs - 7500) / 1000} s: not yet`, await snapshot());
+checkThat(`after ${(TIMING.idleResetMs - 7500) / 1000} s: not yet`, await snapshot(), flat);
 await idleFor(PAST_RESET_MS);
 await page.waitForTimeout(1500);
 await waitForSwitch(page);
-log("spin back on", (await snapshot()).spin);
+check("spin back on", (await snapshot()).spin);
 await spinOff();
 await page.waitForTimeout(500);
 const reset = await snapshot();
-log(`after ${PAST_RESET_MS / 1000} s: reset`, reset);
-log(
+check(
+  `after ${PAST_RESET_MS / 1000} s: information shut, news open`,
+  !reset.info && reset.news,
+  reset,
+);
+check(
   "globe over the same spot, not home, at the default zoom",
   reset.view === "globe" &&
     Math.abs(reset.center[0] - flat.center[0]) < 1 &&
     Math.abs(reset.center[1] - flat.center[1]) < 1 &&
     reset.altitude === start.altitude,
 );
-log("sky calendar closed, sky back to now", !reset.calendar && reset.skyOffset === 0);
+check("sky calendar closed, sky back to now", !reset.calendar && reset.skyOffset === 0);
 await page.screenshot({ path: `${OUT}/after-reset.png` });
 
 // Once per quiet spell: something opened without a touch stays open.
 await store(() => window.__store.getState().setPanelOpen("settings", true));
 await page.waitForTimeout(2500);
-log("only once: settings still open", (await snapshot()).settings);
+check("only once: settings still open", (await snapshot()).settings);
 
 // Not while a dock is open; once it has closed by itself, the reset follows.
 await store(() => {
@@ -105,13 +130,15 @@ await store(() => {
 });
 await idleFor(PAST_RESET_MS);
 await page.waitForTimeout(2500);
-log("dock open: waits", await snapshot());
+const waiting = await snapshot();
+check("dock open: waits", waiting.docks.right && !waiting.news, waiting);
 // The dock closes 30 s after it was last used (ui/Dock.tsx).
 await page.waitForFunction(() => !window.__store.getState().docksOpen.right, null, {
   timeout: 40_000,
 });
 await page.waitForTimeout(2000);
-log("dock closed by itself: reset", await snapshot());
+const afterDock = await snapshot();
+check("dock closed by itself: reset", afterDock.news && afterDock.spin, afterDock);
 
 // Zoomed and turned on the globe with the spin on and the panels as they start: back to
 // the default zoom over the same spot. Reduced motion keeps the spin from turning the
@@ -128,13 +155,13 @@ const zoomed = await snapshot();
 await idleFor(PAST_RESET_MS);
 await page.waitForTimeout(2500);
 const after = await snapshot();
-log("zoomed and turned", { zoomed, after });
-log(
-  "same spot, default zoom",
+check(
+  "zoomed and turned: same spot, default zoom",
   after.center.join() === zoomed.center.join() && after.altitude === start.altitude,
+  { zoomed, after },
 );
 await page.evaluate(() => window.__settings.getState().setSetting("reduceMotion", false));
-log("errors", errors);
+checkNoErrors(errors);
 await context.close();
 
 // The nightly reload: a page opened half a minute before 04:00 reloads soon after, but only
@@ -159,7 +186,7 @@ const keepTouching = setInterval(
 );
 const startedAt = Date.now();
 await nightPage.waitForTimeout(35_000);
-log(
+check(
   `in use past ${String(TIMING.nightlyReloadHour).padStart(2, "0")}:00: no reload`,
   reloadedAt === null,
 );
@@ -169,7 +196,11 @@ await nightPage.evaluate(
   PAST_RESET_MS,
 );
 await nightPage.waitForTimeout(3000);
-log("left alone: reloaded", reloadedAt !== null);
-log("seconds after opening", reloadedAt && Math.round((reloadedAt - startedAt) / 1000));
-log("errors", nightErrors);
-await browser.close();
+const reloadSeconds = reloadedAt && Math.round((reloadedAt - startedAt) / 1000);
+check(
+  "left alone: reloaded within seconds",
+  reloadSeconds !== null && reloadSeconds <= 45,
+  reloadSeconds,
+);
+checkNoErrors(nightErrors);
+await finish(browser);

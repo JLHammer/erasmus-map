@@ -12,6 +12,7 @@
     "preview:profile": "vite preview --outDir dist-profile --host",
     "test": "vitest",
     "perf": "node e2e/perf.ts",
+    "e2e": "node e2e/run.ts",
     "e2e:smoke": "node e2e/smoke.ts",
     "e2e:pins": "node e2e/pins.ts",
     "e2e:toggle": "node e2e/toggle-touch.ts",

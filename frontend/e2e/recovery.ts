@@ -5,9 +5,27 @@
 // before reloading, instead of leaving the browser's error page.
 import type { Page } from "playwright-core";
 
-import { APP_URL, collectErrors, launch, log, openMap } from "./common.ts";
+import {
+  APP_TITLE,
+  APP_URL,
+  check,
+  checkThat,
+  collectErrors,
+  finish,
+  launch,
+  log,
+  openMap,
+} from "./common.ts";
 
-const browser = await launch({ gpu: true });
+const browser = await launch();
+
+/** Checks a reload came `from` to `to` seconds after its error (lib/reload.ts: 5 s, then 30 s). */
+const checkReload = (label: string, seconds: number | null, from: number, to: number) =>
+  check(
+    `${label}: reload after ${from}–${to} s`,
+    seconds !== null && seconds >= from && seconds <= to,
+    seconds,
+  );
 
 /** A fresh tab (its own sessionStorage, so no earlier reloads count). */
 async function open() {
@@ -37,15 +55,16 @@ async function reloadsAfter(page: Page, action: () => Promise<unknown>, withinMs
   const page = await context.newPage();
   await page.route("**/src/main.tsx", (route) => route.abort());
   await page.goto(APP_URL);
-  log(
-    "background without the app",
+  checkThat(
+    "dark background without the app",
     await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
+    "rgb(12, 17, 30)",
   );
   await context.close();
 }
 
 const a = await open();
-log(
+checkThat(
   "ResizeObserver message: no reload",
   await reloadsAfter(
     a.page,
@@ -59,9 +78,10 @@ log(
       ),
     7000,
   ),
+  null,
 );
-log(
-  "render crash in the dock: reload after",
+checkReload(
+  "render crash in the dock",
   await reloadsAfter(
     a.page,
     async () => {
@@ -79,9 +99,11 @@ log(
     },
     15_000,
   ),
+  3,
+  10,
 );
-log(
-  "then an uncaught error: reload after",
+checkReload(
+  "then an uncaught error, waiting longer",
   await reloadsAfter(
     a.page,
     () =>
@@ -92,17 +114,21 @@ log(
       ),
     45_000,
   ),
+  20,
+  45,
 );
 await a.context.close();
 
 const b = await open();
-log(
-  "unhandled rejection: reload after",
+checkReload(
+  "unhandled rejection",
   await reloadsAfter(
     b.page,
     () => b.page.evaluate(() => void Promise.reject(new Error("recovery check"))),
     15_000,
   ),
+  3,
+  10,
 );
 await b.context.close();
 
@@ -119,8 +145,9 @@ const offline = reloadsAfter(
   60_000,
 );
 await c.page.waitForTimeout(12_000);
-log("offline: still on the page", await c.page.evaluate(() => document.title));
+checkThat("offline: still on the page", await c.page.evaluate(() => document.title), APP_TITLE);
 await c.context.setOffline(false);
-log("back online: reload after (s from the error)", await offline);
+const online = await offline;
+check("back online: reloads, not before", online !== null && online > 12, online);
 await c.context.close();
-await browser.close();
+await finish(browser);

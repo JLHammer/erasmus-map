@@ -4,7 +4,9 @@
 // a screenshot of each to compare by eye.
 import type { MapState } from "../src/hooks/store/mapStore.ts";
 import {
+  checkNoErrors,
   collectErrors,
+  finish,
   launch,
   log,
   openMap,
@@ -14,8 +16,7 @@ import {
 } from "./common.ts";
 
 const OUT = outDir("labels");
-// The real GPU: under software GL the switch to the flat map takes over 30 s.
-const browser = await launch({ gpu: true });
+const browser = await launch();
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
 const errors = collectErrors(page);
 await openMap(page, 4000);
@@ -44,19 +45,16 @@ await shot("europe-close", { center: { lat: 45, lng: 5 }, altitude: 0.4 });
 await shot("far-side", { center: { lat: 0, lng: -100 }, altitude: 2 });
 
 await page.evaluate(() => window.__store.getState().toggleView());
-await waitForSwitch(page).catch(() => log("switch", "timed out"));
+await waitForSwitch(page);
 await shot("flat-default", null);
 await shot("flat-europe", { center: { lat: 48, lng: 10 }, altitude: 0.35 });
 
-await page
-  .getByRole("button", { name: /english/i })
-  .click()
-  .catch(() => log("language", "no button"));
+await page.getByRole("button", { name: /english/i }).click();
 await shot("flat-europe-en", null, 2500);
 
 // Back to the globe, still in English, then in Danish.
 await page.evaluate(() => window.__store.getState().toggleView());
-await waitForSwitch(page).catch(() => log("switch", "timed out"));
+await waitForSwitch(page);
 // Where the map starts, and how far out it zooms, as the app has them.
 const { home, farthest } = await page.evaluate(() => ({
   home: { center: { ...window.__app.HOME }, altitude: window.__app.GLOBE_ALTITUDE.default },
@@ -65,7 +63,7 @@ const { home, farthest } = await page.evaluate(() => ({
 for (const language of ["en", "da"]) {
   if (language === "da") {
     const button = page.getByRole("button", { name: /dansk/i });
-    await switchToggle(button).catch(() => log("language", "no button"));
+    await switchToggle(button);
   }
   for (const [width, height] of [
     [1280, 720],
@@ -78,6 +76,6 @@ for (const language of ["en", "da"]) {
 await page.setViewportSize({ width: 1280, height: 720 });
 await shot("globe-720-zoomed-out", { ...home, altitude: farthest });
 
-log("console errors", errors);
+checkNoErrors(errors);
 console.log(`Screenshots in ${OUT}`);
-await browser.close();
+await finish(browser);

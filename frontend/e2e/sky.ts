@@ -9,7 +9,11 @@ import type { Page } from "playwright-core";
 import type { KeyOfKind } from "../src/lib/overlay/settings.ts";
 import type { LatLng } from "../src/types/geo.ts";
 import {
+  check,
+  checkNoErrors,
+  checkThat,
   collectErrors,
+  finish,
   launch,
   log,
   openMap,
@@ -33,7 +37,7 @@ declare global {
 }
 
 const OUT = outDir("sky");
-const browser = await launch({ gpu: true });
+const browser = await launch();
 
 /** Opens the map with the clock shifted to `time`. */
 async function openAt(time: string) {
@@ -75,7 +79,7 @@ for (const [name, time, body] of VIEWS) {
   await page.evaluate((body) => window.__lookAt(body, 0, 28), body);
   await page.waitForTimeout(500);
   await shot(page, `${name}-aside`);
-  log(`${name}: errors`, errors);
+  checkThat(`${name}: no console errors`, errors, []);
   await page.context().close();
 }
 
@@ -126,20 +130,38 @@ async function hide(keys: KeyOfKind<"switch">[]) {
     shownAgain: await changed(control, await picture()),
   };
 }
-// The globe has to hold still.
+/**
+ * Checks that hiding a layer changed the picture clearly more than waiting did, and that
+ * showing it again brought most of it back.
+ */
+const checkHidden = (label: string, pixels: Awaited<ReturnType<typeof hide>>) =>
+  check(
+    `${label}: hiding it shows, and showing it brings it back`,
+    pixels.hidden > Math.max(100, 5 * pixels.waiting) && pixels.shownAgain < pixels.hidden / 2,
+    pixels,
+  );
+// The globe has to hold still. Each body is looked at from the side, where it stands in
+// open sky: straight above the globe it only peeks out at the top, under the clock.
 await setting("idleSpin", false);
 for (const body of ["sun", "moon"] as const) {
-  await page.evaluate((body) => window.__lookAt(body), body);
+  await page.evaluate((body) => window.__lookAt(body, 0, 28), body);
   await page.waitForTimeout(500);
-  log(`${body}: pixels changed`, await hide([body]));
+  await shot(page, `hide-${body}`);
+  checkHidden(body, await hide([body]));
 }
 await page.evaluate(() => window.__lookAt("sun"));
 await page.evaluate(() => window.__store.getState().toggleView());
 await waitForSwitch(page);
 await page.waitForTimeout(300);
 await shot(page, "flat");
-log("flat map: pixels changed", await hide(["sun", "moon"]));
-log("errors", errors);
+// They aren't drawn on the flat map: hiding them changes no more than the waiting does.
+const flatPixels = await hide(["sun", "moon"]);
+check(
+  "flat map: no sun or moon to hide",
+  flatPixels.hidden <= Math.max(100, 5 * flatPixels.waiting),
+  flatPixels,
+);
+checkNoErrors(errors);
 await page.context().close();
 
 // The idle spin, in three seasons: from Aalborg to the latitude that shows the sun.
@@ -158,14 +180,15 @@ for (const time of ["2026-12-21T12:00:00Z", "2027-03-20T12:00:00Z", "2027-06-21T
     await page.waitForTimeout(2000);
   }
   log(`spin ${time.slice(0, 10)}: latitude`, lats);
+  check(`spin ${time.slice(0, 10)}: leaves Aalborg's latitude`, lats.at(-1) !== lats[0], lats);
   // A touch stops it where it is.
   await page.mouse.click(960, 500);
   const stopped = await center();
   await page.waitForTimeout(1000);
-  log("stops dead", JSON.stringify(stopped) === JSON.stringify(await center()));
-  log("errors", errors);
+  checkThat("a touch stops it dead", await center(), stopped);
+  checkNoErrors(errors);
   await page.context().close();
 }
 
 console.log(`Screenshots in ${OUT}`);
-await browser.close();
+await finish(browser);

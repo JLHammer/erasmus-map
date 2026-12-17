@@ -2,7 +2,16 @@
 // starts on; the list of those starting on the picked day under the time slider,
 // and the "no activities" line for a day without; a tap on an activity closing the
 // calendar and opening that activity on the map. Saves a screenshot of each step.
-import { collectErrors, launch, log, openMap, outDir } from "./common.ts";
+import {
+  check,
+  checkNoErrors,
+  collectErrors,
+  finish,
+  launch,
+  log,
+  openMap,
+  outDir,
+} from "./common.ts";
 
 const OUT = outDir("calendar-activities");
 const browser = await launch();
@@ -25,37 +34,47 @@ await shot("1-open-today");
 
 // The days with a dot are those whose label counts activities.
 const dotted = card.getByRole("button", { name: /, \d+ (aktivitet|activit)/i });
+// Which days have activities depends on the content: only that the list and the dots agree.
 log("days with a dot this month", await dotted.count());
 const list = card.locator("section ul button");
 const noneLine = card.getByText(/^(ingen aktiviteter|no activities)/i);
-log("today's list", (await list.count()) || (await noneLine.textContent()));
+check(
+  "today: a list, or the line that says there's none",
+  (await list.count()) > 0 !== (await noneLine.count()) > 0,
+);
 
 // The first month with a dot, from this one on: only start days have one.
 for (let turns = 0; turns < 24 && (await dotted.count()) === 0; turns++)
   await card.getByRole("button", { name: /^(næste måned|next month)$/i }).click();
-log("month with a dot", await card.locator("[aria-live]").textContent());
+check("a month with a dot within two years", (await dotted.count()) > 0);
 // Its first dotted day: its list has as many as its label says.
 const day = dotted.first();
 const label = (await day.getAttribute("aria-label")) ?? "";
 await day.click();
-log("picked", label);
-log("listed", await list.count());
-log("list matches the label", label.includes(`, ${await list.count()} `));
+const listed = await list.count();
+check("the day's list matches its label", listed > 0 && label.includes(`, ${listed} `), {
+  label,
+  listed,
+});
 await shot("2-day-with-activities");
 
 // Tap the first activity: the calendar closes, and that activity opens on the map.
 const title = (await list.first().locator("span").first().textContent()) ?? "";
 await list.first().click();
 await card.waitFor({ state: "detached", timeout: 10_000 }).catch(() => {});
-log("calendar closed", !(await card.isVisible()));
+check("calendar closed", !(await card.isVisible()));
 const state = await page.evaluate(() => {
   const s = window.__store.getState();
   return { expanded: s.expandedLocationIds, selected: s.selectedActivityId };
 });
-log("on the map", state);
+check(
+  "on the map: its place open and the activity picked",
+  state.expanded.length === 1 && state.selected !== null,
+  state,
+);
 await shot("3-on-map", 4000);
-log("its panel shows it", await page.getByRole("heading", { name: title }).isVisible());
+check("its panel shows it", await page.getByRole("heading", { name: title }).isVisible(), title);
 
-log("console errors", errors);
+checkNoErrors(errors);
 console.log(`Screenshots in ${OUT}`);
-await browser.close();
+await finish(browser);

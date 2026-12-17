@@ -7,20 +7,27 @@
 // reset and switching it off putting it back.
 // Saves a screenshot of each to compare by eye, and fails on console errors or a bad check.
 import type { MapState } from "../src/hooks/store/mapStore.ts";
-import { collectErrors, launch, log, openMap, outDir, waitForSwitch } from "./common.ts";
+import {
+  check,
+  checkNoErrors,
+  collectErrors,
+  finish,
+  launch,
+  log,
+  openMap,
+  outDir,
+  placement,
+  waitForSwitch,
+} from "./common.ts";
 
 const OUT = outDir("scale-bar");
-// The real GPU: under software GL the switch to the flat map takes over 30 s.
-const browser = await launch({ gpu: true });
-const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
+const browser = await launch();
+const VIEWPORT = { width: 1280, height: 720 };
+const page = await (await browser.newContext({ viewport: VIEWPORT })).newPage();
 const errors = collectErrors(page);
-const failures: string[] = [];
-const check = (label: string, ok: boolean, value: unknown) => {
-  log(label, value);
-  if (!ok) failures.push(label);
-};
 
 await openMap(page, 4000);
+const { SCREEN_MARGIN_PX, SCALE_BAR_LEFT_PX, SCALE_BAR_UPRIGHT_BOTTOM_PX } = await placement(page);
 await page.evaluate(() => {
   window.__settings.getState().resetSettings();
   window.__settings.getState().setSetting("idleSpin", false);
@@ -140,7 +147,8 @@ check(
 const flatCorner = await corner();
 check(
   "lying flat right of the © button",
-  flatCorner?.left === 72 && flatCorner.bottom === 704,
+  flatCorner?.left === SCALE_BAR_LEFT_PX &&
+    flatCorner.bottom === VIEWPORT.height - SCREEN_MARGIN_PX,
   flatCorner,
 );
 
@@ -150,7 +158,8 @@ await page.waitForTimeout(400);
 const uprightCorner = await corner();
 check(
   "upright above the © button",
-  uprightCorner?.left === 16 && uprightCorner.bottom === 648,
+  uprightCorner?.left === SCREEN_MARGIN_PX &&
+    uprightCorner.bottom === VIEWPORT.height - SCALE_BAR_UPRIGHT_BOTTOM_PX,
   uprightCorner,
 );
 check("the reset button still dimmed there", !(await resetEnabled()), "");
@@ -235,7 +244,9 @@ await dragBar(3000, -3000);
 const far = await pill.boundingBox();
 check(
   "kept inside the margins",
-  !!far && far.y >= 15.5 && far.x + far.width <= 1280 - 15.5,
+  !!far &&
+    far.y >= SCREEN_MARGIN_PX - 0.5 &&
+    far.x + far.width <= VIEWPORT.width - SCREEN_MARGIN_PX + 0.5,
   far && { right: far.x + far.width, top: far.y },
 );
 // Drawn under the other controls, its buttons can end up under one up there: dragged
@@ -255,7 +266,7 @@ await page.evaluate(() => {
   window.__store.getState().setPanelOpen("news", false);
   window.__store.getState().toggleView();
 });
-await waitForSwitch(page).catch(() => log("switch", "timed out"));
+await waitForSwitch(page);
 await shot("flat-equator", { center: { lat: 0, lng: 10 }, altitude: 0.5 });
 await measure("flat equator");
 await shot("flat-denmark", { center: { lat: 56, lng: 10 }, altitude: 0.5 });
@@ -312,7 +323,7 @@ await page.evaluate(() => window.__store.getState().resetView());
 await page.waitForTimeout(400);
 const afterIdle = await place();
 check("the idle reset puts it back", afterIdle.offset.x === 0 && !afterIdle.vertical, afterIdle);
-await waitForSwitch(page).catch(() => log("switch", "timed out"));
+await waitForSwitch(page);
 await dragBar(150, -100);
 await page.evaluate(() => window.__settings.getState().setSetting("scaleBar", false));
 await page.waitForTimeout(600);
@@ -326,7 +337,7 @@ await page.evaluate(() => {
   window.__settings.getState().setSetting("scaleBar", true);
   window.__store.getState().resetView();
 });
-await waitForSwitch(page).catch(() => log("switch", "timed out"));
+await waitForSwitch(page);
 await page.waitForTimeout(1500);
 await measure("1920, globe");
 await clearOf("zoom pill, 1920, news open", page.getByRole("group", { name: "Zoom" }));
@@ -369,7 +380,5 @@ check(
   { tall: tallFlip?.y, short: shortFlip?.y },
 );
 
-log("errors", errors.length ? errors : "none");
-log("failures", failures.length ? failures : "none");
-await browser.close();
-if (errors.length || failures.length) process.exit(1);
+checkNoErrors(errors);
+await finish(browser);

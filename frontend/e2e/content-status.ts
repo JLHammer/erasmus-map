@@ -9,7 +9,17 @@
 // not a cut network: that would cut off the dev server too.
 import type { Page, Route } from "playwright-core";
 
-import { APP_URL, collectErrors, launch, log, openMap, outDir } from "./common.ts";
+import {
+  APP_URL,
+  check,
+  checkNoErrors,
+  checkThat,
+  collectErrors,
+  finish,
+  launch,
+  openMap,
+  outDir,
+} from "./common.ts";
 
 const OUT = outDir("content-status");
 const browser = await launch();
@@ -53,6 +63,15 @@ const statusesOver = (page: Page, ms: number) =>
     return [...seen];
   }, ms);
 
+/** What the status line says when the activities couldn't be loaded, and when there are none. */
+const ERROR_TEXT = "Kunne ikke hente indholdet. Prøver igen…";
+const EMPTY_TEXT = "Ingen aktiviteter lige nu";
+/** How soon after the canvas it should speak up. */
+const SPEAKS_WITHIN_SECONDS = 5;
+
+/** Whether `seconds` came, and within `limit`. */
+const within = (seconds: number | null, limit: number) => seconds !== null && seconds <= limit;
+
 const fire = (page: Page, type: "offline" | "online") =>
   page.evaluate((type) => window.dispatchEvent(new Event(type)), type);
 
@@ -64,8 +83,13 @@ const fire = (page: Page, type: "offline" | "online") =>
   );
   await page.goto(APP_URL);
   await page.waitForSelector("canvas", { timeout: 30_000 });
-  log("1. unreachable: status after canvas (s)", await secondsUntilStatus(page, 15_000));
-  log("   it says", await statusText(page));
+  const speaks = await secondsUntilStatus(page, 15_000);
+  check(
+    "1. unreachable: speaks up soon after the canvas",
+    within(speaks, SPEAKS_WITHIN_SECONDS),
+    speaks,
+  );
+  checkThat("   it says", await statusText(page), ERROR_TEXT);
   // Long enough for the globe to load, so the shot shows the status over the map.
   await page.waitForTimeout(4000);
   await page.screenshot({ path: `${OUT}/1-error.png` });
@@ -76,7 +100,7 @@ const fire = (page: Page, type: "offline" | "online") =>
   await fire(page, "offline");
   await page.waitForTimeout(2000);
   await fire(page, "online");
-  log("2. offline and back: it said", await seen);
+  checkThat("2. offline and back: never goes blank", await seen, [ERROR_TEXT]);
 
   // Back online, React Query tries again at once, unless it's waiting between two
   // retries: then it tries when that wait ends (up to 16 s, 1–2–4–8–16 s apart).
@@ -90,19 +114,17 @@ const fire = (page: Page, type: "offline" | "online") =>
     })
     .then(() => Math.round((Date.now() - start) / 100) / 10)
     .catch(() => null);
-  log("3. reachable again: clears after (s)", cleared);
-  log("   it says", await statusText(page));
-  log(
-    "   places with a pin",
-    await page.evaluate(async () => (await (await import("/e2e/app.ts")).mapLocations()).length),
+  // At most the longest wait between two retries, and a little.
+  check("3. reachable again: clears", within(cleared, 20), cleared);
+  checkThat("   it says", await statusText(page), "");
+  const pinned = await page.evaluate(
+    async () => (await (await import("/e2e/app.ts")).mapLocations()).length,
   );
+  check("   places with a pin", pinned > 0, pinned);
   await page.waitForTimeout(1000);
   await page.screenshot({ path: `${OUT}/3-loaded.png` });
   // The aborted requests log errors of their own; only the app's are of interest.
-  log(
-    "   page errors",
-    errors.filter((e) => !e.includes("ERR_INTERNET_DISCONNECTED")),
-  );
+  checkNoErrors(errors.filter((e) => !e.includes("ERR_INTERNET_DISCONNECTED")));
   await context.close();
 }
 
@@ -115,12 +137,13 @@ const fire = (page: Page, type: "offline" | "online") =>
   );
   await page.goto(APP_URL);
   await page.waitForSelector("canvas", { timeout: 30_000 });
-  log("4. none: status after canvas (s)", await secondsUntilStatus(page, 15_000));
-  log("   it says", await statusText(page));
+  const speaks = await secondsUntilStatus(page, 15_000);
+  check("4. none: speaks up soon after the canvas", within(speaks, SPEAKS_WITHIN_SECONDS), speaks);
+  checkThat("   it says", await statusText(page), EMPTY_TEXT);
   // Long enough for the globe to load, so the shot shows the status over the map.
   await page.waitForTimeout(4000);
   await page.screenshot({ path: `${OUT}/4-empty.png` });
-  log("   page errors", errors);
+  checkNoErrors(errors);
   await context.close();
 }
 
@@ -135,7 +158,7 @@ const fire = (page: Page, type: "offline" | "online") =>
   await page.goto(APP_URL);
   await page.waitForSelector("canvas", { timeout: 30_000 });
   await page.waitForTimeout(40_000);
-  log("5. retries run out: it says", await statusText(page));
+  checkThat("5. retries run out: it says", await statusText(page), ERROR_TEXT);
   blocked = false;
   const start = Date.now();
   const cleared = await page
@@ -144,11 +167,9 @@ const fire = (page: Page, type: "offline" | "online") =>
     })
     .then(() => Math.round((Date.now() - start) / 100) / 10)
     .catch(() => null);
-  log("   back: clears after (s)", cleared);
-  log(
-    "   page errors",
-    errors.filter((e) => !e.includes("ERR_CONNECTION_REFUSED")),
-  );
+  // Within one RETRY_WITHOUT_DATA_MS, and a little.
+  check("   back: clears by the next retry", within(cleared, 35), cleared);
+  checkNoErrors(errors.filter((e) => !e.includes("ERR_CONNECTION_REFUSED")));
   await context.close();
 }
 
@@ -156,10 +177,11 @@ const fire = (page: Page, type: "offline" | "online") =>
 {
   const { context, page, errors } = await open();
   await openMap(page, 3000);
-  log("6. normal load: it says", await statusText(page));
-  log("   places with a pin", await page.evaluate(() => window.__locations.length));
-  log("   page errors", errors);
+  checkThat("6. normal load: says nothing", await statusText(page), "");
+  const pinned = await page.evaluate(() => window.__locations.length);
+  check("   places with a pin", pinned > 0, pinned);
+  checkNoErrors(errors);
   await context.close();
 }
 
-await browser.close();
+await finish(browser);

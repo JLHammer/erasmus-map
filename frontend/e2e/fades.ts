@@ -5,7 +5,7 @@
 // fade along, can't be tapped at once, and it collapses after the fade), and the
 // "Reduce motion" setting, which cuts.
 import type { KeyOfKind } from "../src/lib/overlay/settings.ts";
-import { collectErrors, launch, log, openMap } from "./common.ts";
+import { check, checkNoErrors, collectErrors, finish, launch, openMap } from "./common.ts";
 
 type SwitchKey = KeyOfKind<"switch">;
 /** One change for __sample: `at` ms after the start, the switch `key` turned `on` or off. */
@@ -25,8 +25,7 @@ declare global {
   }
 }
 
-// The real GPU: under software GL the map draws about one frame a second.
-const browser = await launch({ gpu: true });
+const browser = await launch();
 
 async function open() {
   const page = await (
@@ -98,6 +97,18 @@ function summary({ whole, curve }: Sample) {
   };
 }
 
+/**
+ * A fade, not a jump: the picture changes over several frames, and is done within the
+ * sample's 600 ms.
+ */
+function checkFades(label: string, { whole, stepsBetween, doneAtMs }: ReturnType<typeof summary>) {
+  check(label, whole > 0 && stepsBetween.length >= 3 && doneAtMs !== undefined, {
+    whole,
+    steps: stepsBetween.length,
+    doneAtMs,
+  });
+}
+
 const { page, errors } = await open();
 const sample = (changes: Change[], ms = 600) =>
   page.evaluate(([changes, ms]) => window.__sample(changes, ms), [changes, ms] as const);
@@ -128,8 +139,8 @@ for (const key of [
 ] as const) {
   if (key === "sun" || key === "moon") await turnTo(key);
   await page.waitForTimeout(500);
-  log(`${key} off`, summary(await sample([[0, key, false]])));
-  log(`${key} on`, summary(await sample([[0, key, true]])));
+  checkFades(`${key} off: fades out`, summary(await sample([[0, key, false]])));
+  checkFades(`${key} on: fades in`, summary(await sample([[0, key, true]])));
 }
 await page.evaluate((center) => window.__store.setState({ center }), home);
 await page.waitForTimeout(500);
@@ -139,47 +150,60 @@ const { whole, curve } = await sample([
   [0, "coastlines", false],
   [60, "coastlines", true],
 ]);
-log(
-  "tapped again at 60 ms: difference",
-  curve.slice(0, 16).map(([, d]) => Math.round(d * Math.max(1, whole))),
+const differences = curve.slice(0, 16).map(([, d]) => Math.round(d * Math.max(1, whole)));
+const peak = Math.max(...differences);
+check(
+  "tapped again at 60 ms: turns round and fades back",
+  peak > 0 && differences.at(-1)! < peak * 0.05,
+  differences,
 );
 
 // An expanded location: its overlays fade, and it collapses only when they have.
 const id = await page.evaluate(() => window.__locations[0]!.id);
 await page.evaluate((id) => window.__store.getState().expandLocation(id), id);
 await page.waitForTimeout(800);
-log(
-  "pins off with one expanded",
-  await page.evaluate(async () => {
-    const overlay = [...document.querySelectorAll("div")].find(
-      (d) => d.style.pointerEvents === "auto" && d.style.opacity !== "",
-    );
-    if (!overlay) return "no overlay";
-    window.__set("pins", false);
-    const steps: [string, string, number, boolean][] = [];
-    const start = performance.now();
-    while (performance.now() - start < 400) {
-      await new Promise(requestAnimationFrame);
-      const { opacity, pointerEvents } = overlay.style;
-      steps.push([
-        Number(opacity).toFixed(2),
-        pointerEvents,
-        window.__store.getState().expandedLocationIds.length,
-        overlay.isConnected,
-      ]);
-    }
-    const seen = new Set<string>();
-    return steps.map(String).filter((s) => !seen.has(s) && seen.add(s));
-  }),
+const collapsing = await page.evaluate(async () => {
+  const overlay = [...document.querySelectorAll("div")].find(
+    (d) => d.style.pointerEvents === "auto" && d.style.opacity !== "",
+  );
+  if (!overlay) return "no overlay";
+  window.__set("pins", false);
+  const steps: [string, string, number, boolean][] = [];
+  const start = performance.now();
+  while (performance.now() - start < 400) {
+    await new Promise(requestAnimationFrame);
+    const { opacity, pointerEvents } = overlay.style;
+    steps.push([
+      Number(opacity).toFixed(2),
+      pointerEvents,
+      window.__store.getState().expandedLocationIds.length,
+      overlay.isConnected,
+    ]);
+  }
+  const seen = new Set<string>();
+  return steps.map(String).filter((s) => !seen.has(s) && seen.add(s));
+});
+// Each step: opacity, pointer events, locations expanded, overlay still on the page.
+check(
+  "pins off with one expanded: fades with taps off, then collapses",
+  Array.isArray(collapsing) &&
+    collapsing.length > 2 &&
+    collapsing.slice(0, -1).every((step) => step.endsWith(",none,1,true")) &&
+    collapsing.at(-1) === "0.00,none,0,false",
+  collapsing,
 );
 await page.evaluate(() => window.__set("pins", true));
-log("errors", errors);
+checkNoErrors(errors);
 
 const still = await open();
 await still.page.evaluate(() => window.__set("reduceMotion", true));
-log(
-  "reduce motion: coastlines off",
-  summary(await still.page.evaluate(() => window.__sample([[0, "coastlines", false]], 600))),
+const instant = summary(
+  await still.page.evaluate(() => window.__sample([[0, "coastlines", false]], 600)),
 );
-log("errors", still.errors);
-await browser.close();
+check(
+  "reduce motion: coastlines off at once",
+  instant.stepsBetween.length === 0 && (instant.doneAtMs ?? Infinity) < 100,
+  instant,
+);
+checkNoErrors(still.errors);
+await finish(browser);

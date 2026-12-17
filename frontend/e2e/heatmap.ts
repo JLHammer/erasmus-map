@@ -3,11 +3,19 @@
 // dock with its switch.
 // Saves a screenshot of each to compare by eye, and fails on console errors.
 import type { MapState } from "../src/hooks/store/mapStore.ts";
-import { collectErrors, launch, log, openMap, outDir, waitForSwitch } from "./common.ts";
+import {
+  checkNoErrors,
+  collectErrors,
+  finish,
+  launch,
+  log,
+  openMap,
+  outDir,
+  waitForSwitch,
+} from "./common.ts";
 
 const OUT = outDir("heatmap");
-// The real GPU: under software GL the switch to the flat map takes over 30 s.
-const browser = await launch({ gpu: true });
+const browser = await launch();
 const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 } })).newPage();
 const errors = collectErrors(page);
 await openMap(page, 4000);
@@ -49,7 +57,7 @@ await shot("north-pole", { center: { lat: 89, lng: 10 }, altitude: 2 });
 await shot("europe-close", { center: { lat: 50, lng: 10 }, altitude: 0.5 });
 
 await page.evaluate(() => window.__store.getState().toggleView());
-await waitForSwitch(page).catch(() => log("switch", "timed out"));
+await waitForSwitch(page);
 await shot("flat-default", { center: { lat: 0, lng: 10 }, altitude: 2 });
 
 await page.evaluate(() => window.__settings.getState().setSetting("heatmap", false));
@@ -58,6 +66,5 @@ await shot("flat-off", null, 1000);
 await page.evaluate(() => window.__store.getState().setDockOpen("right", true));
 await shot("dock-flat", null, 1000);
 
-log("errors", errors.length ? errors : "none");
-await browser.close();
-if (errors.length) process.exit(1);
+checkNoErrors(errors);
+await finish(browser);

@@ -3,7 +3,10 @@
 // above and below, and a drag doesn't move it. On a wider screen the poles are
 // trimmed, and a drag moves it up or down but not sideways. Saves a screenshot of each.
 import {
+  check,
+  checkThat,
   collectErrors,
+  finish,
   launch,
   log,
   openMap,
@@ -43,6 +46,11 @@ for (const [name, width, height] of [
   });
   log(`${name} before`, before);
   log(`${name} after drag`, after);
-  log(`${name} errors`, errors);
+  const near = (a: number, b: number) => Math.abs(a - b) < 0.01;
+  check(`${name}: the drag doesn't zoom`, near(after.altitude, before.altitude));
+  check(`${name}: the drag doesn't move it sideways`, near(after.center.lng, before.center.lng));
+  // On 16:9 the whole world shows, so it doesn't move up or down either.
+  if (name === "16x9") check("16x9: nor up or down", near(after.center.lat, before.center.lat));
+  checkThat(`${name}: no console errors`, errors, []);
 }
-await browser.close();
+await finish(browser);

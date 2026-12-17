@@ -11,9 +11,12 @@ import type { MapState } from "../src/hooks/store/mapStore.ts";
 import type { KeyOfKind } from "../src/lib/overlay/settings.ts";
 import {
   boxOf,
+  check,
+  checkNoErrors,
+  checkThat,
   collectErrors,
+  finish,
   launch,
-  log,
   openMap,
   outDir,
   switchToggle,
@@ -32,8 +35,7 @@ declare global {
 }
 
 const OUT = outDir("reduce-motion");
-// The real GPU: under software GL the map draws about one frame a second.
-const browser = await launch({ gpu: true });
+const browser = await launch();
 
 async function open(reducedMotion: "reduce" | "no-preference") {
   const context = await browser.newContext({
@@ -78,6 +80,26 @@ const set = (key: KeyOfKind<"switch">, value: boolean) =>
     value,
   ] as const);
 
+/** The dock's switches, in order. The spin is a button by the zoom pill, not in a dock. */
+const DOCK_SWITCHES = [
+  "pins",
+  "labels",
+  "borders",
+  "coastlines",
+  "graticule",
+  "scaleBar",
+  "clouds",
+  "sun",
+  "moon",
+  "stars",
+  "heatmap",
+  "sunTime",
+];
+/** How many frames the camera may move with reduced motion: a jump is one. */
+const AT_ONCE = 1;
+/** Fewer frames than this with it off is no animation. */
+const ANIMATED = 10;
+
 for (const on of [false, true]) {
   await set("idleSpin", false);
   await set("reduceMotion", on);
@@ -87,14 +109,24 @@ for (const on of [false, true]) {
   // lets go too slowly for a flick.
   const flick = () =>
     page.evaluate(() => window.__store.getState().setCamera({ flickVelocity: { x: 1500, y: 0 } }));
-  log(name("moves after a flick"), await moves(page, flick, 1500));
+  const flickMoves = await moves(page, flick, 1500);
+  check(
+    name(on ? "no drift after a flick" : "drifts after a flick"),
+    on ? flickMoves === 0 : flickMoves > ANIMATED,
+    flickMoves,
+  );
 
   const flight = () =>
     page.evaluate(() => {
       const s = window.__store.getState();
       s.flyTo({ center: { lat: 40, lng: -3 }, altitude: s.altitude * 0.6 });
     });
-  log(name("moves in a flight"), await moves(page, flight, 1500));
+  const flightMoves = await moves(page, flight, 1500);
+  check(
+    name(on ? "a flight jumps" : "a flight glides"),
+    on ? flightMoves <= AT_ONCE : flightMoves > 5,
+    flightMoves,
+  );
   // The idle reset no longer moves the camera; from the flat map it's the view switch below.
 
   for (const to of ["2D", "3D"]) {
@@ -109,16 +141,28 @@ for (const on of [false, true]) {
       }
       return [...seen];
     });
-    log(
-      name(`moves switching to ${to}`),
-      await moves(page, () => switchToggle(viewToggle(page)), 3500),
+    const switchMoves = await moves(page, () => switchToggle(viewToggle(page)), 3500);
+    check(
+      name(on ? `jumps to ${to}` : `morphs to ${to}`),
+      on ? switchMoves <= AT_ONCE : switchMoves > ANIMATED,
+      switchMoves,
     );
-    log(name(`the map's opacity meanwhile`), await opacities);
+    const seen = await opacities;
+    check(
+      name(on ? `cross-fades to ${to}` : `the map stays opaque switching to ${to}`),
+      on ? seen.includes("0.0") && seen.length > 3 : seen.join() === "1.0",
+      seen,
+    );
   }
   await page.screenshot({ path: `${OUT}/back-on-the-globe-${on ? "on" : "off"}.png` });
 
   // Switched on, which starts the spin at once.
-  log(name("moves with the spin on"), await moves(page, () => set("idleSpin", true), 2500));
+  const spinMoves = await moves(page, () => set("idleSpin", true), 2500);
+  check(
+    name(on ? "the spin holds still" : "the spin turns the globe"),
+    on ? spinMoves === 0 : spinMoves > ANIMATED,
+    spinMoves,
+  );
   await set("idleSpin", false);
 
   await page.evaluate(() => {
@@ -129,15 +173,16 @@ for (const on of [false, true]) {
   });
   await page.waitForTimeout(600);
   const switches = page.getByRole("toolbar").getByRole("switch");
-  log(
+  checkThat(
     name("dock switches"),
     await switches.evaluateAll((all) => all.map((s) => s.getAttribute("data-dock-key"))),
+    DOCK_SWITCHES,
   );
   const spin = page.locator("[data-spin]");
   const spinBefore = await page.evaluate(() => window.__settings.getState().idleSpin);
   await spin.hover();
   await page.waitForTimeout(400);
-  log(name("spin switch"), {
+  const spinButton = {
     disabled: await spin.getAttribute("aria-disabled"),
     checked: await spin.getAttribute("aria-checked"),
     colour: await spin.evaluate((e) => getComputedStyle(e).color),
@@ -145,15 +190,23 @@ for (const on of [false, true]) {
     described: await spin.evaluate(
       (e) => document.getElementById(e.getAttribute("aria-describedby") ?? "")?.textContent ?? null,
     ),
-  });
+  };
+  check(
+    name(on ? "spin button disabled, explained" : "spin button usable"),
+    on
+      ? spinButton.disabled === "true" &&
+          !!spinButton.label &&
+          spinButton.described === spinButton.label
+      : spinButton.disabled === "false" && spinButton.described === null,
+    spinButton,
+  );
   await page.screenshot({ path: `${OUT}/spin-switch-${on ? "on" : "off"}.png` });
   // The raw mouse: Playwright's click waits for a disabled button to be enabled.
   await page.mouse.down();
   await page.mouse.up();
-  log(
-    name("a click on it switches it"),
-    (await page.evaluate(() => window.__settings.getState().idleSpin)) !== spinBefore,
-  );
+  const switched =
+    (await page.evaluate(() => window.__settings.getState().idleSpin)) !== spinBefore;
+  check(name(on ? "a click on it does nothing" : "a click on it switches it"), switched !== on);
   await set("idleSpin", false);
   // The click was outside the docks, so it closed them.
   await page.evaluate(() => {
@@ -164,15 +217,18 @@ for (const on of [false, true]) {
   const pins = page.locator('[data-dock-key="pins"]');
   await pins.hover();
   await page.waitForTimeout(600);
-  log(
-    name("dock widths over pins"),
-    await switches.evaluateAll((all) =>
-      all.map((s) => Math.round(s.getBoundingClientRect().width)),
-    ),
+  const widths = await switches.evaluateAll((all) =>
+    all.map((s) => Math.round(s.getBoundingClientRect().width)),
+  );
+  const magnified = Math.max(...widths) > Math.min(...widths);
+  check(
+    name(on ? "the dock doesn't magnify" : "the dock magnifies under the pointer"),
+    magnified !== on,
+    widths,
   );
   await pins.click();
   await page.waitForTimeout(400);
-  log(
+  check(
     name("a dock click still switches"),
     !(await page.evaluate(() => window.__settings.getState().pins)),
   );
@@ -184,9 +240,14 @@ for (const on of [false, true]) {
   await gear.hover();
   await page.mouse.down();
   await page.waitForTimeout(400);
-  log(
-    name("gear pressed"),
-    await gear.evaluate((e) => [getComputedStyle(e).transform, getComputedStyle(e).opacity]),
+  const [transform] = await gear.evaluate((e) => [
+    getComputedStyle(e).transform,
+    getComputedStyle(e).opacity,
+  ]);
+  check(
+    name(on ? "gear pressed: no shrink" : "gear pressed: shrinks"),
+    (transform === "none") === on,
+    transform,
   );
   await page.mouse.move(960, 500);
   await page.mouse.up();
@@ -198,16 +259,21 @@ await load(finger);
 await finger.evaluate(() => window.__settings.getState().setSetting("reduceMotion", true));
 await finger.waitForTimeout(600);
 const spinTile = finger.locator("[data-spin]");
+const spinBeforeTap = await finger.evaluate(() => window.__settings.getState().idleSpin);
 const tile = await boxOf(spinTile);
 await finger.touchscreen.tap(tile.x + tile.width / 2, tile.y + tile.height / 2);
 const shown = () =>
   finger.locator("[data-spin-name]").evaluate((e) => Number(getComputedStyle(e).opacity));
 await finger.waitForTimeout(1500);
-log("touch: explained 1.5 s later", await shown());
+checkThat("touch: explained 1.5 s later", await shown(), 1);
 await finger.screenshot({ path: `${OUT}/explained-720p.png` });
 await finger.waitForTimeout(3500);
-log("touch: gone 5 s later", (await shown()) === 0);
-log("touch: left alone", await finger.evaluate(() => window.__settings.getState().idleSpin));
+check("touch: gone 5 s later", (await shown()) === 0);
+checkThat(
+  "touch: left alone",
+  await finger.evaluate(() => window.__settings.getState().idleSpin),
+  spinBeforeTap,
+);
 await touch.close();
 
 // Its own button, between the bug and the gear, and its panel.
@@ -215,34 +281,44 @@ await set("reduceMotion", false);
 const button = (name: RegExp) => page.getByRole("button", { name });
 const a11y = button(/^(tilgængelighed|accessibility)$/i);
 const left = async (locator: Locator) => (await boxOf(locator)).x;
-log("bug, accessibility, gear from the left", [
+const order = [
   await left(button(/^(debugtilstand|debug mode)$/i)),
   await left(a11y),
   await left(button(/^(indstillinger|settings)$/i)),
-]);
+];
+check(
+  "bug, accessibility, gear from the left",
+  order[0]! < order[1]! && order[1]! < order[2]!,
+  order,
+);
 const panel = page.locator("#accessibility-panel");
-log("panel closed at start", !(await panel.isVisible()));
+check("panel closed at start", !(await panel.isVisible()));
 await a11y.click();
-log("panel", {
-  heading: await panel.getByRole("heading").textContent(),
-  icons: await page
-    .locator("#accessibility-panel h2 svg, [aria-controls='accessibility-panel'] svg")
-    .evaluateAll((all) => all.map((svg) => svg.getAttribute("class"))),
-  switches: await panel.getByRole("switch").allTextContents(),
-});
+const icons = await page
+  .locator("#accessibility-panel h2 svg, [aria-controls='accessibility-panel'] svg")
+  .evaluateAll((all) => all.map((svg) => svg.getAttribute("class")));
+checkThat("panel heading", await panel.getByRole("heading").textContent(), "Tilgængelighed");
+check(
+  "the same icon on the button and the panel",
+  icons.length === 2 && icons[0] === icons[1],
+  icons,
+);
+checkThat("panel switches", await panel.getByRole("switch").allTextContents(), [
+  "Reducer bevægelse",
+]);
 const reduce = panel.getByRole("switch", { name: /^(reducer bevægelse|reduce motion)$/i });
 const isOn = async () => ({
   switch: await reduce.getAttribute("aria-checked"),
   marked: await page.evaluate(() => document.documentElement.hasAttribute("data-reduce-motion")),
 });
-log("off at first", await isOn());
+checkThat("off at first", await isOn(), { switch: "false", marked: false });
 await reduce.click();
-log("on", await isOn());
+checkThat("on", await isOn(), { switch: "true", marked: true });
 await page.waitForTimeout(400);
 await page.screenshot({ path: `${OUT}/panel.png` });
 await button(/^(indstillinger|settings)$/i).click();
-log("the settings close it", !(await panel.isVisible()));
-log(
+check("the settings close it", !(await panel.isVisible()));
+check(
   "not in the settings",
   (await page
     .locator("#settings-panel")
@@ -250,15 +326,19 @@ log(
     .count()) === 0,
 );
 await a11y.click();
-log("and it closes the settings", !(await page.locator("#settings-panel").isVisible()));
+check("and it closes the settings", !(await page.locator("#settings-panel").isVisible()));
 await button(/english/i).click();
-log("in English", await panel.getByRole("heading").textContent());
+checkThat("in English", await panel.getByRole("heading").textContent(), "Accessibility");
 await page.evaluate(() => window.__store.getState().resetView());
-log("closed by the idle reset, still on", {
-  closed: !(await panel.isVisible()),
-  on: await page.evaluate(() => window.__settings.getState().reduceMotion),
-});
-log("errors", errors);
+checkThat(
+  "closed by the idle reset, still on",
+  {
+    closed: !(await panel.isVisible()),
+    on: await page.evaluate(() => window.__settings.getState().reduceMotion),
+  },
+  { closed: true, on: true },
+);
+checkNoErrors(errors);
 
 // Where it starts. The system's is read on every load.
 const asked = await open("reduce");
@@ -267,11 +347,14 @@ const state = (p: Page) =>
     on: window.__settings.getState().reduceMotion,
     marked: document.documentElement.hasAttribute("data-reduce-motion"),
   }));
-log("system asks: starts", await state(asked.page));
+checkThat("system asks: starts on", await state(asked.page), { on: true, marked: true });
 await asked.page.evaluate(() => window.__settings.getState().setSetting("reduceMotion", false));
 await load(asked.page);
-log("switched off, after a reload", await state(asked.page));
+checkThat("switched off: stays off after a reload", await state(asked.page), {
+  on: false,
+  marked: false,
+});
 await asked.page.evaluate(() => window.__settings.getState().resetSettings());
-log("reset", await state(asked.page));
-log("errors", asked.errors);
-await browser.close();
+checkThat("reset: back to the system's", await state(asked.page), { on: true, marked: true });
+checkNoErrors(asked.errors);
+await finish(browser);

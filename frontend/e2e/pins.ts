@@ -1,8 +1,19 @@
 // Pin taps on the globe and the flat map: tap a pin, tap empty space, a drag that
 // ends on a pin, a pin on the back of the globe, and pin size zoomed out on the flat map.
-// Prints the store's state after each step and saves screenshots.
+// Checks the store's state after each step and saves screenshots.
 import type { MapState } from "../src/hooks/store/mapStore.ts";
-import { collectErrors, launch, log, openMap, outDir, waitForSwitch } from "./common.ts";
+import {
+  check,
+  checkNoErrors,
+  checkThat,
+  collectErrors,
+  finish,
+  launch,
+  log,
+  openMap,
+  outDir,
+  waitForSwitch,
+} from "./common.ts";
 
 /** An RGB colour, 0 to 255 each. */
 type Rgb = readonly [number, number, number];
@@ -79,18 +90,33 @@ const EXPANDED: Rgb = [0xe4, 0x57, 0x2e];
 await page.screenshot({ path: `${OUT}/1-globe.png` });
 const globePins = await findPins(PIN);
 log("globe: pins found", globePins);
+check("globe: pins found", globePins.length >= 2, globePins.length);
 const [p1, p2] = globePins;
 if (!p1 || !p2) throw new Error("Fewer than two pins found on the globe");
 
 await page.mouse.click(p1.x, p1.y);
 await page.waitForTimeout(200);
-log("tap pin ->", await state());
-log("expanded-colour pins", await findPins(EXPANDED));
+const tapped = await state();
+check("tap pin: expands it", tapped.expanded.length === 1, tapped.expanded);
+// The pin's new texture can take a few frames to show: look again a few times.
+let expandedPins = await findPins(EXPANDED);
+for (let i = 0; i < 5 && expandedPins.length !== 1; i++) {
+  await page.waitForTimeout(300);
+  expandedPins = await findPins(EXPANDED);
+}
+checkThat("tap pin: one pin in the expanded colour", expandedPins.length, 1);
 await page.screenshot({ path: `${OUT}/2-expanded.png` });
 
-await page.mouse.click(40, 400);
+// Bottom left, clear of the dock's icon, the © and the pin's chips.
+const EMPTY = { x: 200, y: 700 };
+checkThat(
+  "the empty spot is on the map",
+  await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, EMPTY),
+  "CANVAS",
+);
+await page.mouse.click(EMPTY.x, EMPTY.y);
 await page.waitForTimeout(200);
-log("tap empty space ->", (await state()).expanded);
+checkThat("tap empty space: collapses", (await state()).expanded, []);
 
 // A drag that starts and ends on a pin must not expand it.
 await page.mouse.move(p2.x, p2.y);
@@ -99,7 +125,7 @@ await page.mouse.move(p2.x + 60, p2.y, { steps: 6 });
 await page.mouse.move(p2.x, p2.y, { steps: 6 });
 await page.mouse.up();
 await page.waitForTimeout(1500);
-log("drag ending on pin ->", (await state()).expanded);
+checkThat("drag ending on a pin: doesn't expand it", (await state()).expanded, []);
 
 // Pin on the back: put a location's antipode at the screen centre, so the location
 // sits right behind the globe there, expand another location, and tap the centre.
@@ -116,7 +142,7 @@ await moveCamera({
 await page.waitForTimeout(300);
 await page.mouse.click(640, 400);
 await page.waitForTimeout(200);
-log(`tap over back-side ${behind.id} ->`, (await state()).expanded);
+checkThat("tap over a pin on the back: not hit, collapses", (await state()).expanded, []);
 await page.screenshot({ path: `${OUT}/3-back-side.png` });
 
 // Switch to the flat map.
@@ -125,18 +151,18 @@ await moveCamera({ center: { lat: 50, lng: 10 } });
 await page.evaluate(() => window.__store.getState().toggleView());
 await page.waitForTimeout(800);
 await page.screenshot({ path: `${OUT}/4-mid-switch.png` });
-log("mid-switch pins", (await findPins(PIN)).length);
+check("mid-switch: pins shown", (await findPins(PIN)).length > 0);
 await waitForSwitch(page);
 await page.waitForTimeout(300);
 await page.screenshot({ path: `${OUT}/5-flat.png` });
 const flatPins = await findPins(PIN);
 log("flat: state", await state());
-log("flat: pins found", flatPins);
+check("flat: pins found", flatPins.length > 0, flatPins.length);
 const [flatPin] = flatPins;
 if (flatPin) {
   await page.mouse.click(flatPin.x, flatPin.y);
   await page.waitForTimeout(200);
-  log("flat: tap pin ->", (await state()).expanded);
+  check("flat: tap pin expands it", (await state()).expanded.length === 1);
 }
 
 // Zoomed out on the flat map: pins should keep their on-screen size.
@@ -145,8 +171,15 @@ await moveCamera({ altitude: 99 });
 await page.waitForTimeout(300);
 await page.screenshot({ path: `${OUT}/6-flat-zoomed-out.png` });
 log("flat zoomed out: state", await state());
-log("flat zoomed out: pins", await findPins(PIN));
+const outPins = await findPins(PIN);
+// The same size on screen: about as many pixels in each as at the closer zoom.
+const pixels = (pins: { n: number }[]) => Math.max(...pins.map((pin) => pin.n));
+check(
+  "flat zoomed out: pins keep their size",
+  outPins.length > 0 && Math.abs(pixels(outPins) - pixels(flatPins)) <= pixels(flatPins) * 0.2,
+  { out: outPins.map((pin) => pin.n), closer: flatPins.map((pin) => pin.n) },
+);
 
-log("console errors", errors);
+checkNoErrors(errors);
 console.log(`Screenshots in ${OUT}`);
-await browser.close();
+await finish(browser);

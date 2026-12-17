@@ -2,11 +2,14 @@
 // limits greying a button out, holding a button down, the flat map, and the keyboard.
 // The reset button between them, back to the default zoom: greyed out there, gliding
 // back on the globe and the flat map, and jumping with reduced motion.
-// Prints the store's altitude after each step and saves screenshots.
+// Checks the store's altitude after each step and saves screenshots.
 import {
+  check,
+  checkNoErrors,
+  checkThat,
   collectErrors,
+  finish,
   launch,
-  log,
   openMap,
   outDir,
   switchToggle,
@@ -55,38 +58,48 @@ const disabled = async () => ({
   reset: await zoomReset.getAttribute("aria-disabled"),
 });
 
-log("start", await state());
-log("start: disabled", await disabled());
+const near = (a: number, b: number, tolerance = 0.02) => Math.abs(a - b) <= tolerance;
+const NONE = { in: "false", out: "false" };
+checkThat("start", await state(), { altitude: 2 });
+checkThat("start: disabled", await disabled(), { ...NONE, reset: "true" });
 await page.screenshot({ path: `${OUT}/z1-start.png` });
 
 await zoomIn.tap();
 await reach(1);
-log("tap +: one step", await state());
+checkThat("tap +: one step", await state(), { altitude: 1 });
 await page.screenshot({ path: `${OUT}/z2-in.png` });
 
 await zoomOut.tap();
 await reach(2);
-log("tap −: one step back", await state());
+checkThat("tap −: one step back", await state(), { altitude: 2 });
 
 // Three quick taps add up, to 2 / 8, which the limit (0.3) stops short of.
 for (let i = 0; i < 3; i++) await zoomIn.tap();
 await reach(0.3);
 await landed();
-log("3 quick +: landed (at the limit?)", await state());
-log("disabled", await disabled());
+checkThat("3 quick +: landed at the limit", await state(), { altitude: 0.3 });
+checkThat("at the closest: + greyed out", await disabled(), {
+  in: "true",
+  out: "false",
+  reset: "false",
+});
 await page.screenshot({ path: `${OUT}/z3-closest.png` });
 
 // A tap on a greyed-out button does nothing. Forced: Playwright won't tap an aria-disabled button.
 await zoomIn.tap({ force: true });
 await page.waitForTimeout(300);
-log("tap + at limit", await state());
+checkThat("tap + at the limit does nothing", await state(), { altitude: 0.3 });
 
 // Four steps out from the closest reach the furthest, so − greys out after them.
 for (let i = 0; i < 4; i++) await zoomOut.tap();
 await reach(4);
 await landed();
-log("4 quick −: furthest", await state());
-log("disabled", await disabled());
+checkThat("4 quick −: furthest", await state(), { altitude: 4 });
+checkThat("at the furthest: − greyed out", await disabled(), {
+  in: "false",
+  out: "true",
+  reset: "false",
+});
 
 // Held down, + zooms in on its own until let go, and the release isn't also a tap.
 // With the mouse: Playwright's touchscreen can only tap.
@@ -102,14 +115,19 @@ await page.mouse.down();
 await page.waitForFunction((a) => window.__store.getState().altitude < a, before.altitude, {
   timeout: 5000,
 });
-log("hold +: moving", await state());
 await page.waitForTimeout(900);
-log("hold +: 1 s (zooming)", await state());
+const heldFor1s = (await state()).altitude;
+check("hold +: still zooming in after 1 s", heldFor1s < 1.5 && heldFor1s > 0.3, heldFor1s);
 await page.screenshot({ path: `${OUT}/z4-held.png` });
 await page.mouse.up();
 const letGo = await state();
 await landed();
-log("hold +: before / let go / stopped (right there)", [before, letGo, await state()]);
+const stopped = (await state()).altitude;
+check(
+  "hold +: stops right where it was let go",
+  stopped <= letGo.altitude && near(stopped, letGo.altitude, 0.05),
+  [before.altitude, letGo.altitude, stopped],
+);
 
 // Held to the limit, + greys out and stops there. Waits for it: frames are slow without a GPU.
 await page.mouse.down();
@@ -120,68 +138,138 @@ await page.waitForFunction(
 );
 await page.waitForTimeout(300);
 await page.mouse.up();
-log("hold + to the limit", await state());
-log("disabled", await disabled());
+checkThat("hold + to the limit", await state(), { altitude: 0.3 });
+checkThat("held to the limit: + greyed out", await disabled(), {
+  in: "true",
+  out: "false",
+  reset: "false",
+});
 
 // The reset button glides back to the default zoom, and greys out there.
 await zoomReset.tap();
 await page.waitForTimeout(100);
-log("reset: gliding (between the limit and 2)", await state());
+const gliding = (await state()).altitude;
+check("reset: gliding, between the limit and 2", gliding > 0.3 && gliding < 2, gliding);
 await reach(2);
 await landed();
-log("reset: back at the default", await state());
-log("disabled", await disabled());
+checkThat("reset: back at the default", await state(), { altitude: 2 });
+checkThat("reset: greyed out at the default", await disabled(), { ...NONE, reset: "true" });
 
 // On the flat map, with its own limits.
 await switchToggle(viewToggle(page), { touch: true });
 await waitForSwitch(page);
-log("flat: start", await state());
-log("flat: disabled", await disabled());
+const flatStart = (await state()).altitude;
+check(
+  "flat: starts further out than the globe's closest",
+  flatStart > 1 && flatStart < 2,
+  flatStart,
+);
+checkThat("flat: nothing greyed out", await disabled(), { ...NONE, reset: "false" });
 await zoomIn.tap();
 await landed();
-log("flat: tap +", await state());
+const flatIn = (await state()).altitude;
+check("flat: tap + halves the altitude", near(flatIn, flatStart / 2), [flatStart, flatIn]);
 await page.screenshot({ path: `${OUT}/z5-flat-in.png` });
 
 // From the keyboard.
 await zoomOut.focus();
 await page.keyboard.press("Enter");
 await landed();
-log("flat: Enter on −", await state());
+const flatOut = (await state()).altitude;
+check("flat: Enter on − doubles it back", near(flatOut, flatStart), flatOut);
 await page.screenshot({ path: `${OUT}/z6-focus.png` });
 await zoomReset.tap();
 await landed();
-log("flat: reset", await state());
-log("flat: disabled", await disabled());
+checkThat("flat: reset", await state(), { altitude: 2 });
+checkThat("flat: reset greyed out", await disabled(), { ...NONE, reset: "true" });
 
 // With reduced motion a tap jumps a step at once, and a hold zooms on after a moment.
+/** Waits until the camera rig has had a frame. */
+const nextFrame = () =>
+  page.evaluate(
+    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+  );
 await page.evaluate(() => window.__settings.getState().setSetting("reduceMotion", true));
 const reducedStart = (await state()).altitude;
 await zoomIn.tap();
-log("reduced: tap + (jumped at once)", [reducedStart, await state()]);
+// The jump comes on the next frame, from the camera rig.
+await nextFrame();
+checkThat("reduced: tap + jumps at once", [reducedStart, (await state()).altitude], [2, 1]);
 await landed();
-log("reduced: tap + settled (no drift)", await state());
+checkThat("reduced: tap + settled (no drift)", await state(), { altitude: 1 });
 // − this time: the tap left it at the closest zoom.
 const held = await zoomOut.boundingBox();
 if (!held) throw new Error("no − button");
 await page.mouse.move(held.x + held.width / 2, held.y + held.height / 2);
 await page.mouse.down();
+await nextFrame();
 const jumped = await state();
 await page.waitForTimeout(1500);
 const zooming = await state();
 await page.mouse.up();
 const releasedAt = await state();
 await landed();
-log("reduced: hold − (jump / held / let go / stopped dead)", [
-  jumped,
-  zooming,
-  releasedAt,
-  await state(),
-]);
+const stoppedDead = (await state()).altitude;
+check(
+  "reduced: hold − jumps, zooms on, and stops dead when let go",
+  jumped.altitude === 2 && zooming.altitude > 2 && near(stoppedDead, releasedAt.altitude, 1e-3),
+  [jumped.altitude, zooming.altitude, releasedAt.altitude, stoppedDead],
+);
 const beforeReset = await state();
 await zoomReset.tap();
-log("reduced: reset (jumped)", [beforeReset, await state()]);
+// The jump comes on the next frame, from the camera rig.
+await page.waitForTimeout(300);
+checkThat(
+  "reduced: reset jumps back",
+  [beforeReset.altitude > 2, (await state()).altitude],
+  [true, 2],
+);
+
+// A press while a 2D/3D cut fades out waits for the cut, then jumps a step from where
+// the cut lands. Followed in the page, frame by frame, from the switch on. The press is
+// Enter on +, sent in the page at once: a tap from here would come after the cut.
+const cutting = page.evaluate(
+  () =>
+    new Promise<{ start: number; fading: number[]; landing: number; waiting: boolean }>((done) => {
+      const store = window.__store;
+      const start = store.getState();
+      const arrivedAt = start.view === "globe" ? 1 : 0;
+      const fading: number[] = [];
+      const stop = store.subscribe((s) => {
+        if (s.morphProgress !== arrivedAt) return void fading.push(s.altitude);
+        stop();
+        // The press still waiting when the cut lands shows it came during the fade-out.
+        done({
+          start: start.altitude,
+          fading,
+          landing: s.altitude,
+          waiting: s.zoomMotion !== null,
+        });
+      });
+      start.toggleView();
+      const plus = document.querySelector<HTMLElement>(
+        'button[aria-label="Zoom ind"], button[aria-label="Zoom in"]',
+      );
+      if (!plus) throw new Error("No + button");
+      plus.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    }),
+);
+const cut = await cutting;
+await waitForSwitch(page);
+await landed();
+const afterCut = (await state()).altitude;
+check(
+  "reduced: a press during the cut waits it out",
+  cut.waiting && cut.fading.every((altitude) => altitude === cut.start),
+  cut,
+);
+check(
+  "reduced: … then jumps a step from where the cut lands",
+  near(afterCut, cut.landing / 2, 1e-3),
+  { landing: cut.landing, after: afterCut },
+);
 await page.evaluate(() => window.__settings.getState().setSetting("reduceMotion", false));
 
-log("console errors", errors);
+checkNoErrors(errors);
 console.log(`Screenshots in ${OUT}`);
-await browser.close();
+await finish(browser);

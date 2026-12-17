@@ -2,7 +2,18 @@
 // the bottom-left corner beside the open news drawer, in English, the news button
 // shutting the drawer and leaving the credits open, and the idle reset closing it. Also
 // checks the info panel no longer holds the developer credit. Saves a screenshot of each.
-import { collectErrors, forgetSaved, launch, log, openMap, outDir } from "./common.ts";
+import {
+  check,
+  checkNoErrors,
+  checkThat,
+  collectErrors,
+  finish,
+  forgetSaved,
+  launch,
+  log,
+  openMap,
+  outDir,
+} from "./common.ts";
 
 const OUT = outDir("credits");
 const browser = await launch();
@@ -36,34 +47,38 @@ const allCreditsFit = () =>
 // Danish or English, so the steps work in either language.
 const button = page.getByRole("button", { name: /^(kreditering|credits)$/i });
 
-log("closed at start", !(await panel.isVisible()));
+check("closed at start", !(await panel.isVisible()));
 await button.click();
-log("open", await panel.isVisible());
-log("news drawer left open", await newsOpen());
-log("all credits fit without scrolling", await allCreditsFit());
+check("open", await panel.isVisible());
+check("news drawer left open", await newsOpen());
+check("all credits fit without scrolling", await allCreditsFit());
 log("items", await panel.locator("dt").count());
 await shot("1-danish");
 
 await page.getByRole("button", { name: /english/i }).click();
-log("heading in English", await panel.getByRole("heading", { level: 2 }).textContent());
-log("all credits fit without scrolling", await allCreditsFit());
+checkThat(
+  "heading in English",
+  await panel.getByRole("heading", { level: 2 }).textContent(),
+  "Credits",
+);
+check("all credits fit without scrolling", await allCreditsFit());
 await shot("2-english");
 
 await page.getByRole("button", { name: /^(nyheder|news)$/i }).click();
 await page.waitForTimeout(800);
-log("news shut, credits still open", !(await newsOpen()) && (await panel.isVisible()));
+check("news shut, credits still open", !(await newsOpen()) && (await panel.isVisible()));
 await shot("3-news-shut");
 
 await panel.getByRole("button", { name: /^(luk|close)$/i }).click();
-log("closed by its close button", !(await panel.isVisible()));
+check("closed by its close button", !(await panel.isVisible()));
 
 await button.click();
 await page.evaluate(() => window.__store.getState().resetView());
-log("closed by the idle reset", !(await panel.isVisible()));
-log("news back after the idle reset", await newsOpen());
+check("closed by the idle reset", !(await panel.isVisible()));
+check("news back after the idle reset", await newsOpen());
 
 await page.getByRole("button", { name: /^information$/i }).click();
-log(
+check(
   "info panel without the developer credit",
   !(await page
     .locator("#info-panel")
@@ -72,6 +87,6 @@ log(
 );
 await shot("3-info-panel");
 
-log("console errors", errors);
+checkNoErrors(errors);
 console.log(`Screenshots in ${OUT}`);
-await browser.close();
+await finish(browser);

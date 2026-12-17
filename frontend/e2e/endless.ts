@@ -4,9 +4,11 @@
 // edge to a location, and the 2D/3D switch from where the map was dragged to, in both
 // directions. Saves screenshots, and logs the frame times of a drag with it on and off.
 import {
+  check,
+  checkNoErrors,
   collectErrors,
+  finish,
   launch,
-  log,
   openMap,
   outDir,
   switchToggle,
@@ -22,8 +24,7 @@ declare global {
 }
 
 const OUT = outDir("endless");
-// The real GPU, for the frame times.
-const browser = await launch({ gpu: true });
+const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 const errors = collectErrors(page);
 await openMap(page, 5000);
@@ -117,32 +118,42 @@ async function difference(a: Buffer, b: Buffer) {
 }
 const mapClip = () => page.screenshot({ clip: { x: 0, y: 90, width: 1480, height: 900 } });
 
+/** Further than this in one go means the map went round: with edges it stops at one. */
+const HALF_ROUND_DEG = 180;
+/** The share of the map's pixels a switch may change: none, but for a stray pixel. */
+const SAME_PICTURE = 0.001;
+/** Whether two longitudes are the same place. */
+const sameLng = (a: number, b: number) => Math.abs(a - b) < 0.5;
+
 await switchToggle(viewToggle(page));
 await waitForSwitch(page);
-log("off: dragged 12 times", await dragEast(12));
-log("off: stopped at the edge", await state());
+const offTrip = await dragEast(12);
+check("off: stops at the edge", offTrip.degrees < HALF_ROUND_DEG, offTrip);
 await shot("1-off-at-the-edge");
 
 await openAdvanced();
-log("off at start", (await endlessSwitch.getAttribute("aria-checked")) === "false");
+check("off at start", (await endlessSwitch.getAttribute("aria-checked")) === "false");
 await page.waitForTimeout(800);
 const beforeOn = await mapClip();
 await endlessSwitch.click();
 await page.waitForTimeout(800);
-log("pixels changed by switching it on", await difference(beforeOn, await mapClip()));
+const changedOn = await difference(beforeOn, await mapClip());
+check("switching it on keeps the picture", changedOn < SAME_PICTURE, changedOn);
 await shot("2-switched-on");
 await gear.click();
 
-log("on: dragged 12 times", await dragEast(12));
+const onTrip = await dragEast(12);
+check("on: drags on round the world", onTrip.degrees > 2 * HALF_ROUND_DEG, onTrip);
 const dragged = await state();
-log("on: centred on the camera", dragged.lng === dragged.centralMeridian);
+check("on: centred on the camera", dragged.lng === dragged.centralMeridian);
 await shot("3-dragged-round");
 
 // All the way out: every pixel of the map is on screen, and its edges are the screen's.
 await page.mouse.move(960, 540);
 for (let i = 0; i < 20; i++) await page.mouse.wheel(0, 400);
 await page.waitForTimeout(800);
-log("zoomed out: dragged 8 times", await dragEast(8));
+const outTrip = await dragEast(8);
+check("zoomed out: drags on round the world", outTrip.degrees > 2 * HALF_ROUND_DEG, outTrip);
 // Europe across the edge.
 await page.evaluate(() =>
   window.__store.setState((s) => ({ center: { lat: s.center.lat, lng: -170 } })),
@@ -159,7 +170,12 @@ const id = await page.evaluate(() => {
   return location.position;
 });
 await page.waitForTimeout(2500);
-log("flew over the edge to", { goal: id, at: await state() });
+const landed = await state();
+check(
+  "flew over the edge to it",
+  sameLng(landed.lng, id.lng) && Math.abs(landed.lat - id.lat) < 0.5,
+  { goal: id, at: landed },
+);
 await shot("5-flight");
 await page.evaluate(() => window.__store.getState().expandLocation(null));
 
@@ -174,12 +190,17 @@ for (let i = 0; i < 4; i++) await shot(`6-to-3d-${i}`);
 await waitForSwitch(page);
 await page.waitForTimeout(500);
 const onGlobe = await state();
-log("3D: same place", { before: beforeSwitch.lng, after: onGlobe.lng });
+check("3D: same place", sameLng(onGlobe.lng, beforeSwitch.lng), {
+  before: beforeSwitch.lng,
+  after: onGlobe.lng,
+});
 await switchToggle(viewToggle(page));
 await waitForSwitch(page);
 await page.waitForTimeout(500);
-log("2D: same place", { after: (await state()).lng });
-log("2D: drags on from there", await dragEast(4));
+const backFlat = (await state()).lng;
+check("2D: same place", sameLng(backFlat, beforeSwitch.lng), backFlat);
+const onwards = await dragEast(4);
+check("2D: drags on from there", onwards.degrees > 100, onwards);
 
 // Off again: the picture stays, and the map has edges 180° from where it was.
 await openAdvanced();
@@ -187,44 +208,60 @@ await page.waitForTimeout(800);
 const beforeOff = await mapClip();
 await endlessSwitch.click();
 await page.waitForTimeout(800);
-log("pixels changed by switching it off", await difference(beforeOff, await mapClip()));
+const changedOff = await difference(beforeOff, await mapClip());
+check("switching it off keeps the picture", changedOff < SAME_PICTURE, changedOff);
 await gear.click();
 const off = await state();
-log("off: dragged 12 times", await dragEast(12));
+const offAgain = await dragEast(12);
+check("off again: stops at an edge", offAgain.degrees < HALF_ROUND_DEG, offAgain);
 const edge = await state();
-log("off: kept its centre", off.centralMeridian === edge.centralMeridian);
+check("off: kept its centre", off.centralMeridian === edge.centralMeridian);
 
 // Switched on, zoomed out and dragged, then the idle reset: back on the globe, over the same spot.
 await page.evaluate(() => window.__store.getState().resetView());
 await waitForSwitch(page);
 await page.waitForTimeout(1500);
-log("idle reset", await state());
+const afterReset = await state();
+check(
+  "idle reset: the globe at the default zoom",
+  afterReset.view === "globe" && afterReset.altitude === 2,
+  afterReset,
+);
 
 // With reduced motion the switch is a cut. And the choice is kept over a reload.
 await openAdvanced();
 await endlessSwitch.click();
 await openMap(page, 4000);
 await openAdvanced();
-log("on after a reload", (await endlessSwitch.getAttribute("aria-checked")) === "true");
+check("on after a reload", (await endlessSwitch.getAttribute("aria-checked")) === "true");
 await panel.getByRole("button", { name: /^(tilbage|back)$/i }).click();
 await panel.getByRole("button", { name: /^(nulstil til standard|reset to defaults)$/i }).click();
 await panel
   .getByRole("button", { name: /^(avancerede indstillinger|advanced settings)$/i })
   .click();
-log("off after the reset", (await endlessSwitch.getAttribute("aria-checked")) === "false");
+check("off after the reset", (await endlessSwitch.getAttribute("aria-checked")) === "false");
 await endlessSwitch.click();
 await gear.click();
 await page.evaluate(() => window.__settings.getState().setSetting("reduceMotion", true));
 await page.evaluate(() => window.__store.getState().setPanelOpen("news", false));
 await switchToggle(viewToggle(page));
 await waitForSwitch(page);
-log("reduced motion: dragged 12 times", await dragEast(12));
+const reducedTrip = await dragEast(12);
+check(
+  "reduced motion: drags on round the world",
+  reducedTrip.degrees > 2 * HALF_ROUND_DEG,
+  reducedTrip,
+);
 const cutFrom = await state();
 await switchToggle(viewToggle(page));
 await waitForSwitch(page);
 await page.waitForTimeout(800);
-log("reduced motion, 3D: same place", { before: cutFrom.lng, after: (await state()).lng });
+const cutTo = (await state()).lng;
+check("reduced motion, 3D: same place", sameLng(cutTo, cutFrom.lng), {
+  before: cutFrom.lng,
+  after: cutTo,
+});
 
-log("console errors", errors);
+checkNoErrors(errors);
 console.log(`Screenshots in ${OUT}`);
-await browser.close();
+await finish(browser);

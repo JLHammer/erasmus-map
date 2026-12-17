@@ -4,7 +4,19 @@
 // button beside the clock, which keeps the real time; "Now" back to the real time; Escape and a
 // touch outside closing it; the clock and month in English; and the idle reset putting
 // the sky back. Saves a screenshot of each step.
-import { collectErrors, forgetSaved, launch, log, openMap, outDir, shiftClock } from "./common.ts";
+import {
+  check,
+  checkNoErrors,
+  checkThat,
+  collectErrors,
+  finish,
+  forgetSaved,
+  launch,
+  log,
+  openMap,
+  outDir,
+  shiftClock,
+} from "./common.ts";
 
 const OUT = outDir("calendar");
 const browser = await launch();
@@ -47,12 +59,16 @@ const closed = () =>
 /** What the button shows: the clock, and the sky's moment once one is picked. */
 const shownOnButton = () => button.innerText().then((text) => text.replace(/\s+/g, " "));
 
-log("clock at the real time (10.00, Thursday 3 December)", await shownOnButton());
-log("closed at start", !(await card.isVisible()));
+checkThat(
+  "clock at the real time (10.00, Thursday 3 December)",
+  await shownOnButton(),
+  "10.00 tors. d. 3. dec.",
+);
+check("closed at start", !(await card.isVisible()));
 await button.click();
-log("open", await card.isVisible());
-log("month shown", await card.locator("[aria-live]").textContent());
-log(
+check("open", await card.isVisible());
+checkThat("month shown", await card.locator("[aria-live]").textContent(), "december 2026");
+check(
   "Now disabled at the real time",
   await card.getByRole("button", { name: /^(nu|now)$/i }).isDisabled(),
 );
@@ -61,22 +77,30 @@ await shot("1-open");
 // Six months on, to midsummer.
 for (let i = 0; i < 6; i++)
   await card.getByRole("button", { name: /^(næste måned|next month)$/i }).click();
-log("month after six turns", await card.locator("[aria-live]").textContent());
+checkThat("month after six turns", await card.locator("[aria-live]").textContent(), "juni 2027");
 await card.getByRole("button", { name: /\b21\.? (juni|June) 2027(,|$)/i }).click();
-log("picked day keeps the time", await skyTime());
+checkThat("picked day keeps the time", await skyTime(), "2027-06-21 10:00");
 await card.locator('input[type="range"]').fill(String(12 * 60));
-log("picked midday", await skyTime());
-log("button shows the moment", await button.getAttribute("aria-label"));
-log("clock keeps the real time, with the picked day", await shownOnButton());
+checkThat("picked midday", await skyTime(), "2027-06-21 12:00");
+checkThat(
+  "button shows the moment",
+  await button.getAttribute("aria-label"),
+  "Vælg dato og tid for himlen. Klokken er 10.00. Himlen: mandag d. 21. juni, 12.00.",
+);
+checkThat(
+  "clock keeps the real time, with the picked day",
+  await shownOnButton(),
+  "10.00 man. d. 21. jun.",
+);
 await shot("2-midsummer-midday");
 
 await card.locator('input[type="range"]').fill(String(0));
-log("picked midnight", await skyTime());
+checkThat("picked midnight", await skyTime(), "2027-06-21 00:00");
 await shot("3-midsummer-midnight");
 
 await page.keyboard.press("Escape");
-log("closed by Escape", await closed());
-log("sky stays at the picked moment", (await offset()) !== 0);
+check("closed by Escape", await closed());
+check("sky stays at the picked moment", (await offset()) !== 0);
 await shot("4-closed-picked");
 
 // A touch outside closes it without counting as using the screen, like the one that folds
@@ -85,30 +109,35 @@ const lastTouch = () => page.evaluate(() => window.__store.getState().lastTouchA
 await button.click();
 const touchedAt = await lastTouch();
 await page.mouse.click(1600, 900);
-log("closed by a touch outside", await closed());
-log("that touch doesn't count", (await lastTouch()) === touchedAt);
+check("closed by a touch outside", await closed());
+check("that touch doesn't count", (await lastTouch()) === touchedAt);
 await page.mouse.click(1600, 900);
-log("the next touch does", (await lastTouch()) > touchedAt);
+check("the next touch does", (await lastTouch()) > touchedAt);
 
 await button.click();
 await card.getByRole("button", { name: /^(nu|now)$/i }).click();
-log("Now: back to the real time", (await offset()) === 0);
-log("month back to this one", await card.locator("[aria-live]").textContent());
+check("Now: back to the real time", (await offset()) === 0);
+checkThat(
+  "month back to this one",
+  await card.locator("[aria-live]").textContent(),
+  "december 2026",
+);
 
 // The language toggle is outside the card, so it closes it: open it again.
 await page.getByRole("button", { name: /english/i }).click();
 await closed();
 await button.click();
-log("month in English", await card.locator("[aria-live]").textContent());
-log("clock in English", await shownOnButton());
+checkThat("month in English", await card.locator("[aria-live]").textContent(), "December 2026");
+checkThat("clock in English", await shownOnButton(), "10:00 Thu 3 Dec");
 await shot("5-english");
 
 await card.getByRole("button", { name: /^(forrige år|previous year)$/i }).click();
 await card.getByRole("button", { name: /\b1 December 2025(,|$)/i }).click();
-log("a year back", await skyTime());
+const yearBack = await skyTime();
+check("a year back", yearBack.startsWith("2025-12-01 "), yearBack);
 await page.evaluate(() => window.__store.getState().resetView());
-log("idle reset: closed and back to now", (await closed()) && (await offset()) === 0);
+check("idle reset: closed and back to now", (await closed()) && (await offset()) === 0);
 
-log("console errors", errors);
+checkNoErrors(errors);
 console.log(`Screenshots in ${OUT}`);
-await browser.close();
+await finish(browser);

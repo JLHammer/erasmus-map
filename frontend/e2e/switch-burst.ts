@@ -2,7 +2,9 @@
 // limit, the equator, a panned flat map, and with the "Reduce motion" setting (a cut).
 import type { Settings } from "../src/lib/overlay/settings.ts";
 import {
+  checkNoErrors,
   collectErrors,
+  finish,
   launch,
   openMap,
   outDir,
@@ -12,7 +14,7 @@ import {
 } from "./common.ts";
 
 const OUT = outDir("switch-burst");
-const browser = await launch({ gpu: true });
+const browser = await launch();
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 const errors = collectErrors(page);
 await openMap(page, 6000); // texture, lines and Sanity data
@@ -90,6 +92,6 @@ await openMap(page, 5000);
 await shot("k-reduced-rest");
 await burst("l-reduced-to2d", 1.2);
 
-console.log("errors:", errors.length ? errors.slice(0, 10) : "none");
+checkNoErrors(errors);
 console.log(`Screenshots in ${OUT}`);
-await browser.close();
+await finish(browser);

@@ -13,8 +13,15 @@ The React app shown on the touchscreen: a 3D globe that unfolds into a flat map,
 | `npm run preview:profile` | Serves the profile build on the local network (`--host`), so the TV can open it          |
 | `npm run lint`            | Lints with oxlint                                                                        |
 | `npm test`                | Runs the unit tests (Vitest), and the component and hook tests in jsdom                  |
+| `npm run e2e`             | Runs every browser check in `e2e/` and prints a pass/fail table (below)                  |
 | `npm run e2e:<name>`      | Runs one browser check from `e2e/` against the dev server (see `package.json`)           |
 | `npm run perf`            | Measures frame times in a real browser and compares them with the last saved run (below) |
+
+## Browser checks
+
+Each script in `e2e/` drives Chrome through the app on the real graphics card and checks what it sees with `check` and `checkThat` (`e2e/common.ts`). A failed check prints a ✗, and the script ends with `CHECKS: n passed, m failed` and exits non-zero. `npm run e2e` runs them all one after another (or only the ones named: `npm run e2e -- dock pins`), starts the dev server if it isn't running, saves each script's output to `e2e/shots/<name>/output.log` and prints a table of the results.
+
+They expect the app on port 5173. Don't edit `src/` while they run: Vite reloads the page and the running check fails.
 
 ## Debug tools
 

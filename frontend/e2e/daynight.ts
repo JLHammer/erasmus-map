@@ -2,9 +2,10 @@
 // screenshots of the globe and the flat map, so the night side can be checked
 // without waiting for it. Pass a folder as the first argument to save elsewhere.
 import {
+  checkThat,
   collectErrors,
+  finish,
   launch,
-  log,
   openMap,
   outDir,
   shiftClock,
@@ -35,9 +36,9 @@ for (const [name, time] of Object.entries(TIMES)) {
   await waitForSwitch(page);
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}/${name}-flat.png` });
-  log(`${name} (${time}): errors`, errors);
+  checkThat(`${name} (${time}): no console errors`, errors, []);
   await page.context().close();
 }
 
 console.log(`Screenshots in ${OUT}`);
-await browser.close();
+await finish(browser);
