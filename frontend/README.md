@@ -12,7 +12,7 @@ The React app shown on the touchscreen: a 3D globe that unfolds into a flat map,
 | `npm run build:profile`   | Builds for production with the debug tools added, to `dist-profile/` (see below)         |
 | `npm run preview:profile` | Serves the profile build on the local network (`--host`), so the TV can open it          |
 | `npm run lint`            | Lints with oxlint                                                                        |
-| `npm test`                | Runs the unit tests (Vitest)                                                             |
+| `npm test`                | Runs the unit tests (Vitest), and the component and hook tests in jsdom                  |
 | `npm run e2e:<name>`      | Runs one browser check from `e2e/` against the dev server (see `package.json`)           |
 | `npm run perf`            | Measures frame times in a real browser and compares them with the last saved run (below) |
 
