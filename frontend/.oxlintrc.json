@@ -6,5 +6,16 @@
     "react/rules-of-hooks": "error",
     "react/only-export-components": ["warn", { "allowConstantExport": true }],
     "typescript/consistent-type-definitions": ["error", "interface"]
-  }
+  },
+  "overrides": [
+    {
+      // The scene changes three.js objects in place inside useFrame (a line's opacity,
+      // a shader's uniforms), as React Three Fiber intends: re-rendering React on every
+      // frame instead would be far too slow. The React Compiler's immutability rule
+      // reads that as changing a hook's value, so it's off here, and only here: the scene
+      // and the hook that makes its wide lines.
+      "files": ["src/scene/**", "src/hooks/useLineSegments.ts"],
+      "rules": { "react/immutability": "off" }
+    }
+  ]
 }
