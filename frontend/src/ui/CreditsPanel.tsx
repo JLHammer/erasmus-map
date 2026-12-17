@@ -22,8 +22,8 @@ import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import type { CreditId } from "../i18n/strings";
 import { besideNewsDrawer } from "../lib/overlay/newsDrawer";
-import { panelTouchHandlers } from "../lib/overlay/panelTouch";
 import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
+import { theme } from "../styles/theme";
 import { upperCaseHeading } from "../styles/upperCaseHeading";
 import { GithubIcon } from "./GithubIcon";
 import {
@@ -39,16 +39,13 @@ import {
 /** For the credits button's aria-controls. */
 export const CREDITS_PANEL_ID = "credits-panel";
 
-const close = () => useMapStore.getState().setCreditsOpen(false);
+const close = () => useMapStore.getState().setPanelOpen("credits", false);
 
 /** The developer's name, on its own line at the top. Not translated, so not in strings.ts. */
 const DEVELOPER_NAME = "Jens Tordenskjold Hammer";
 
 /** The developer's GitHub name. Plain text, not a link: on the kiosk a link would leave the map. */
 const GITHUB_NAME = "JLHammer";
-
-/** The credit icons' size. */
-const CREDIT_ICON_PX = 28;
 
 /** The icon before each credit's heading, so the list is quick to scan. */
 const CREDIT_ICONS: Record<CreditId, LucideIcon> = {
@@ -69,7 +66,7 @@ export function CreditsPanel() {
   if (!creditsOpen) return null;
 
   return (
-    <Frame as="aside" id={CREDITS_PANEL_ID} aria-labelledby={titleId} {...panelTouchHandlers}>
+    <Frame as="aside" id={CREDITS_PANEL_ID} aria-labelledby={titleId}>
       <CloseButton onClick={close} />
       <Scroller>
         {/* Only the title is beside the close button, so the rest can use the full width. */}
@@ -93,7 +90,7 @@ export function CreditsPanel() {
               return (
                 <Item key={item.id}>
                   <dt>
-                    <Icon size={CREDIT_ICON_PX} aria-hidden="true" />
+                    <Icon size={theme.iconPx.credit} aria-hidden="true" />
                     {item.title}
                   </dt>
                   <dd>

@@ -112,7 +112,7 @@ await panel.getByRole("button", { name: /^(nulstil til standard|reset to default
 log("saved after reset", await saved());
 await shot("7-reset", 1500);
 
-await page.evaluate(() => window.__store.getState().setInfoOpen(true));
+await page.evaluate(() => window.__store.getState().setPanelOpen("info", true));
 log("info panel closes it", !(await panel.isVisible()));
 
 await gear.click();
@@ -124,7 +124,8 @@ await page.evaluate(() => window.__store.getState().selectActivity(null));
 await gear.click();
 const one = await locationWith(page, 1);
 await page.evaluate(
-  ({ id, position }) => window.__store.getState().expandLocation(id, position, true),
+  ({ id, position }) =>
+    window.__store.getState().expandLocation(id, { flyTo: position, hasOneActivity: true }),
   one,
 );
 log("a one-activity location closes it", !(await panel.isVisible()));

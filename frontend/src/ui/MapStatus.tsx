@@ -21,10 +21,11 @@ import { contentStatus } from "../lib/overlay/contentStatus";
 import { MAP_CENTER_LEFT } from "../lib/overlay/newsDrawer";
 import { KEEP_CLEAR_ATTRIBUTE, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { darkGlass } from "../styles/darkGlass";
+import { theme } from "../styles/theme";
 
 const ICONS = {
-  error: <CloudOff size={20} aria-hidden="true" />,
-  empty: <MapPinOff size={20} aria-hidden="true" />,
+  error: <CloudOff size={theme.iconPx.status} aria-hidden="true" />,
+  empty: <MapPinOff size={theme.iconPx.status} aria-hidden="true" />,
 };
 
 export function MapStatus() {

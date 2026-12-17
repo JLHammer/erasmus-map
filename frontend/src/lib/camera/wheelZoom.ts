@@ -4,10 +4,10 @@
  * (ui/ScaleBar.tsx), which lies on the map: the wheel goes on zooming under it.
  *
  * Like the zoom buttons, it doesn't stop the idle spin. While a view switch runs (see
- * viewSwitch.ts), it does nothing.
+ * viewSwitch.ts), it does nothing. Plain logic: the two listeners write the altitude.
  */
 
-import { useMapStore } from "../../hooks/store/mapStore";
+import type { CameraState } from "../../types/map";
 import { isSwitching } from "./viewSwitch";
 import { trackpadPinchAltitude, wheelAltitude } from "./zoom";
 
@@ -22,13 +22,18 @@ function wheelDeltaY(event: WheelEvent) {
   return event.deltaY;
 }
 
-/** Zooms the map by one wheel event. Needs a listener that isn't passive. */
-export function zoomByWheel(event: WheelEvent) {
+/**
+ * The altitude one wheel event zooms to from `camera`'s, or null while a view switch
+ * runs. The caller writes it to the map store. Needs a listener that isn't passive.
+ */
+export function wheelZoomAltitude(
+  camera: Parameters<typeof isSwitching>[0] & Pick<CameraState, "altitude">,
+  event: WheelEvent,
+) {
   // The browser sends a trackpad pinch as wheel events with ctrlKey set.
   const trackpadPinch = event.ctrlKey;
   if (trackpadPinch) event.preventDefault(); // or the browser zooms the page
-  const s = useMapStore.getState();
-  if (isSwitching(s)) return;
+  if (isSwitching(camera)) return null;
   const zoom = trackpadPinch ? trackpadPinchAltitude : wheelAltitude;
-  s.setCamera({ altitude: zoom(s.altitude, wheelDeltaY(event)) });
+  return zoom(camera.altitude, wheelDeltaY(event));
 }

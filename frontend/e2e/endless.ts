@@ -27,7 +27,7 @@ const browser = await launch({ gpu: true });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 const errors = collectErrors(page);
 await openMap(page, 5000);
-await page.evaluate(() => window.__store.getState().setNewsOpen(false));
+await page.evaluate(() => window.__store.getState().setPanelOpen("news", false));
 
 const shot = (name: string) => page.screenshot({ path: `${OUT}/${name}.png` });
 const state = () =>
@@ -155,10 +155,7 @@ const id = await page.evaluate(() => {
   window.__store.setState((s) => ({ center: { lat: 30, lng: 170 }, altitude: s.altitude / 3 }));
   const location = window.__locations.find((l) => l.position.lng > -30 && l.position.lng < 0);
   if (!location) throw new Error("No location between 30° W and 0°");
-  window.__store.getState().expandLocation(location.id, {
-    lat: location.position.lat,
-    lng: location.position.lng,
-  });
+  window.__store.getState().expandLocation(location.id, { flyTo: { ...location.position } });
   return location.position;
 });
 await page.waitForTimeout(2500);
@@ -218,7 +215,7 @@ log("off after the reset", (await endlessSwitch.getAttribute("aria-checked")) ==
 await endlessSwitch.click();
 await gear.click();
 await page.evaluate(() => window.__settings.getState().setSetting("reduceMotion", true));
-await page.evaluate(() => window.__store.getState().setNewsOpen(false));
+await page.evaluate(() => window.__store.getState().setPanelOpen("news", false));
 await switchToggle(viewToggle(page));
 await waitForSwitch(page);
 log("reduced motion: dragged 12 times", await dragEast(12));

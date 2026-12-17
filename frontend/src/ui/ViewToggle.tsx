@@ -11,12 +11,13 @@ import styled from "styled-components";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
+import { theme } from "../styles/theme";
 import { Toggle } from "./Toggle";
 
 /** The two sides' icons: the flat map on the left, the globe on the right. */
 const VIEW_ICONS: [ReactNode, ReactNode] = [
-  <MapIcon key="flat" size={22} />,
-  <Earth key="globe" size={22} />,
+  <MapIcon key="flat" size={theme.iconPx.viewToggle} />,
+  <Earth key="globe" size={theme.iconPx.viewToggle} />,
 ];
 
 /**
@@ -26,7 +27,7 @@ const VIEW_ICONS: [ReactNode, ReactNode] = [
  */
 const switchView = () => {
   const s = useMapStore.getState();
-  s.claimTouch(performance.now(), true);
+  s.claimTouch({ onScene: true });
   s.toggleView();
 };
 

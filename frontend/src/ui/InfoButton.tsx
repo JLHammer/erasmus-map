@@ -6,24 +6,23 @@
 import { Info } from "lucide-react";
 import styled from "styled-components";
 
-import { useMapStore } from "../hooks/store/mapStore";
+import { isPanelOpen, useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { INFO_PANEL_ID } from "./InfoPanel";
 import { PanelButton } from "./PanelButton";
 
 export function InfoButton() {
-  const infoOpen = useMapStore((s) => s.infoOpen);
-  const toggleInfo = useMapStore((s) => s.toggleInfo);
+  const open = useMapStore((s) => isPanelOpen(s, "info"));
   const { t } = useLanguage();
 
   return (
     <Placed
       icon={Info}
       label={t.info}
-      open={infoOpen}
+      open={open}
       panelId={INFO_PANEL_ID}
-      onClick={toggleInfo}
+      onClick={() => useMapStore.getState().togglePanel("info")}
     />
   );
 }

@@ -6,24 +6,23 @@
 import { CirclePersonArmsSpread } from "lucide-react";
 import styled from "styled-components";
 
-import { useMapStore } from "../hooks/store/mapStore";
+import { isPanelOpen, useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { BUTTON_GAP_PX, ROUND_BUTTON_SIZE_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { ACCESSIBILITY_PANEL_ID } from "./AccessibilityPanel";
 import { PanelButton } from "./PanelButton";
 
 export function AccessibilityButton() {
-  const accessibilityOpen = useMapStore((s) => s.accessibilityOpen);
-  const toggleAccessibility = useMapStore((s) => s.toggleAccessibility);
+  const open = useMapStore((s) => isPanelOpen(s, "accessibility"));
   const { t } = useLanguage();
 
   return (
     <Placed
       icon={CirclePersonArmsSpread}
       label={t.settingGroups.accessibility}
-      open={accessibilityOpen}
+      open={open}
       panelId={ACCESSIBILITY_PANEL_ID}
-      onClick={toggleAccessibility}
+      onClick={() => useMapStore.getState().togglePanel("accessibility")}
     />
   );
 }

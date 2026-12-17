@@ -1,6 +1,6 @@
 /*
  * zoom.ts: types for the zoom buttons' movement (lib/camera/zoom.ts, lib/camera/zoomMotion.ts,
- * ui/ZoomButtons.tsx).
+ * ui/CameraControls.tsx). The camera rig steps both every frame, from the map store.
  */
 
 /** Which zoom button: closer or further away. */
@@ -20,4 +20,12 @@ export interface ZoomMotion {
   heldFor: number;
   /** How fast it slows down once let go, in zoom steps per second². */
   braking: number;
+}
+
+/** The reset button's glide back to the default zoom (resetZoomAltitude). */
+export interface ZoomGlide {
+  /** The altitude it started from: null until the camera is free to move. */
+  from: number | null;
+  /** Seconds into the glide. */
+  elapsed: number;
 }

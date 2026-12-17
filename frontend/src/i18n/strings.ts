@@ -23,7 +23,7 @@ export interface Strings {
   /** The 2D/3D toggle's label (for screen readers), which names the view it switches to. */
   switchToFlat: string;
   switchToGlobe: string;
-  /** The zoom buttons (ui/ZoomButtons.tsx): the group's label and each button's. */
+  /** The zoom buttons (ui/CameraControls.tsx): the group's label and each button's. */
   zoom: string;
   zoomIn: string;
   zoomOut: string;

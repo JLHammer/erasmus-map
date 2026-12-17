@@ -85,21 +85,10 @@ export function pinchAltitude(startAltitude: number, startSpread: number, spread
 }
 
 /**
- * How much one tap of a zoom button (ui/ZoomButtons.tsx) zooms: twice as close, or twice
+ * How much one tap of a zoom button (ui/CameraControls.tsx) zooms: twice as close, or twice
  * as far.
  */
 export const ZOOM_STEP = 2;
-
-/** The altitude one zoom-button press heads for, from `altitude`, inside the limits. */
-export function steppedAltitude(
-  altitude: number,
-  direction: ZoomDirection,
-  morph: number,
-  aspect: number,
-) {
-  const next = direction === "in" ? altitude / ZOOM_STEP : altitude * ZOOM_STEP;
-  return clampAltitude(next, morph, aspect);
-}
 
 /**
  * Leeway for "at the limit", so rounding in the camera rig doesn't leave a button half a
@@ -121,7 +110,7 @@ export function atZoomLimit(
 }
 
 /**
- * The default zoom, which the reset button (ui/ZoomButtons.tsx) and the idle reset go
+ * The default zoom, which the reset button (ui/CameraControls.tsx) and the idle reset go
  * back to: the globe's default altitude, on the flat map too, within the view's
  * limits. (A switch to the flat map can open it a little closer, so the map fills the
  * screen around a northern spot: lib/camera/viewSwitch.ts.)

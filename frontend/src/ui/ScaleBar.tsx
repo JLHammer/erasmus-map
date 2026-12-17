@@ -46,7 +46,7 @@ import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useMapScale } from "../hooks/store/useMapScale";
 import { useLanguage } from "../hooks/useLanguage";
-import { zoomByWheel } from "../lib/camera/wheelZoom";
+import { wheelZoomAltitude } from "../lib/camera/wheelZoom";
 import { FADE_IN_SECONDS, FADE_OUT_SECONDS } from "../lib/map/fade";
 import { scaleBarLength } from "../lib/map/mapScale";
 import { besideNewsDrawer, NEWS_DRAWER_SECONDS } from "../lib/overlay/newsDrawer";
@@ -64,7 +64,7 @@ import {
   scaleBarScreenY,
 } from "../lib/overlay/scaleBarPlace";
 import { darkGlass } from "../styles/darkGlass";
-import { focusRing } from "../styles/focusRing";
+import { pillSegment } from "../styles/pillSegment";
 import { theme } from "../styles/theme";
 import type { Vec2 } from "../types/map";
 
@@ -207,15 +207,21 @@ export function ScaleBar() {
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    element.addEventListener("wheel", zoomByWheel, { passive: false });
-    return () => element.removeEventListener("wheel", zoomByWheel);
+    // The wheel goes on zooming the map under it, as over the map itself (TouchControls).
+    const handleWheel = (event: WheelEvent) => {
+      const s = useMapStore.getState();
+      const altitude = wheelZoomAltitude(s, event);
+      if (altitude !== null) s.setCamera({ altitude });
+    };
+    element.addEventListener("wheel", handleWheel, { passive: false });
+    return () => element.removeEventListener("wheel", handleWheel);
   }, []);
 
   // Switched off, it lies flat in its first corner again once it has faded out.
   useEffect(() => {
     if (on) return;
     const timer = setTimeout(
-      () => useMapStore.getState().resetScaleBar(true),
+      () => useMapStore.getState().resetScaleBar({ layFlat: true }),
       FADE_OUT_SECONDS * 1000,
     );
     return () => clearTimeout(timer);
@@ -262,7 +268,7 @@ export function ScaleBar() {
 
   const FlipIcon = vertical ? ArrowLeftRight : ArrowUpDown;
   const Grip = vertical ? GripHorizontal : GripVertical;
-  const iconSize = theme.scaleBarPx.buttonIcon;
+  const iconSize = theme.iconPx.scaleBarButton;
 
   return (
     <Placed
@@ -283,7 +289,7 @@ export function ScaleBar() {
       {...(on ? { [KEEP_CLEAR_ATTRIBUTE]: "" } : {})}
     >
       <GripMark $vertical={vertical} aria-hidden="true">
-        <Grip size={theme.scaleBarPx.grip} />
+        <Grip size={theme.iconPx.scaleBarGrip} />
       </GripMark>
       <Scale
         $vertical={vertical}
@@ -545,48 +551,9 @@ const ButtonDivider = styled.span<{ $vertical: boolean }>`
 
 /** Fills the bar's height and lights up under the finger, like the zoom pill's buttons. */
 const Button = styled.button`
-  display: grid;
-  place-items: center;
+  ${pillSegment}
   /* The same square either way the bar lies. */
   flex: none;
   width: ${({ theme }) => theme.scaleBarPx.button}px;
   height: ${({ theme }) => theme.scaleBarPx.button}px;
-  border: none;
-  background-color: transparent;
-  color: ${({ theme }) => theme.colors.text};
-  cursor: pointer;
-  transition:
-    background-color 0.25s ease-out,
-    color 0.25s ease-out;
-
-  svg {
-    transition: transform 0.2s ease-out;
-  }
-
-  @media (hover: hover) {
-    &:hover:not([aria-disabled="true"]) {
-      background-color: ${({ theme }) => theme.colors.text};
-      color: ${({ theme }) => theme.colors.background};
-    }
-  }
-
-  /* Lights up at once and presses in, and stays lit while held. */
-  &:active:not([aria-disabled="true"]) {
-    background-color: ${({ theme }) => theme.colors.text};
-    color: ${({ theme }) => theme.colors.background};
-    transition-duration: 0s;
-
-    svg {
-      transform: scale(0.85);
-      transition-duration: 0.06s;
-    }
-  }
-
-  &[aria-disabled="true"] {
-    color: ${({ theme }) => theme.colors.disabled};
-    cursor: default;
-  }
-
-  /* Inside the bar, as overflow: hidden would clip an outline outside it. */
-  ${focusRing(-4)}
 `;

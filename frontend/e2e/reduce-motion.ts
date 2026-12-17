@@ -123,7 +123,7 @@ for (const on of [false, true]) {
 
   await page.evaluate(() => {
     // The news panel covers the left dock.
-    window.__store.getState().setNewsOpen(false);
+    window.__store.getState().setPanelOpen("news", false);
     window.__store.getState().setDockOpen("left", true);
     window.__store.getState().setDockOpen("right", true);
   });

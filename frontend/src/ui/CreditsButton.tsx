@@ -7,7 +7,7 @@
 import { Copyright } from "lucide-react";
 import styled from "styled-components";
 
-import { useMapStore } from "../hooks/store/mapStore";
+import { isPanelOpen, useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { besideNewsDrawer } from "../lib/overlay/newsDrawer";
 import { SCREEN_MARGIN_PX } from "../lib/overlay/placement";
@@ -15,17 +15,16 @@ import { CREDITS_PANEL_ID } from "./CreditsPanel";
 import { PanelButton } from "./PanelButton";
 
 export function CreditsButton() {
-  const creditsOpen = useMapStore((s) => s.creditsOpen);
-  const toggleCredits = useMapStore((s) => s.toggleCredits);
+  const open = useMapStore((s) => isPanelOpen(s, "credits"));
   const { t } = useLanguage();
 
   return (
     <Placed
       icon={Copyright}
       label={t.credits}
-      open={creditsOpen}
+      open={open}
       panelId={CREDITS_PANEL_ID}
-      onClick={toggleCredits}
+      onClick={() => useMapStore.getState().togglePanel("credits")}
     />
   );
 }

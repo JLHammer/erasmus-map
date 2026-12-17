@@ -19,16 +19,14 @@ import { useLanguage } from "../hooks/useLanguage";
 import { DOCK_ATTRIBUTE, dockButtonId, dockId, INSTANT_TRANSITION } from "../lib/overlay/dock";
 import { besideNewsDrawer } from "../lib/overlay/newsDrawer";
 import {
+  DOCK_ICON_EDGE_PX,
   KEEP_CLEAR_ATTRIBUTE,
   ROUND_BUTTON_SIZE_PX,
-  SCREEN_MARGIN_PX,
 } from "../lib/overlay/placement";
 import { dockKeys } from "../lib/overlay/settings";
 import { focusRing } from "../styles/focusRing";
+import { theme } from "../styles/theme";
 import type { DockSide } from "../types/settings";
-
-/** How much closer to the edge than the corner buttons it sits. */
-const CLOSER_PX = 8;
 
 const FADE = { duration: 0.15 };
 
@@ -67,7 +65,7 @@ export function DockButton({ side }: { side: DockSide }) {
           exit={{ opacity: 0 }}
           transition={reduceMotion ? INSTANT_TRANSITION : FADE}
         >
-          <Icon size={26} aria-hidden="true" />
+          <Icon size={theme.iconPx.dock} aria-hidden="true" />
         </Button>
       )}
     </AnimatePresence>
@@ -85,8 +83,8 @@ const Button = styled(motion.button)<{ $side: DockSide }>`
   top: 50%;
   ${({ $side }) =>
     $side === "left"
-      ? `left: ${besideNewsDrawer(SCREEN_MARGIN_PX - CLOSER_PX)};`
-      : `right: ${SCREEN_MARGIN_PX - CLOSER_PX}px;`}
+      ? `left: ${besideNewsDrawer(DOCK_ICON_EDGE_PX)};`
+      : `right: ${DOCK_ICON_EDGE_PX}px;`}
   /* Centred with a margin, not a transform: the press uses the transform. */
   margin-top: -${ROUND_BUTTON_SIZE_PX / 2}px;
   display: grid;

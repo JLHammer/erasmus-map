@@ -20,6 +20,13 @@ import type { DockSide } from "../../types/settings";
 /** A motion transition that ends at once: the docks' animations with reduced motion on. */
 export const INSTANT_TRANSITION = { duration: 0 };
 
+/** How a dock unfolds out of its icon, and the sky calendar out of its button. */
+const UNFOLD_TRANSITION = { duration: 0.2, ease: "easeOut" as const };
+
+/** The unfold's transition: at once with reduced motion. */
+export const unfoldTransition = (reduceMotion: boolean) =>
+  reduceMotion ? INSTANT_TRANSITION : UNFOLD_TRANSITION;
+
 /**
  * Marks the docks and their icons in the page, with the side as its value. A touch on
  * them doesn't close the other dock (ui/Dock.tsx), and one outside them closes them

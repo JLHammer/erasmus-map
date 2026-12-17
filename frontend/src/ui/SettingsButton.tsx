@@ -6,24 +6,23 @@
 import { Settings } from "lucide-react";
 import styled from "styled-components";
 
-import { useMapStore } from "../hooks/store/mapStore";
+import { isPanelOpen, useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { PanelButton } from "./PanelButton";
 import { SETTINGS_PANEL_ID } from "./SettingsPanel";
 
 export function SettingsButton() {
-  const settingsOpen = useMapStore((s) => s.settingsOpen);
-  const toggleSettings = useMapStore((s) => s.toggleSettings);
+  const open = useMapStore((s) => isPanelOpen(s, "settings"));
   const { t } = useLanguage();
 
   return (
     <Placed
       icon={Settings}
       label={t.settings}
-      open={settingsOpen}
+      open={open}
       panelId={SETTINGS_PANEL_ID}
-      onClick={toggleSettings}
+      onClick={() => useMapStore.getState().togglePanel("settings")}
     />
   );
 }

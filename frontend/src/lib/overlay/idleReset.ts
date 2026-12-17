@@ -36,11 +36,9 @@ export interface ResetState
       | "view"
       | "expandedLocationIds"
       | "selectedActivityId"
-      | "infoOpen"
+      | "rightPanel"
       | "newsOpen"
       | "newsItemId"
-      | "settingsOpen"
-      | "accessibilityOpen"
       | "creditsOpen"
       | "docksOpen"
       | "calendarOpen"
@@ -61,7 +59,7 @@ export const NIGHTLY_RELOAD_HOUR = 4;
  * What the idle reset should do once the screen has been left alone long enough:
  * - "wait": something still moves (a flight, a switch, a glide) or a dock is open. Ask again.
  * - "reset": a panel, the view, the zoom, the sky's time, the scale bar's place or the
- *   spin switch differs from how the screen starts. Where the globe faces doesn't count.
+ *   idle spin setting differs from how the screen starts. Where the globe faces doesn't count.
  * - "none": they already are as the screen starts.
  *
  * `spinOn`: the idleSpin setting, which the reset switches back on.
@@ -79,11 +77,9 @@ export function idleResetAction(s: ResetState, spinOn: boolean): "wait" | "reset
     s.view !== "globe" ||
     s.expandedLocationIds.length > 0 ||
     s.selectedActivityId !== null ||
-    s.infoOpen ||
+    s.rightPanel !== null ||
     !s.newsOpen ||
     s.newsItemId !== null ||
-    s.settingsOpen ||
-    s.accessibilityOpen ||
     s.creditsOpen ||
     s.calendarOpen ||
     s.skyTimeOffsetMs !== 0 ||

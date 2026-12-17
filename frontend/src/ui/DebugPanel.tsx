@@ -21,7 +21,6 @@ import {
   SEAM_WIDTH_PX,
   TAP_TARGET_FILL_OPACITY,
 } from "../lib/debugOverlays";
-import { panelTouchHandlers } from "../lib/overlay/panelTouch";
 import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { formatUptime } from "../lib/specs";
 import { pillButton } from "../styles/pillButton";
@@ -56,7 +55,7 @@ export function DebugPanel() {
   if (!on || rightSideTaken) return null;
 
   return (
-    <Frame as="aside" id={DEBUG_PANEL_ID} aria-labelledby={titleId} {...panelTouchHandlers}>
+    <Frame as="aside" id={DEBUG_PANEL_ID} aria-labelledby={titleId}>
       <Header>
         <Title id={titleId}>{t.debug.mode}</Title>
         <Tools>

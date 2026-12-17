@@ -24,7 +24,7 @@ import { useGesture } from "@use-gesture/react";
 import { useMapStore } from "../hooks/store/mapStore";
 import { panCenter, releaseVelocity, STILL, TAP_SLOP_PX } from "../lib/camera/controls";
 import { isSwitching } from "../lib/camera/viewSwitch";
-import { zoomByWheel } from "../lib/camera/wheelZoom";
+import { wheelZoomAltitude } from "../lib/camera/wheelZoom";
 import { pinchAltitude } from "../lib/camera/zoom";
 import { easedMorph } from "../lib/map/morph";
 
@@ -66,7 +66,8 @@ export function TouchControls() {
         if (pinching) return cancel();
         if (tap) return;
         const s = useMapStore.getState();
-        if (s.closingTouch && Math.hypot(mx, my) > TAP_SLOP_PX) s.claimTouch(event.timeStamp, true);
+        if (s.closingTouch && Math.hypot(mx, my) > TAP_SLOP_PX)
+          s.claimTouch({ at: event.timeStamp, onScene: true });
         if (isSwitching(s)) return;
         s.setCamera({
           center: panCenter(s.center, dx, dy, s.altitude, easedMorph(s), viewportHeight),
@@ -77,7 +78,7 @@ export function TouchControls() {
       // Altitude follows the fingers from where the pinch started, so the ground scales with them.
       onPinch: ({ event, da: [spread], first, memo }) => {
         const s = useMapStore.getState();
-        if (s.closingTouch) s.claimTouch(event.timeStamp, true);
+        if (s.closingTouch) s.claimTouch({ at: event.timeStamp, onScene: true });
         if (isSwitching(s)) return; // no memo, so a pinch still going afterwards starts afresh
         const start: { altitude: number; spread: number } =
           first || !memo ? { altitude: s.altitude, spread } : memo;
@@ -85,7 +86,11 @@ export function TouchControls() {
         return start;
       },
 
-      onWheel: ({ event }) => zoomByWheel(event),
+      onWheel: ({ event }) => {
+        const s = useMapStore.getState();
+        const altitude = wheelZoomAltitude(s, event);
+        if (altitude !== null) s.setCamera({ altitude });
+      },
     },
     {
       target,

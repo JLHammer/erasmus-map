@@ -10,7 +10,7 @@ import { Newspaper } from "lucide-react";
 import styled from "styled-components";
 
 import { useNews } from "../hooks/queries/useNews";
-import { useMapStore } from "../hooks/store/mapStore";
+import { isPanelOpen, useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
 import { besideNewsDrawer } from "../lib/overlay/newsDrawer";
 import { SCREEN_MARGIN_PX } from "../lib/overlay/placement";
@@ -18,8 +18,7 @@ import { NEWS_PANEL_ID } from "./NewsPanel";
 import { PanelButton } from "./PanelButton";
 
 export function NewsButton() {
-  const newsOpen = useMapStore((s) => s.newsOpen);
-  const toggleNews = useMapStore((s) => s.toggleNews);
+  const open = useMapStore((s) => isPanelOpen(s, "news"));
   const { data: news } = useNews();
   const { t } = useLanguage();
 
@@ -29,9 +28,9 @@ export function NewsButton() {
     <Placed
       icon={Newspaper}
       label={t.news}
-      open={newsOpen}
+      open={open}
       panelId={NEWS_PANEL_ID}
-      onClick={toggleNews}
+      onClick={() => useMapStore.getState().togglePanel("news")}
     />
   );
 }

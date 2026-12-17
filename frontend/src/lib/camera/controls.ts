@@ -101,7 +101,7 @@ export function clampSpot(
 export const STILL: Readonly<Vec2> = Object.freeze({ x: 0, y: 0 });
 
 /**
- * Longest step one frame of camera movement may take (CameraRig, ZoomButtons), so the
+ * Longest step one frame of camera movement may take (CameraRig), so the
  * first frame after a stall (e.g. a hidden tab) doesn't jump.
  */
 export const MAX_FRAME_SECONDS = 0.1;

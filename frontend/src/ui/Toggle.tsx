@@ -7,7 +7,12 @@
 import { useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import styled from "styled-components";
 
-import { KEEP_CLEAR_ATTRIBUTE, ROUND_BUTTON_SIZE_PX } from "../lib/overlay/placement";
+import {
+  KEEP_CLEAR_ATTRIBUTE,
+  ROUND_BUTTON_SIZE_PX,
+  TOGGLE_KNOB_INSET_PX,
+  TOGGLE_OPTION_WIDTH_PX,
+} from "../lib/overlay/placement";
 import {
   DRAG_SLOP_PX,
   dragKnob,
@@ -17,10 +22,6 @@ import {
   tapSide,
 } from "../lib/overlay/toggle";
 import { darkGlass } from "../styles/darkGlass";
-
-/** One side's width, and the space round the knob. */
-const OPTION_WIDTH_PX = 44;
-const KNOB_INSET_PX = 4;
 
 /** A press on the toggle, from the finger landing until it lifts. */
 interface Press {
@@ -39,7 +40,7 @@ function optionX(event: MouseEvent<HTMLElement>) {
   const track = event.currentTarget;
   const rect = track.getBoundingClientRect();
   const scale = rect.width / track.offsetWidth;
-  return (event.clientX - rect.left) / scale - track.clientLeft - KNOB_INSET_PX;
+  return (event.clientX - rect.left) / scale - track.clientLeft - TOGGLE_KNOB_INSET_PX;
 }
 
 interface ToggleProps {
@@ -67,7 +68,7 @@ export function Toggle({ options, onRight, label, lang, onToggle, className }: T
    * The option the knob is over: its text or icon is the dark one, also before the finger
    * lifts.
    */
-  const overRight = dragging ? dragSide(knob, OPTION_WIDTH_PX) : onRight;
+  const overRight = dragging ? dragSide(knob, TOGGLE_OPTION_WIDTH_PX) : onRight;
 
   const handlePointerDown = (event: PointerEvent<HTMLButtonElement>) => {
     // One finger at a time, and only the mouse's main button.
@@ -76,7 +77,7 @@ export function Toggle({ options, onRight, label, lang, onToggle, className }: T
     press.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
-      grab: grabPoint(optionX(event), onRight, OPTION_WIDTH_PX),
+      grab: grabPoint(optionX(event), onRight, TOGGLE_OPTION_WIDTH_PX),
     };
     wasDrag.current = false;
   };
@@ -86,7 +87,7 @@ export function Toggle({ options, onRight, label, lang, onToggle, className }: T
     if (held?.pointerId !== event.pointerId) return;
     if (!wasDrag.current && Math.abs(event.clientX - held.startX) < DRAG_SLOP_PX) return;
     wasDrag.current = true;
-    setKnob(dragKnob(optionX(event), held.grab, OPTION_WIDTH_PX));
+    setKnob(dragKnob(optionX(event), held.grab, TOGGLE_OPTION_WIDTH_PX));
   };
 
   /**
@@ -99,8 +100,8 @@ export function Toggle({ options, onRight, label, lang, onToggle, className }: T
     press.current = null;
     if (!wasDrag.current) return;
     setKnob(null);
-    const knobLeft = dragKnob(optionX(event), held.grab, OPTION_WIDTH_PX);
-    if (dragSide(knobLeft, OPTION_WIDTH_PX) !== onRight) onToggle();
+    const knobLeft = dragKnob(optionX(event), held.grab, TOGGLE_OPTION_WIDTH_PX);
+    if (dragSide(knobLeft, TOGGLE_OPTION_WIDTH_PX) !== onRight) onToggle();
   };
 
   /** The browser took the touch over: the knob slides back without switching. */
@@ -117,7 +118,7 @@ export function Toggle({ options, onRight, label, lang, onToggle, className }: T
       return;
     }
     if (wasDrag.current) return;
-    if (tapSide(optionX(event), OPTION_WIDTH_PX) !== onRight) onToggle();
+    if (tapSide(optionX(event), TOGGLE_OPTION_WIDTH_PX) !== onRight) onToggle();
   };
 
   return (
@@ -137,7 +138,7 @@ export function Toggle({ options, onRight, label, lang, onToggle, className }: T
     >
       <Knob
         aria-hidden="true"
-        style={{ transform: `translateX(${knob ?? knobRest(onRight, OPTION_WIDTH_PX)}px)` }}
+        style={{ transform: `translateX(${knob ?? knobRest(onRight, TOGGLE_OPTION_WIDTH_PX)}px)` }}
         $dragging={dragging}
       />
       <Option $active={!overRight} aria-hidden="true">
@@ -155,7 +156,7 @@ const Track = styled.button`
   position: relative;
   display: flex;
   height: ${ROUND_BUTTON_SIZE_PX}px;
-  padding: 0 ${KNOB_INSET_PX}px;
+  padding: 0 ${TOGGLE_KNOB_INSET_PX}px;
   border: 1px solid ${({ theme }) => theme.colors.controlBorder};
   border-radius: ${({ theme }) => theme.radiusPx.pill}px;
   /* Dark glass, like the round buttons, so the dimmed option reads over a bright map. */
@@ -184,10 +185,10 @@ const Track = styled.button`
  */
 const Knob = styled.span<{ $dragging: boolean }>`
   position: absolute;
-  top: ${KNOB_INSET_PX - 1}px;
-  bottom: ${KNOB_INSET_PX - 1}px;
-  left: ${KNOB_INSET_PX}px;
-  width: ${OPTION_WIDTH_PX}px;
+  top: ${TOGGLE_KNOB_INSET_PX - 1}px;
+  bottom: ${TOGGLE_KNOB_INSET_PX - 1}px;
+  left: ${TOGGLE_KNOB_INSET_PX}px;
+  width: ${TOGGLE_OPTION_WIDTH_PX}px;
   border-radius: ${({ theme }) => theme.radiusPx.pill}px;
   background-color: ${({ theme }) => theme.colors.text};
   transition: transform ${({ $dragging }) => ($dragging ? "0.06s" : "0.2s")} ease-out;
@@ -201,7 +202,7 @@ const Option = styled.span<{ $active: boolean }>`
   position: relative;
   display: grid;
   place-items: center;
-  width: ${OPTION_WIDTH_PX}px;
+  width: ${TOGGLE_OPTION_WIDTH_PX}px;
   color: ${({ theme, $active }) => ($active ? theme.colors.background : theme.colors.text)};
   /* Dimmed as a whole: a see-through colour would show where an icon's lines overlap. */
   opacity: ${({ $active }) => ($active ? 1 : 0.7)};

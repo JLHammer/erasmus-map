@@ -57,7 +57,7 @@ describe("the settings list", () => {
       "scaleBar",
     ]);
     expect(DOCK_KEYS.right).toEqual(["clouds", "sun", "moon", "stars", "heatmap", "sunTime"]);
-    expect(SETTINGS.idleSpin.place).toBe("zoomButtons");
+    expect(SETTINGS.idleSpin.place).toBe("cameraControls");
     expect(settingGroups("main")).toEqual([
       { group: "map", keys: ["mapBrightness", "oceanBrightness"] },
       { group: "graticule", keys: ["graticuleSpecial"] },

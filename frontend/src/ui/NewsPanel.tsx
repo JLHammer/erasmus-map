@@ -20,7 +20,6 @@ import { useLanguage } from "../hooks/useLanguage";
 import { formatDate } from "../lib/content/dates";
 import { plainText } from "../lib/content/richText";
 import { NEWS_DRAWER_MIN_SCREEN_PX, NEWS_DRAWER_WIDTH_PX } from "../lib/overlay/newsDrawer";
-import { panelTouchHandlers } from "../lib/overlay/panelTouch";
 import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import type { NewsItem } from "../sanity/groq/news";
 import { imageUrl } from "../sanity/image";
@@ -65,7 +64,6 @@ export function NewsPanel() {
       $open={newsOpen}
       // Shut, it's out of sight and out of reach of the keyboard and screen readers.
       inert={!newsOpen}
-      {...panelTouchHandlers}
     >
       {/* Keyed, so each view starts scrolled to the top. */}
       {item ? <NewsArticle key={item._id} item={item} /> : <NewsList key="list" news={news} />}

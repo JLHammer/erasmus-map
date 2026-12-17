@@ -39,9 +39,9 @@ const snapshot = () =>
     const s = window.__store.getState();
     return {
       view: s.view,
-      info: s.infoOpen,
+      info: s.rightPanel === "info",
       news: s.newsOpen,
-      settings: s.settingsOpen,
+      settings: s.rightPanel === "settings",
       calendar: s.calendarOpen,
       skyOffset: s.skyTimeOffsetMs,
       docks: s.docksOpen,
@@ -64,7 +64,7 @@ await store(() => window.__store.getState().setCamera({ center: { lat: 40, lng: 
 await page.waitForTimeout(500);
 await store(() => {
   const s = window.__store.getState();
-  s.setInfoOpen(true);
+  s.setPanelOpen("info", true);
   s.setCalendarOpen(true);
   s.setSkyTime(new Date(2027, 5, 21, 12, 0));
 });
@@ -92,15 +92,15 @@ log("sky calendar closed, sky back to now", !reset.calendar && reset.skyOffset =
 await page.screenshot({ path: `${OUT}/after-reset.png` });
 
 // Once per quiet spell: something opened without a touch stays open.
-await store(() => window.__store.getState().setSettingsOpen(true));
+await store(() => window.__store.getState().setPanelOpen("settings", true));
 await page.waitForTimeout(2500);
 log("only once: settings still open", (await snapshot()).settings);
 
 // Not while a dock is open; once it has closed by itself, the reset follows.
 await store(() => {
   const s = window.__store.getState();
-  s.setSettingsOpen(false);
-  s.setNewsOpen(false);
+  s.setPanelOpen("settings", false);
+  s.setPanelOpen("news", false);
   s.setDockOpen("right", true);
 });
 await idleFor(PAST_RESET_MS);
@@ -154,10 +154,7 @@ nightPage.on("framenavigated", (frame) => {
   if (frame === nightPage.mainFrame()) reloadedAt ??= Date.now();
 });
 const keepTouching = setInterval(
-  () =>
-    nightPage
-      .evaluate(() => window.__store?.getState().noteTouch(performance.now()))
-      .catch(() => {}),
+  () => nightPage.evaluate(() => window.__store?.getState().claimTouch()).catch(() => {}),
   1000,
 );
 const startedAt = Date.now();

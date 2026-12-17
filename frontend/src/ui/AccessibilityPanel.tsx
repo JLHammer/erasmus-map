@@ -11,31 +11,31 @@ import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { panelTouchHandlers } from "../lib/overlay/panelTouch";
 import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { ACCESSIBILITY_KEYS } from "../lib/overlay/settings";
+import { theme } from "../styles/theme";
 import { CloseButton, Content, Panel, Scroller, Title } from "./Panel";
 import { SettingSwitch } from "./SettingSwitch";
 
 /** For the accessibility button's aria-controls. */
 export const ACCESSIBILITY_PANEL_ID = "accessibility-panel";
 
-const close = () => useMapStore.getState().setAccessibilityOpen(false);
+const close = () => useMapStore.getState().setPanelOpen("accessibility", false);
 
 export function AccessibilityPanel() {
-  const accessibilityOpen = useMapStore((s) => s.accessibilityOpen);
+  const accessibilityOpen = useMapStore((s) => s.rightPanel === "accessibility");
   const { t } = useLanguage();
   const titleId = useId();
 
   if (!accessibilityOpen) return null;
 
   return (
-    <Frame as="aside" id={ACCESSIBILITY_PANEL_ID} aria-labelledby={titleId} {...panelTouchHandlers}>
+    <Frame as="aside" id={ACCESSIBILITY_PANEL_ID} aria-labelledby={titleId}>
       <CloseButton onClick={close} />
       <Scroller>
         <Content $clearCloseButton>
           <IconTitle id={titleId}>
-            <CirclePersonArmsSpread size={24} aria-hidden="true" />
+            <CirclePersonArmsSpread size={theme.iconPx.panelTitle} aria-hidden="true" />
             {t.settingGroups.accessibility}
           </IconTitle>
           <Switches>

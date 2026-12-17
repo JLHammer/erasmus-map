@@ -44,7 +44,7 @@ await openMap(page, 4000, { spin: true });
 await forgetSaved(page, ["settings", "language"]);
 await openMap(page, 4000, { spin: true });
 // The news drawer opens by default and pushes the left dock out; shut it to start from the corner.
-await page.evaluate(() => window.__store.getState().setNewsOpen(false));
+await page.evaluate(() => window.__store.getState().setPanelOpen("news", false));
 await page.waitForTimeout(700);
 
 async function shot(name: string, settleMs = 800) {
@@ -171,12 +171,12 @@ log("a tap on the map closes both", await docksOpen());
 // A panel on a dock's side covers it and closes it; the other dock stays open.
 await openDock("right");
 await openDock("left");
-await page.evaluate(() => window.__store.getState().setSettingsOpen(true));
+await page.evaluate(() => window.__store.getState().setPanelOpen("settings", true));
 log("settings panel closes the right dock only", await docksOpen());
 await page.evaluate(() => {
-  window.__store.getState().setSettingsOpen(false);
+  window.__store.getState().setPanelOpen("settings", false);
   window.__store.getState().setDockOpen("right", true);
-  window.__store.getState().setNewsOpen(true);
+  window.__store.getState().setPanelOpen("news", true);
 });
 log("news panel closes the left dock only", await docksOpen());
 await page.waitForTimeout(700);
@@ -190,7 +190,7 @@ log(
   ),
 );
 await shot("1c-left-icon-beside-news", 0);
-await page.evaluate(() => window.__store.getState().setNewsOpen(false));
+await page.evaluate(() => window.__store.getState().setPanelOpen("news", false));
 await closeQuietly();
 await openDock("right");
 
@@ -418,7 +418,7 @@ await page.waitForTimeout(500);
 await spin.tap();
 
 await openMap(page, 4000, { spin: true });
-await page.evaluate(() => window.__store.getState().setNewsOpen(false));
+await page.evaluate(() => window.__store.getState().setPanelOpen("news", false));
 log("closed after a reload", await docksOpen());
 await openDock("left");
 await openDock("right");

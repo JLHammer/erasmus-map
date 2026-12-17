@@ -12,6 +12,7 @@ import { useLanguage } from "../hooks/useLanguage";
 import { PANEL_WIDTH_PX, PHOTO_HEIGHT_PX } from "../lib/overlay/placement";
 import { imageUrl } from "../sanity/image";
 import { roundButton } from "../styles/roundButton";
+import { theme } from "../styles/theme";
 
 /** The frame. The caller sets its max-height, which depends on where it sits. */
 export const Panel = styled.article`
@@ -31,7 +32,12 @@ export function CloseButton({ onClick }: { onClick: () => void }) {
   const { t } = useLanguage();
   return (
     <CloseIconButton type="button" aria-label={t.close} onClick={onClick}>
-      <X size={20} strokeWidth={2.5} absoluteStrokeWidth aria-hidden="true" />
+      <X
+        size={theme.iconPx.closeCross}
+        strokeWidth={theme.iconBoldStrokePx}
+        absoluteStrokeWidth
+        aria-hidden="true"
+      />
     </CloseIconButton>
   );
 }
@@ -60,7 +66,12 @@ export function BackButton({ onClick }: { onClick: () => void }) {
   const { t } = useLanguage();
   return (
     <BackIconButton type="button" aria-label={t.back} onClick={onClick}>
-      <ChevronLeft size={22} strokeWidth={2.5} absoluteStrokeWidth aria-hidden="true" />
+      <ChevronLeft
+        size={theme.iconPx.chevron}
+        strokeWidth={theme.iconBoldStrokePx}
+        absoluteStrokeWidth
+        aria-hidden="true"
+      />
     </BackIconButton>
   );
 }

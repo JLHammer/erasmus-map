@@ -12,7 +12,6 @@ import styled, { css } from "styled-components";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { panelTouchHandlers } from "../lib/overlay/panelTouch";
 import { PANEL_BOTTOM_PX, PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import {
   formatSettingValue,
@@ -25,6 +24,7 @@ import {
 } from "../lib/overlay/settings";
 import { pillButton } from "../styles/pillButton";
 import { rangeFill, rangeSlider } from "../styles/rangeSlider";
+import { theme } from "../styles/theme";
 import { upperCaseHeading } from "../styles/upperCaseHeading";
 import { BackButton, CloseButton, Content, Panel, Scroller, Title } from "./Panel";
 import { SettingsStats } from "./SettingsStats";
@@ -36,11 +36,11 @@ export const SETTINGS_PANEL_ID = "settings-panel";
 const MAIN_GROUPS = settingGroups("main");
 const ADVANCED_GROUPS = settingGroups("advanced");
 
-const close = () => useMapStore.getState().setSettingsOpen(false);
+const close = () => useMapStore.getState().setPanelOpen("settings", false);
 const reset = () => useSettingsStore.getState().resetSettings();
 
 export function SettingsPanel() {
-  const settingsOpen = useMapStore((s) => s.settingsOpen);
+  const settingsOpen = useMapStore((s) => s.rightPanel === "settings");
   // Mounted only while open, so the page starts at the main one each time.
   return settingsOpen ? <SettingsPages /> : null;
 }
@@ -51,7 +51,7 @@ function SettingsPages() {
   const titleId = useId();
 
   return (
-    <Frame as="aside" id={SETTINGS_PANEL_ID} aria-labelledby={titleId} {...panelTouchHandlers}>
+    <Frame as="aside" id={SETTINGS_PANEL_ID} aria-labelledby={titleId}>
       {advanced && <BackButton onClick={() => setAdvanced(false)} />}
       <CloseButton onClick={close} />
       {/* Keyed, so each page starts scrolled to the top. */}
@@ -68,7 +68,12 @@ function SettingsPages() {
             <Groups groups={MAIN_GROUPS} />
             <AdvancedRow type="button" onClick={() => setAdvanced(true)}>
               <span>{t.advancedSettings}</span>
-              <ChevronRight size={22} strokeWidth={2.5} absoluteStrokeWidth aria-hidden="true" />
+              <ChevronRight
+                size={theme.iconPx.chevron}
+                strokeWidth={theme.iconBoldStrokePx}
+                absoluteStrokeWidth
+                aria-hidden="true"
+              />
             </AdvancedRow>
             <ResetButton type="button" onClick={reset}>
               {t.resetSettings}

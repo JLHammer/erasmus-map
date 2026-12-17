@@ -68,7 +68,10 @@ export function Pin({ locationId, lat, lng, activityCount }: PinProps) {
       look={look}
       renderOrder={RENDER_ORDER.pin}
       onTap={() =>
-        useMapStore.getState().expandLocation(locationId, { lat, lng }, activityCount === 1)
+        useMapStore.getState().expandLocation(locationId, {
+          flyTo: { lat, lng },
+          hasOneActivity: activityCount === 1,
+        })
       }
     />
   );

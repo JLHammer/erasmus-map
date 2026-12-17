@@ -17,6 +17,7 @@ import {
   spinStartsAt,
 } from "../lib/camera/idleSpin";
 import { stepViewSwitch } from "../lib/camera/viewSwitch";
+import { stepZoomButtons } from "../lib/camera/zoomMotion";
 import { endlessMeridian } from "../lib/map/endlessMap";
 import { FADE_IN_SECONDS, FADE_OUT_SECONDS, fadeToward } from "../lib/map/fade";
 import { toFrame } from "../lib/map/geo";
@@ -77,7 +78,7 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
 
     let { center, altitude, morphProgress, centralMeridian, originLat, flickVelocity, returnTo } =
       s;
-    let { switchPath, lastSwitchPath } = s;
+    let { switchPath, lastSwitchPath, zoomMotion, zoomGlide } = s;
     let spinning = false;
     const cutting = reduceMotion && isMorphing(s);
     const seconds = cutting ? FADE_OUT_SECONDS : FADE_IN_SECONDS;
@@ -118,6 +119,18 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
       }
     }
     spunFor.current = spinning ? spunFor.current + dt : 0;
+    // The zoom buttons, which may move the camera while the idle spin turns it. Like a
+    // pinch, they wait while a switch or a flight moves the camera, and while a reduced
+    // motion cut fades out before it.
+    if (!step && !waiting && (zoomMotion || zoomGlide)) {
+      const zoomed = stepZoomButtons({ altitude, zoomMotion, zoomGlide }, dt, {
+        morph: easedMorph(s),
+        aspect,
+        instant: reduceMotion,
+      });
+      if (zoomed.altitude !== altitude) flickVelocity = STILL;
+      ({ altitude, zoomMotion, zoomGlide } = zoomed);
+    }
     // Only when it changes, as the spin button re-renders on it.
     if (spinning !== s.spinning) useMapStore.setState({ spinning });
 
@@ -143,6 +156,8 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
       lastSwitchPath !== s.lastSwitchPath ||
       altitude !== s.altitude ||
       flickVelocity !== s.flickVelocity ||
+      zoomMotion !== s.zoomMotion ||
+      zoomGlide !== s.zoomGlide ||
       returnTo !== s.returnTo ||
       viewShift !== s.viewShiftPx ||
       center.lat !== s.center.lat ||
@@ -157,6 +172,8 @@ export function CameraRig({ newsDrawerOpen }: CameraRigProps) {
         switchPath,
         lastSwitchPath,
         flickVelocity,
+        zoomMotion,
+        zoomGlide,
         returnTo,
         viewShiftPx: viewShift,
       });

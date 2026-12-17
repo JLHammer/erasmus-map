@@ -70,7 +70,7 @@ export function Pins({ locations }: PinsProps) {
     if (splitZoom <= closestZoom) {
       s.flyTo({ center: cluster.position, altitude: altitudeFromZoom(splitZoom, viewportHeight) });
     } else {
-      s.expandLocations(cluster.locationIds, cluster.position);
+      s.expandLocations(cluster.locationIds, { flyTo: cluster.position });
     }
   };
 

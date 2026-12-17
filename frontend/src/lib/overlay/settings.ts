@@ -25,13 +25,13 @@ import type { DockSide, SettingGroup } from "../../types/settings";
  *   switches people reach for most: on the left what people drew onto the earth (pins,
  *   names, borders, coastlines and the grid), on the right what nature and the clock
  *   decide (clouds, climate zones, sun time and the sky). Only switches go there.
- * - "zoomButtons": the pill at the bottom centre (ui/ZoomButtons.tsx), with the camera's
+ * - "cameraControls": the pill at the bottom centre (ui/CameraControls.tsx), with the camera's
  *   other controls. Only the idle spin goes there.
  * - "accessibility": the accessibility panel (ui/AccessibilityPanel.tsx), which has its
  *   own button, so it's quick to find. Only switches go there.
  */
 export type SettingPlace =
-  "main" | "advanced" | "leftDock" | "rightDock" | "zoomButtons" | "accessibility";
+  "main" | "advanced" | "leftDock" | "rightDock" | "cameraControls" | "accessibility";
 
 /** The settings panel's two pages. */
 export type PanelPage = Extract<SettingPlace, "main" | "advanced">;
@@ -109,7 +109,7 @@ export const SETTINGS = {
     kind: "switch",
     group: "map",
     saved: true,
-    place: "zoomButtons",
+    place: "cameraControls",
     globeOnly: true,
     default: true,
   },

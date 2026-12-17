@@ -1,7 +1,17 @@
 import type { LatLng } from "./geo";
 import type { DockSide } from "./settings";
+import type { ZoomGlide, ZoomMotion } from "./zoom";
 
 export type MapView = "globe" | "flat";
+
+/** The panels on the right-hand side, which take turns there (MapUiState's rightPanel). */
+export type RightPanel = "info" | "settings" | "accessibility";
+
+/**
+ * Every panel the map store opens and closes. The activity panel isn't one: it follows
+ * the expanded location and the selected activity.
+ */
+export type Panel = RightPanel | "news" | "credits";
 
 /** A screen-space vector, e.g. a flick velocity in px/s. */
 export interface Vec2 {
@@ -55,6 +65,13 @@ export interface CameraState {
   /** Flick velocity in px/s. Zero when not gliding. */
   flickVelocity: Vec2;
   /**
+   * The zoom buttons' movement (lib/camera/zoomMotion.ts): a tap's step or a hold, or null.
+   * The buttons press and release it; the camera rig moves the camera with it.
+   */
+  zoomMotion: ZoomMotion | null;
+  /** The reset button's glide back to the default zoom, or null. Stepped like zoomMotion. */
+  zoomGlide: ZoomGlide | null;
+  /**
    * Where the camera ends up (see lib/camera/viewSwitch.ts): the user's spot during a view
    * switch, or an expanded location. null when nothing is running.
    */
@@ -88,11 +105,16 @@ export interface MapUiState {
   /** The activity open in the activity panel, which always shows exactly one activity. */
   selectedActivityId: string | null;
   /**
-   * The information panel (Globalisation Office / Erasmus+) is open.
-   * Only one panel shows at a time: opening it collapses the map, and expanding a
-   * location closes it.
+   * The panel open on the right-hand side, or null. The information panel
+   * (Globalisation Office / Erasmus+), the settings panel and the accessibility panel
+   * share that place with the activity panel, so only one shows at a time. Which other
+   * things opening each closes is in mapStore's PANEL_RULES: the information panel
+   * collapses the map; the settings and accessibility panels leave it as it is, so the
+   * effect of a switch can be watched, unless the expanded location has only one
+   * activity (see expandedHasOneActivity). Expanding a location closes the information
+   * panel, and the idle reset closes them all.
    */
-  infoOpen: boolean;
+  rightPanel: RightPanel | null;
   /**
    * The news panel (the drawer down the left-hand side, see lib/overlay/newsDrawer.ts) is open.
    * It opens by default, so passers-by see the news without touching anything, and
@@ -102,19 +124,6 @@ export interface MapUiState {
   newsOpen: boolean;
   /** The news item open in the news panel, or null for the list. */
   newsItemId: string | null;
-  /**
-   * The settings panel is open. It leaves the map as it is, so the effect of a
-   * setting can be watched, and the idle reset closes it. It shares the right-hand
-   * side with the information panel and the activity panel, so opening one closes the
-   * others. An expanded location stays expanded, as its chips are on the left, unless
-   * it has only one activity (see expandedHasOneActivity).
-   */
-  settingsOpen: boolean;
-  /**
-   * The accessibility panel is open. Like the settings panel it leaves the map as it is,
-   * and it takes turns with the others on the right-hand side.
-   */
-  accessibilityOpen: boolean;
   /**
    * The credits panel (who made the site, and the sources of the textures and map
    * data) is open. Like the information panel, opening it collapses the map and
@@ -148,7 +157,19 @@ export interface MapUiState {
    * saved, so a reload puts it back too.
    */
   scaleBar: ScaleBarPlace;
-  /** A finger (or mouse button) is down. Background refetches wait until it lifts. */
+}
+
+/**
+ * The interaction part of the map store: when the screen was last used, and whether
+ * the globe turns by itself (see hooks/store/mapStore.ts). Written on every touch and by
+ * the camera rig, and read with getState(), except `spinning`, which the spin button
+ * subscribes to.
+ */
+export interface InteractionState {
+  /**
+   * A finger (or mouse button) is down anywhere on the page (useTouchTracking).
+   * Background refetches and the idle reset wait until it lifts.
+   */
   isTouching: boolean;
   /**
    * performance.now() of the last touch start or end anywhere on the screen (the map,
@@ -171,14 +192,14 @@ export interface MapUiState {
   spinNowAt: number | null;
   /**
    * The globe is turning by itself (the idle spin) right now. scene/CameraRig.tsx writes
-   * it, only when it changes, and the spin button (ui/ZoomButtons.tsx) shows it, so the
+   * it, only when it changes, and the spin button (ui/CameraControls.tsx) shows it, so the
    * button never offers to stop a globe that a touch has already stopped.
    */
   spinning: boolean;
   /**
    * The last touch to start closed something: the docks or the sky calendar (a touch
-   * anywhere outside them while one was open), or the information, settings,
-   * accessibility or credits panel (a touch on the scene while one was open). It still
+   * anywhere outside them while one was open), or a right-hand panel or the credits
+   * panel (a touch on the scene while one was open). It still
    * does whatever it touched, but doesn't count as using the screen, so a visitor
    * closing something doesn't stop the idle spin: the next touch does. Unless it turns
    * into a drag or a pinch on the map (see claimTouch).

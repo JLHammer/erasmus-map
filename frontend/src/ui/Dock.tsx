@@ -36,7 +36,7 @@ import {
   useTransform,
   type MotionValue,
 } from "motion/react";
-import styled, { css } from "styled-components";
+import styled from "styled-components";
 
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
@@ -54,16 +54,16 @@ import {
   dockRestCenter,
   dockRestLength,
   dockScale,
-  INSTANT_TRANSITION,
+  unfoldTransition,
 } from "../lib/overlay/dock";
 import { besideNewsDrawer } from "../lib/overlay/newsDrawer";
 import { KEEP_CLEAR_ATTRIBUTE, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { dockKeys, type DockKey } from "../lib/overlay/settings";
 import { focusRing } from "../styles/focusRing";
+import { nameTag } from "../styles/nameTag";
 import type { DockSide } from "../types/settings";
 
 /** A dock unfolds out of its icon: growing from the middle of its edge against the screen's. */
-const UNFOLD = { duration: 0.2, ease: "easeOut" as const };
 const FOLDED = { opacity: 0, scale: 0.5 };
 const UNFOLDED = { opacity: 1, scale: 1 };
 
@@ -199,7 +199,7 @@ export function Dock({ side }: { side: DockSide }) {
             initial={FOLDED}
             animate={UNFOLDED}
             exit={FOLDED}
-            transition={reduceMotion ? INSTANT_TRANSITION : UNFOLD}
+            transition={unfoldTransition(reduceMotion)}
             style={{ transformOrigin: side === "right" ? "100% 50%" : "0% 50%" }}
           >
             <DockBar side={side} keys={keys} />
@@ -409,22 +409,7 @@ const Name = styled.span<{ $side: DockSide; $shown: boolean }>`
   top: 50%;
   ${({ $side }) => $side}: calc(100% + 10px);
   transform: translateY(-50%);
-  padding: 6px 12px;
-  border-radius: ${({ theme }) => theme.radiusPx.card}px;
-  background-color: ${({ theme }) => theme.colors.panel};
-  box-shadow: 0 2px 8px ${({ theme }) => theme.colors.shadow};
-  color: ${({ theme }) => theme.colors.text};
-  font-size: ${({ theme }) => theme.fontSizePx.body}px;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.12s ease-out;
-
-  ${({ $shown }) =>
-    $shown &&
-    css`
-      opacity: 1;
-    `}
+  ${nameTag}
 
   ${Item}:has(:focus-visible) > & {
     opacity: 1;

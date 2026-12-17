@@ -9,6 +9,7 @@ import { useTouchTracking } from "./hooks/useTouchTracking";
 import { MapScene } from "./scene/MapScene";
 import { AccessibilityButton } from "./ui/AccessibilityButton";
 import { AccessibilityPanel } from "./ui/AccessibilityPanel";
+import { CameraControls } from "./ui/CameraControls";
 import { CreditsButton } from "./ui/CreditsButton";
 import { CreditsPanel } from "./ui/CreditsPanel";
 import { Dock } from "./ui/Dock";
@@ -24,7 +25,6 @@ import { SettingsButton } from "./ui/SettingsButton";
 import { SettingsPanel } from "./ui/SettingsPanel";
 import { SkyCalendar } from "./ui/SkyCalendar";
 import { ViewToggle } from "./ui/ViewToggle";
-import { ZoomButtons } from "./ui/ZoomButtons";
 
 // Debug for dev
 // (__DEBUG_TOOLS__ in vite.config.ts).
@@ -57,7 +57,7 @@ function App() {
       <InfoPanel />
       <NewsPanel />
       <ViewToggle />
-      <ZoomButtons />
+      <CameraControls />
       <MapStatus />
       <SkyCalendar />
       <AccessibilityButton />

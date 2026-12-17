@@ -24,7 +24,7 @@ await openMap(page, 4000);
 await page.evaluate(() => {
   window.__settings.getState().resetSettings();
   window.__settings.getState().setSetting("idleSpin", false);
-  window.__store.getState().setNewsOpen(false);
+  window.__store.getState().setPanelOpen("news", false);
 });
 
 const pill = page.getByRole("group", { name: /^(målestok|scale)$/i });
@@ -246,13 +246,13 @@ await page.waitForTimeout(500);
 check("the reset button puts it back", (await place()).offset.x === 0, await place());
 check("and is dimmed again", !(await resetEnabled()), "");
 
-await page.evaluate(() => window.__store.getState().setNewsOpen(true));
+await page.evaluate(() => window.__store.getState().setPanelOpen("news", true));
 await shot("news-open", null, 1500);
 await clearOf("© button, news open", credits);
 await clearOf("zoom pill, news open", page.getByRole("group", { name: "Zoom" }));
 
 await page.evaluate(() => {
-  window.__store.getState().setNewsOpen(false);
+  window.__store.getState().setPanelOpen("news", false);
   window.__store.getState().toggleView();
 });
 await waitForSwitch(page).catch(() => log("switch", "timed out"));
@@ -331,7 +331,7 @@ await page.waitForTimeout(1500);
 await measure("1920, globe");
 await clearOf("zoom pill, 1920, news open", page.getByRole("group", { name: "Zoom" }));
 await shot("wide-news-open", null, 300);
-await page.evaluate(() => window.__store.getState().setNewsOpen(false));
+await page.evaluate(() => window.__store.getState().setPanelOpen("news", false));
 await page.waitForTimeout(800);
 await flipButton.click();
 await page.waitForTimeout(400);

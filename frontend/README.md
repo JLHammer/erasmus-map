@@ -65,7 +65,9 @@ It refuses to start while other programs use the graphics card or processor (Win
 | `lib/content/` | Sanity content as text and dates                                                                |
 | `lib/`         | Shared by several topics: easing, reduced motion, the specs readout, the reload, debug overlays |
 
-`types/` imports only from other files in `types/` and from packages. `lib/` never imports from `scene/` or `ui/`, and from `hooks/` only to reach a store's actions (`lib/overlay/panelTouch.ts`).
+`types/` imports only from other files in `types/` and from packages. `lib/` never imports from `scene/`, `ui/` or `hooks/`: it takes the state it needs as arguments and returns what to change, and the caller writes it to the store.
+
+Every colour is in `styles/theme.ts`, with the sizes that set the look: text, icons, corners, blur and the buttons. Layout (margins, gaps, where the docks and panels go) is in `lib/overlay/placement.ts`. Padding that only one component uses may stay in that component's styles.
 
 ## Where a type goes
 

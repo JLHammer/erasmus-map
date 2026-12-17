@@ -11,6 +11,7 @@
  * the top-left corner of the canvas.
  */
 
+import { theme } from "../../styles/theme";
 import type { ScreenBox, ScreenPoint, ScreenSize } from "../../types/screen";
 
 /**
@@ -18,6 +19,8 @@ import type { ScreenBox, ScreenPoint, ScreenSize } from "../../types/screen";
  * view toggle).
  */
 export const SCREEN_MARGIN_PX = 16;
+/** A closed dock's icon (ui/DockButton.tsx): this far from the screen's edge, nearer than the margin. */
+export const DOCK_ICON_EDGE_PX = SCREEN_MARGIN_PX - 8;
 /**
  * A panel's width (ui/Panel.tsx), also the news drawer's room on the map (newsDrawer.ts),
  * and a photo's height inside it, in CSS pixels. Photos are fetched at twice that, for
@@ -31,16 +34,17 @@ export const PIN_GAP_PX = 32;
 /** Round icon buttons (styles/roundButton.ts): big enough for a finger. */
 export const ROUND_BUTTON_SIZE_PX = 44;
 
-/** The zoom buttons (ui/ZoomButtons.tsx): bigger than the round buttons, as zooming is the map's main control. */
-export const ZOOM_BUTTON_SIZE_PX = 56;
-/** The − and + icons in the zoom buttons. */
-export const ZOOM_ICON_SIZE_PX = 28;
+/** One side of a Toggle (ui/Toggle.tsx), and the space round its knob. */
+export const TOGGLE_OPTION_WIDTH_PX = 44;
+export const TOGGLE_KNOB_INSET_PX = 4;
 
+/** The zoom buttons (ui/CameraControls.tsx): bigger than the round buttons, as zooming is the map's main control. */
+export const ZOOM_BUTTON_SIZE_PX = 56;
 /**
  * The space between the zoom pill's round ends and the icons at them. The sky
  * calendar's clock pill keeps the same space at its ends.
  */
-export const ZOOM_PILL_END_PADDING_PX = (ZOOM_BUTTON_SIZE_PX - ZOOM_ICON_SIZE_PX) / 2;
+export const ZOOM_PILL_END_PADDING_PX = (ZOOM_BUTTON_SIZE_PX - theme.iconPx.zoomButton) / 2;
 
 /**
  * The zoom pill's full height: its buttons plus its 1px border, top and bottom. The

@@ -11,17 +11,16 @@ import styled from "styled-components";
 import { useInformation } from "../hooks/queries/useInformation";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { panelTouchHandlers } from "../lib/overlay/panelTouch";
 import { PANEL_TOP_PX, SCREEN_MARGIN_PX } from "../lib/overlay/placement";
 import { CloseButton, Content, Panel, Photos, RichText, Scroller, Title } from "./Panel";
 
 /** For the info button's aria-controls. */
 export const INFO_PANEL_ID = "info-panel";
 
-const close = () => useMapStore.getState().setInfoOpen(false);
+const close = () => useMapStore.getState().setPanelOpen("info", false);
 
 export function InfoPanel() {
-  const infoOpen = useMapStore((s) => s.infoOpen);
+  const infoOpen = useMapStore((s) => s.rightPanel === "info");
   const { data: information } = useInformation();
   const { t } = useLanguage();
   const titleId = useId();
@@ -30,7 +29,7 @@ export function InfoPanel() {
   const image = information?.image;
 
   return (
-    <Frame id={INFO_PANEL_ID} aria-labelledby={titleId} {...panelTouchHandlers}>
+    <Frame id={INFO_PANEL_ID} aria-labelledby={titleId}>
       <CloseButton onClick={close} />
 
       <Scroller>

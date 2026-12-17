@@ -69,7 +69,7 @@ describe("selection", () => {
   it("flies the expanded location to the centre, keeping the zoom", () => {
     const s = useMapStore.getState();
     s.setCamera({ altitude: 1.5 });
-    s.expandLocation("location-1", { lat: 41.4, lng: 2.2 });
+    s.expandLocation("location-1", { flyTo: { lat: 41.4, lng: 2.2 } });
     expect(useMapStore.getState().returnTo).toEqual({
       center: { lat: 41.4, lng: 2.2 },
       altitude: 1.5,
@@ -80,7 +80,7 @@ describe("selection", () => {
     const s = useMapStore.getState();
     s.toggleView();
     const switchingTo = useMapStore.getState().returnTo;
-    s.expandLocation("location-1", { lat: 41.4, lng: 2.2 });
+    s.expandLocation("location-1", { flyTo: { lat: 41.4, lng: 2.2 } });
     expect(useMapStore.getState()).toMatchObject({
       expandedLocationIds: ["location-1"],
       returnTo: switchingTo,
@@ -94,7 +94,7 @@ describe("selection", () => {
 
   it("expands all the places of a cluster that can't be split", () => {
     const s = useMapStore.getState();
-    s.expandLocations(["location-1", "location-2"], { lat: 41.4, lng: 2.2 });
+    s.expandLocations(["location-1", "location-2"], { flyTo: { lat: 41.4, lng: 2.2 } });
     expect(useMapStore.getState()).toMatchObject({
       expandedLocationIds: ["location-1", "location-2"],
       returnTo: { center: { lat: 41.4, lng: 2.2 } },
@@ -128,19 +128,19 @@ describe("selection", () => {
 describe("information panel", () => {
   it("toggles open and closed", () => {
     const s = useMapStore.getState();
-    s.toggleInfo();
-    expect(useMapStore.getState().infoOpen).toBe(true);
-    s.toggleInfo();
-    expect(useMapStore.getState().infoOpen).toBe(false);
+    s.togglePanel("info");
+    expect(useMapStore.getState().rightPanel).toBe("info");
+    s.togglePanel("info");
+    expect(useMapStore.getState().rightPanel).toBeNull();
   });
 
   it("collapses the map when it opens", () => {
     const s = useMapStore.getState();
     s.expandLocation("location-1");
     s.selectActivity("activity-1");
-    s.setInfoOpen(true);
+    s.setPanelOpen("info", true);
     expect(useMapStore.getState()).toMatchObject({
-      infoOpen: true,
+      rightPanel: "info",
       expandedLocationIds: [],
       selectedActivityId: null,
     });
@@ -148,112 +148,112 @@ describe("information panel", () => {
 
   it("closes when a location expands, a tap misses every pin, or a cluster is flown into", () => {
     const s = useMapStore.getState();
-    s.setInfoOpen(true);
+    s.setPanelOpen("info", true);
     s.expandLocation("location-1");
-    expect(useMapStore.getState().infoOpen).toBe(false);
+    expect(useMapStore.getState().rightPanel).toBeNull();
 
-    s.setInfoOpen(true);
+    s.setPanelOpen("info", true);
     s.expandLocation(null);
-    expect(useMapStore.getState().infoOpen).toBe(false);
+    expect(useMapStore.getState().rightPanel).toBeNull();
 
-    s.setInfoOpen(true);
+    s.setPanelOpen("info", true);
     s.flyTo({ center: { lat: 10, lng: 20 }, altitude: 0.5 });
-    expect(useMapStore.getState().infoOpen).toBe(false);
+    expect(useMapStore.getState().rightPanel).toBeNull();
   });
 
   it("closes on the idle reset", () => {
     const s = useMapStore.getState();
-    s.setInfoOpen(true);
+    s.setPanelOpen("info", true);
     s.resetView();
-    expect(useMapStore.getState().infoOpen).toBe(false);
+    expect(useMapStore.getState().rightPanel).toBeNull();
   });
 });
 
 describe("settings panel", () => {
   it("is closed from the start and toggles", () => {
     const s = useMapStore.getState();
-    expect(useMapStore.getState().settingsOpen).toBe(false);
-    s.toggleSettings();
-    expect(useMapStore.getState().settingsOpen).toBe(true);
-    s.toggleSettings();
-    expect(useMapStore.getState().settingsOpen).toBe(false);
+    expect(useMapStore.getState().rightPanel).toBeNull();
+    s.togglePanel("settings");
+    expect(useMapStore.getState().rightPanel).toBe("settings");
+    s.togglePanel("settings");
+    expect(useMapStore.getState().rightPanel).toBeNull();
   });
 
   it("leaves the map as it is, and stays open when a location expands", () => {
     const s = useMapStore.getState();
     s.expandLocation("loc-1");
-    s.setSettingsOpen(true);
+    s.setPanelOpen("settings", true);
     expect(useMapStore.getState().expandedLocationIds).toEqual(["loc-1"]);
     s.expandLocation("loc-2");
-    expect(useMapStore.getState().settingsOpen).toBe(true);
+    expect(useMapStore.getState().rightPanel).toBe("settings");
   });
 
   it("takes turns with the information panel, as they share the right-hand side", () => {
     const s = useMapStore.getState();
-    s.setInfoOpen(true);
-    s.setSettingsOpen(true);
-    expect(useMapStore.getState()).toMatchObject({ settingsOpen: true, infoOpen: false });
-    s.setInfoOpen(true);
-    expect(useMapStore.getState()).toMatchObject({ settingsOpen: false, infoOpen: true });
+    s.setPanelOpen("info", true);
+    s.setPanelOpen("settings", true);
+    expect(useMapStore.getState()).toMatchObject({ rightPanel: "settings" });
+    s.setPanelOpen("info", true);
+    expect(useMapStore.getState()).toMatchObject({ rightPanel: "info" });
   });
 
   it("takes turns with the activity panel, which also sits on the right", () => {
     const s = useMapStore.getState();
     s.expandLocation("loc-1");
     s.selectActivity("activity-1");
-    s.setSettingsOpen(true);
+    s.setPanelOpen("settings", true);
     expect(useMapStore.getState()).toMatchObject({
-      settingsOpen: true,
+      rightPanel: "settings",
       selectedActivityId: null,
       expandedLocationIds: ["loc-1"],
     });
     s.selectActivity("activity-2");
     expect(useMapStore.getState()).toMatchObject({
-      settingsOpen: false,
+      rightPanel: null,
       selectedActivityId: "activity-2",
     });
   });
 
   it("takes turns with the activity panel of a location with one activity, which opens by itself", () => {
     const s = useMapStore.getState();
-    s.setSettingsOpen(true);
-    s.expandLocation("loc-1", undefined, true);
+    s.setPanelOpen("settings", true);
+    s.expandLocation("loc-1", { hasOneActivity: true });
     expect(useMapStore.getState()).toMatchObject({
-      settingsOpen: false,
+      rightPanel: null,
       expandedLocationIds: ["loc-1"],
     });
-    s.setSettingsOpen(true);
+    s.setPanelOpen("settings", true);
     expect(useMapStore.getState()).toMatchObject({
-      settingsOpen: true,
+      rightPanel: "settings",
       expandedLocationIds: [],
     });
     // And the accessibility panel, in the same place.
-    s.setAccessibilityOpen(true);
-    s.expandLocation("loc-1", undefined, true);
-    expect(useMapStore.getState().accessibilityOpen).toBe(false);
-    s.setAccessibilityOpen(true);
+    s.setPanelOpen("accessibility", true);
+    s.expandLocation("loc-1", { hasOneActivity: true });
+    expect(useMapStore.getState().rightPanel).toBeNull();
+    s.setPanelOpen("accessibility", true);
     expect(useMapStore.getState()).toMatchObject({
-      accessibilityOpen: true,
+      rightPanel: "accessibility",
       expandedLocationIds: [],
     });
     // A location with several activities stays, with its chips.
     s.expandLocation("loc-2");
-    s.setSettingsOpen(true);
+    s.setPanelOpen("settings", true);
     expect(useMapStore.getState().expandedLocationIds).toEqual(["loc-2"]);
   });
 
   it("stays open when the activity panel closes", () => {
     const s = useMapStore.getState();
-    s.setSettingsOpen(true);
+    s.setPanelOpen("settings", true);
     s.selectActivity(null);
-    expect(useMapStore.getState().settingsOpen).toBe(true);
+    expect(useMapStore.getState().rightPanel).toBe("settings");
   });
 
   it("closes on the idle reset", () => {
     const s = useMapStore.getState();
-    s.setSettingsOpen(true);
+    s.setPanelOpen("settings", true);
     s.resetView();
-    expect(useMapStore.getState().settingsOpen).toBe(false);
+    expect(useMapStore.getState().rightPanel).toBeNull();
   });
 });
 
@@ -282,22 +282,25 @@ describe("docks", () => {
   it("close under a panel opening on their side, and stay open beside the others", () => {
     const s = useMapStore.getState();
     for (const open of [
-      () => s.setSettingsOpen(true),
-      () => s.setAccessibilityOpen(true),
-      () => s.setInfoOpen(true),
+      () => s.setPanelOpen("settings", true),
+      () => s.setPanelOpen("accessibility", true),
+      () => s.setPanelOpen("info", true),
       () => s.selectActivity("act-1"),
-      () => s.expandLocation("loc-1", undefined, true),
+      () => s.expandLocation("loc-1", { hasOneActivity: true }),
     ]) {
       s.resetView();
-      s.setNewsOpen(false);
+      s.setPanelOpen("news", false);
       s.setDockOpen("left", true);
       s.setDockOpen("right", true);
       open();
       expect(docks()).toEqual({ left: true, right: false });
     }
-    for (const open of [() => s.setNewsOpen(true), () => s.setCreditsOpen(true)]) {
+    for (const open of [
+      () => s.setPanelOpen("news", true),
+      () => s.setPanelOpen("credits", true),
+    ]) {
       s.resetView();
-      s.setNewsOpen(false);
+      s.setPanelOpen("news", false);
       s.setDockOpen("left", true);
       s.setDockOpen("right", true);
       open();
@@ -316,25 +319,21 @@ describe("docks", () => {
   it("don't count the touch that closes them as use, only the next one", () => {
     const s = useMapStore.getState();
     useMapStore.setState({ lastTouchAt: 100 });
-    s.beginTouch(true);
-    s.noteTouch(200);
-    s.touchStart(200);
+    s.pointerDown({ closes: true, at: 200 });
     expect(useMapStore.getState()).toMatchObject({ isTouching: true, lastTouchAt: 100 });
-    s.touchEnd(300);
+    s.pointerUp(300);
     expect(useMapStore.getState()).toMatchObject({ isTouching: false, lastTouchAt: 100 });
-    s.beginTouch(false);
-    s.touchStart(400);
+    s.pointerDown({ at: 400 });
     expect(useMapStore.getState().lastTouchAt).toBe(400);
   });
 
   it("count a closing touch after all once it's claimed, e.g. by a drag", () => {
     const s = useMapStore.getState();
     useMapStore.setState({ lastTouchAt: 100 });
-    s.beginTouch(true);
-    s.touchStart(200);
-    s.claimTouch(250);
+    s.pointerDown({ closes: true, at: 200 });
+    s.claimTouch({ at: 250 });
     expect(useMapStore.getState()).toMatchObject({ closingTouch: false, lastTouchAt: 250 });
-    s.touchEnd(300);
+    s.pointerUp(300);
     expect(useMapStore.getState().lastTouchAt).toBe(300);
   });
 
@@ -350,46 +349,40 @@ describe("docks", () => {
 describe("accessibility panel", () => {
   it("opens and closes with its button", () => {
     const s = useMapStore.getState();
-    expect(useMapStore.getState().accessibilityOpen).toBe(false);
-    s.toggleAccessibility();
-    expect(useMapStore.getState().accessibilityOpen).toBe(true);
-    s.toggleAccessibility();
-    expect(useMapStore.getState().accessibilityOpen).toBe(false);
+    expect(useMapStore.getState().rightPanel).toBeNull();
+    s.togglePanel("accessibility");
+    expect(useMapStore.getState().rightPanel).toBe("accessibility");
+    s.togglePanel("accessibility");
+    expect(useMapStore.getState().rightPanel).toBeNull();
   });
 
   it("takes turns with the settings, the information and the activity panel", () => {
     const s = useMapStore.getState();
     const open = () => {
-      const { accessibilityOpen, settingsOpen, infoOpen, selectedActivityId } =
-        useMapStore.getState();
-      return { accessibilityOpen, settingsOpen, infoOpen, selectedActivityId };
+      const { rightPanel, selectedActivityId } = useMapStore.getState();
+      return { rightPanel, selectedActivityId };
     };
-    const onlyAccessibility = {
-      accessibilityOpen: true,
-      settingsOpen: false,
-      infoOpen: false,
-      selectedActivityId: null,
-    };
+    const onlyAccessibility = { rightPanel: "accessibility", selectedActivityId: null };
     const others: (() => void)[] = [
-      () => s.setSettingsOpen(true),
-      () => s.setInfoOpen(true),
+      () => s.setPanelOpen("settings", true),
+      () => s.setPanelOpen("info", true),
       () => s.selectActivity("some-activity"),
     ];
     for (const openOther of others) {
       openOther();
-      expect(open().accessibilityOpen).toBe(false);
-      s.setAccessibilityOpen(true);
+      expect(open().rightPanel).not.toBe("accessibility");
+      s.setPanelOpen("accessibility", true);
       expect(open()).toEqual(onlyAccessibility);
     }
-    s.setInfoOpen(true);
-    expect(open().accessibilityOpen).toBe(false);
+    s.setPanelOpen("info", true);
+    expect(open().rightPanel).toBe("info");
   });
 
   it("closes with the idle reset", () => {
     const s = useMapStore.getState();
-    s.setAccessibilityOpen(true);
+    s.setPanelOpen("accessibility", true);
     s.resetView();
-    expect(useMapStore.getState().accessibilityOpen).toBe(false);
+    expect(useMapStore.getState().rightPanel).toBeNull();
   });
 });
 
@@ -397,9 +390,9 @@ describe("credits panel", () => {
   it("is closed from the start and toggles", () => {
     const s = useMapStore.getState();
     expect(useMapStore.getState().creditsOpen).toBe(false);
-    s.toggleCredits();
+    s.togglePanel("credits");
     expect(useMapStore.getState().creditsOpen).toBe(true);
-    s.toggleCredits();
+    s.togglePanel("credits");
     expect(useMapStore.getState().creditsOpen).toBe(false);
   });
 
@@ -407,7 +400,7 @@ describe("credits panel", () => {
     const s = useMapStore.getState();
     s.expandLocation("location-1");
     s.selectActivity("activity-1");
-    s.setCreditsOpen(true);
+    s.setPanelOpen("credits", true);
     expect(useMapStore.getState()).toMatchObject({
       creditsOpen: true,
       expandedLocationIds: [],
@@ -420,28 +413,28 @@ describe("credits panel", () => {
   it("opens beside the news drawer, leaving it as it is", () => {
     const s = useMapStore.getState();
     s.openNewsItem("news-1");
-    s.setCreditsOpen(true);
+    s.setPanelOpen("credits", true);
     expect(useMapStore.getState()).toMatchObject({
       creditsOpen: true,
       newsOpen: true,
       newsItemId: "news-1",
     });
-    s.setNewsOpen(false);
-    s.setNewsOpen(true);
+    s.setPanelOpen("news", false);
+    s.setPanelOpen("news", true);
     expect(useMapStore.getState()).toMatchObject({ creditsOpen: true, newsOpen: true });
   });
 
   it("stays open beside the information and settings panels", () => {
     const s = useMapStore.getState();
-    s.setCreditsOpen(true);
-    s.setInfoOpen(true);
-    s.setSettingsOpen(true);
+    s.setPanelOpen("credits", true);
+    s.setPanelOpen("info", true);
+    s.setPanelOpen("settings", true);
     expect(useMapStore.getState().creditsOpen).toBe(true);
   });
 
   it("closes on the idle reset, and the news comes back", () => {
     const s = useMapStore.getState();
-    s.setCreditsOpen(true);
+    s.setPanelOpen("credits", true);
     s.resetView();
     expect(useMapStore.getState()).toMatchObject({ creditsOpen: false, newsOpen: true });
   });
@@ -463,9 +456,9 @@ describe("news panel", () => {
   it("toggles closed, keeping the item while it slides shut, and open again at the list", () => {
     const s = useMapStore.getState();
     s.openNewsItem("news-1");
-    s.toggleNews();
+    s.togglePanel("news");
     expect(useMapStore.getState()).toMatchObject({ newsOpen: false, newsItemId: "news-1" });
-    s.toggleNews();
+    s.togglePanel("news");
     expect(useMapStore.getState()).toMatchObject({ newsOpen: true, newsItemId: null });
   });
 
@@ -473,7 +466,7 @@ describe("news panel", () => {
     const s = useMapStore.getState();
     s.expandLocation("location-1");
     s.selectActivity("activity-1");
-    s.setNewsOpen(true);
+    s.setPanelOpen("news", true);
     expect(useMapStore.getState()).toMatchObject({
       newsOpen: true,
       expandedLocationIds: [],
@@ -490,8 +483,8 @@ describe("news panel", () => {
   });
 
   it("stays open beside the information panel", () => {
-    useMapStore.getState().setInfoOpen(true);
-    expect(useMapStore.getState()).toMatchObject({ newsOpen: true, infoOpen: true });
+    useMapStore.getState().setPanelOpen("info", true);
+    expect(useMapStore.getState()).toMatchObject({ newsOpen: true, rightPanel: "info" });
   });
 
   it("opens at the list on the idle reset", () => {
@@ -499,7 +492,7 @@ describe("news panel", () => {
     s.openNewsItem("news-1");
     s.resetView();
     expect(useMapStore.getState()).toMatchObject({ newsOpen: true, newsItemId: null });
-    s.setNewsOpen(false);
+    s.setPanelOpen("news", false);
     s.resetView();
     expect(useMapStore.getState().newsOpen).toBe(true);
   });
@@ -570,60 +563,49 @@ describe("resetView", () => {
 });
 
 describe("touch", () => {
-  it("tracks touching and the time of the last touch", () => {
+  it("tracks touching and the time of the last touch anywhere on the page", () => {
     const s = useMapStore.getState();
-    s.touchStart(1000);
+    s.pointerDown({ at: 1000 });
     expect(useMapStore.getState()).toMatchObject({ isTouching: true, lastTouchAt: 1000 });
-    s.touchEnd(1500);
+    s.pointerUp(1500);
     expect(useMapStore.getState()).toMatchObject({ isTouching: false, lastTouchAt: 1500 });
   });
 
-  it("notes a touch elsewhere on the screen without marking a finger as down", () => {
+  it("never moves the time of the last touch back", () => {
     const s = useMapStore.getState();
-    s.touchEnd(1000);
-    s.noteTouch(2000);
-    expect(useMapStore.getState()).toMatchObject({ isTouching: false, lastTouchAt: 2000 });
-    // An older event (the panel's own handler ran first) doesn't move it back.
-    s.noteTouch(1800);
+    s.pointerDown({ at: 2000 });
+    s.pointerUp(1800);
+    s.claimTouch({ at: 1900 });
     expect(useMapStore.getState().lastTouchAt).toBe(2000);
   });
 });
 
 describe("scene touches", () => {
-  it("note the time for the idle spin as well as the idle reset", () => {
+  it("note the time for the idle spin", () => {
     const s = useMapStore.getState();
     s.sceneTouchStart(1000);
-    expect(useMapStore.getState()).toMatchObject({
-      isTouching: true,
-      touchingScene: true,
-      lastTouchAt: 1000,
-      sceneTouchAt: 1000,
-    });
+    expect(useMapStore.getState()).toMatchObject({ touchingScene: true, sceneTouchAt: 1000 });
     s.sceneTouchEnd(1500);
-    expect(useMapStore.getState()).toMatchObject({
-      isTouching: false,
-      touchingScene: false,
-      lastTouchAt: 1500,
-      sceneTouchAt: 1500,
-    });
+    expect(useMapStore.getState()).toMatchObject({ touchingScene: false, sceneTouchAt: 1500 });
   });
 
   it("leave the spin alone for a touch elsewhere, like a button or a panel", () => {
     const s = useMapStore.getState();
     useMapStore.setState({ sceneTouchAt: 100 });
-    s.noteTouch(2000);
-    s.claimTouch(2100);
+    s.pointerDown({ at: 2000 });
+    s.claimTouch({ at: 2100 });
     expect(useMapStore.getState()).toMatchObject({ lastTouchAt: 2100, sceneTouchAt: 100 });
   });
 
   it("don't count a closing touch on the scene, only the next one", () => {
     const s = useMapStore.getState();
     useMapStore.setState({ lastTouchAt: 100, sceneTouchAt: 100 });
-    s.beginTouch(true);
+    s.pointerDown({ closes: true, at: 200 });
     s.sceneTouchStart(200);
     s.sceneTouchEnd(300);
+    s.pointerUp(300);
     expect(useMapStore.getState()).toMatchObject({ lastTouchAt: 100, sceneTouchAt: 100 });
-    s.beginTouch(false);
+    s.pointerDown({ at: 400 });
     s.sceneTouchStart(400);
     expect(useMapStore.getState()).toMatchObject({ lastTouchAt: 400, sceneTouchAt: 400 });
   });
@@ -647,9 +629,9 @@ describe("scene touches", () => {
   it("count a closing touch claimed by a drag on the scene", () => {
     const s = useMapStore.getState();
     useMapStore.setState({ lastTouchAt: 100, sceneTouchAt: 100 });
-    s.beginTouch(true);
+    s.pointerDown({ closes: true, at: 200 });
     s.sceneTouchStart(200);
-    s.claimTouch(250, true);
+    s.claimTouch({ at: 250, onScene: true });
     expect(useMapStore.getState()).toMatchObject({
       closingTouch: false,
       lastTouchAt: 250,
@@ -659,23 +641,50 @@ describe("scene touches", () => {
 });
 
 describe("closePanels", () => {
-  it("closes the information, settings, accessibility and credits panels", () => {
+  it("closes the right-hand panel and the credits panel", () => {
     const s = useMapStore.getState();
-    useMapStore.setState({ settingsOpen: true, creditsOpen: true });
+    useMapStore.setState({ rightPanel: "settings", creditsOpen: true });
     s.closePanels();
-    expect(useMapStore.getState()).toMatchObject({
-      infoOpen: false,
-      settingsOpen: false,
-      accessibilityOpen: false,
-      creditsOpen: false,
-    });
+    expect(useMapStore.getState()).toMatchObject({ rightPanel: null, creditsOpen: false });
   });
 
   it("leaves the news drawer open", () => {
     const s = useMapStore.getState();
-    useMapStore.setState({ newsOpen: true, infoOpen: true });
+    useMapStore.setState({ newsOpen: true, rightPanel: "info" });
     s.closePanels();
-    expect(useMapStore.getState()).toMatchObject({ newsOpen: true, infoOpen: false });
+    expect(useMapStore.getState()).toMatchObject({ newsOpen: true, rightPanel: null });
+  });
+});
+
+describe("zoom buttons", () => {
+  it("press, and a press the same way adds a step", () => {
+    const s = useMapStore.getState();
+    s.pressZoomButton("in");
+    s.releaseZoomButton();
+    s.pressZoomButton("in");
+    expect(useMapStore.getState().zoomMotion).toMatchObject({
+      direction: "in",
+      held: true,
+      stopAt: 2,
+    });
+  });
+
+  it("a press stops the reset button's glide, and the reset stops a press", () => {
+    const s = useMapStore.getState();
+    s.glideToDefaultZoom();
+    s.pressZoomButton("out");
+    expect(useMapStore.getState()).toMatchObject({ zoomGlide: null, zoomMotion: { held: true } });
+    s.glideToDefaultZoom();
+    expect(useMapStore.getState()).toMatchObject({
+      zoomGlide: { from: null, elapsed: 0 },
+      zoomMotion: null,
+    });
+  });
+
+  it("a release with nothing pressed changes nothing", () => {
+    const before = useMapStore.getState();
+    before.releaseZoomButton();
+    expect(useMapStore.getState()).toBe(before);
   });
 });
 

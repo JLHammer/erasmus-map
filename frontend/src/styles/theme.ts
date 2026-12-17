@@ -1,5 +1,10 @@
 /*
- * theme.ts: every colour and size the screen uses, in one place.
+ * theme.ts: the screen's design tokens, in one place: every colour, and the sizes that
+ * set its look (text, icons, corners, blur, the buttons below).
+ *
+ * Where things sit is not here: margins, gaps and the docks' and panels' geometry are in
+ * lib/overlay/placement.ts, as the layout code works them out. Padding and spacing that
+ * only one component uses stay in its own styles.
  *
  * styled-components read it as `theme` (styled.d.ts); the scene, the shaders and the
  * canvas textures import it directly. Sizes are plain numbers in CSS pixels (hence the
@@ -15,7 +20,7 @@ export const theme = {
     text: "#FFFFFF",
     /** Secondary text, e.g. the facts under a title. */
     textMuted: "#FFFFFFB3",
-    /** Something that can't be used right now, e.g. the dock's spin switch with reduced motion. */
+    /** Something that can't be used right now, e.g. a zoom button at its limit, or the calendar's days outside the month. */
     disabled: "#FFFFFF66",
     /** See-through surface for buttons and panels over the map. */
     glass: "#FFFFFF1A",
@@ -196,6 +201,44 @@ export const theme = {
   /** Upper-case headings and tags, which read better a little spaced out. */
   upperCaseLetterSpacing: "0.04em",
 
+  // ── Icons (lucide-react's `size`) ──────────────────────────────────────────────────
+
+  // One key per use, so each can change alone; several happen to share a size.
+  iconPx: {
+    /** The credits' icons, before each heading. */
+    credit: 28,
+    /** The zoom pill's − and +, its biggest: zooming is the map's main control. */
+    zoomButton: 28,
+    /** A dock icon. */
+    dock: 26,
+    /** The round panel buttons in the corners (ui/PanelButton.tsx). */
+    panelButton: 24,
+    /** The zoom pill's reset and spin buttons. */
+    pillButton: 24,
+    /** The mark before a panel's title: the accessibility panel's. */
+    panelTitle: 24,
+    /** The 2D/3D toggle's map and globe. */
+    viewToggle: 22,
+    /** The sky calendar's button. */
+    calendarButton: 22,
+    /** A panel's back chevron, and the settings' chevron to the advanced settings. */
+    chevron: 22,
+    /** A panel's close cross. */
+    closeCross: 20,
+    /** The map's status icons (ui/MapStatus.tsx). */
+    status: 20,
+    /** The sky calendar's month arrows. */
+    monthArrow: 20,
+    /** The scale bar's flip and reset buttons. */
+    scaleBarButton: 20,
+    /** An icon beside a word in a text button: the calendar's back-to-now. */
+    inline: 18,
+    /** The grip at the scale bar's start that shows it can be dragged. */
+    scaleBarGrip: 18,
+  },
+  /** The heavier line of a panel's close cross and chevrons, used with `absoluteStrokeWidth`. */
+  iconBoldStrokePx: 2.5,
+
   // ── Text sizes on the map (canvas textures: lib/markers/labelTexture.ts, lib/markers/pinMarker.ts) ─
 
   mapTextPx: {
@@ -228,11 +271,8 @@ export const theme = {
     maxLengthNarrow: 80,
     /** The ruler's thickness. */
     thickness: 10,
-    /** Its flip and reset buttons, filling the bar's height like the zoom pill's, and their icons. */
+    /** Its flip and reset buttons, filling the bar's height like the zoom pill's. */
     button: 42,
-    buttonIcon: 20,
-    /** The grip at its start that shows it can be dragged. */
-    grip: 18,
   },
 
   // ── Shapes ────────────────────────────────────────────────────────────────────────

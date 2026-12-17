@@ -11,9 +11,7 @@ import styled from "styled-components";
 import { KEEP_CLEAR_ATTRIBUTE } from "../lib/overlay/placement";
 import { darkGlass } from "../styles/darkGlass";
 import { roundButton } from "../styles/roundButton";
-
-/** The icon's size, the same for every panel button. */
-const ICON_SIZE_PX = 24;
+import { theme } from "../styles/theme";
 
 interface PanelButtonProps {
   icon: LucideIcon;
@@ -51,7 +49,7 @@ export function PanelButton({
       aria-controls={panelId}
       onClick={onClick}
     >
-      <Icon size={ICON_SIZE_PX} aria-hidden="true" />
+      <Icon size={theme.iconPx.panelButton} aria-hidden="true" />
     </Button>
   );
 }

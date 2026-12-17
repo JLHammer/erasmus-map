@@ -1,25 +1,27 @@
 /*
- * ZoomButtons: a −, a reset and a + button, side by side in one dark glass pill at the bottom
- * centre of the screen, below the globe (so they move over with it when the news
- * drawer opens), and on the globe a spin button after them. They zoom without a pinch, for visitors who can't pinch or
- * don't know they can (WCAG 2.5.1, Pointer Gestures). The bottom centre is the one
- * spot no panel covers, and the lowest, so a seated visitor reaches it too.
+ * CameraControls: the camera's buttons, in one dark glass pill at the bottom centre of
+ * the screen, below the globe (so they move over with it when the news drawer opens):
+ * −, reset and + to zoom, and on the globe the idle spin's button after them. They zoom
+ * without a pinch, for visitors who can't pinch or don't know they can (WCAG 2.5.1,
+ * Pointer Gestures). The bottom centre is the one spot no panel covers, and the lowest,
+ * so a seated visitor reaches it too.
  *
- * The zoom starts the moment a button is pressed. A tap zooms one ZOOM_STEP, quick
- * taps add up, and a hold keeps zooming and stops where it's let go (lib/camera/zoomMotion.ts). The two
- * buttons share one movement, so pressing the other one turns it round. It stops at
- * the zoom limits, where that button greys out. With reduced motion a press jumps a
+ * The zoom starts the moment a button is pressed. A tap zooms one ZOOM_STEP, quick taps
+ * add up, and a hold keeps zooming and stops where it's let go (lib/camera/zoomMotion.ts).
+ * The two buttons share one movement, so pressing the other one turns it round. It stops
+ * at the zoom limits, where that button greys out. With reduced motion a press jumps a
  * step at once instead, and a hold zooms on at a steady speed.
  *
- * The reset button between them glides back to the default zoom (lib/camera/zoom.ts) over
- * the spot where the camera is, or jumps there with reduced motion. It greys out at
+ * The reset button between them glides back to the default zoom (lib/camera/zoom.ts)
+ * over the spot where the camera is, or jumps there with reduced motion. It greys out at
  * the default zoom. A press on − or + stops its glide, and it stops theirs.
  *
- * They wait during a 2D/3D switch or another flight (e.g. to an expanded location),
- * as a pinch does. A press counts as using the screen even when the same touch closed
- * the docks, and a hold keeps counting, so the idle reset waits. Like every button they
- * never stop the idle spin, which only a touch on the map does: the globe keeps
- * turning while they zoom.
+ * The buttons only press and release (the map store's pressZoomButton and the rest): the
+ * camera rig moves the camera, on the same frames as every other camera movement, with
+ * reduced motion too. A press waits out a 2D/3D switch or another flight (e.g. to an
+ * expanded location), as a pinch does, and zooms when it's over. A press counts as using the screen even when the same touch closed the
+ * docks. Like every button they never stop the idle spin, which only a touch on the map
+ * does: the globe keeps turning while they zoom.
  */
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
@@ -29,144 +31,54 @@ import styled, { css } from "styled-components";
 import { useMapStore } from "../hooks/store/mapStore";
 import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useLanguage } from "../hooks/useLanguage";
-import { MAX_FRAME_SECONDS, STILL } from "../lib/camera/controls";
-import {
-  atDefaultZoom,
-  atZoomLimit,
-  clampAltitude,
-  defaultAltitude,
-  steppedAltitude,
-  ZOOM_STEP,
-} from "../lib/camera/zoom";
-import {
-  pressZoom,
-  releaseZoom,
-  resetZoomAltitude,
-  stepZoomMotion,
-  ZOOM_HOLD_DELAY_MS,
-  ZOOM_RESET_SECONDS,
-} from "../lib/camera/zoomMotion";
-import { easedMorph, isMorphing } from "../lib/map/morph";
+import { atDefaultZoom, atZoomLimit } from "../lib/camera/zoom";
+import { easedMorph } from "../lib/map/morph";
 import { MAP_CENTER_LEFT, mapAspect } from "../lib/overlay/newsDrawer";
 import {
   KEEP_CLEAR_ATTRIBUTE,
   SCREEN_MARGIN_PX,
   ZOOM_BUTTON_SIZE_PX,
-  ZOOM_ICON_SIZE_PX,
 } from "../lib/overlay/placement";
 import { darkGlass } from "../styles/darkGlass";
-import { focusRing } from "../styles/focusRing";
-import type { ZoomDirection, ZoomMotion } from "../types/zoom";
+import { nameTag } from "../styles/nameTag";
+import { pillSegment } from "../styles/pillSegment";
+import { theme } from "../styles/theme";
+import type { ZoomDirection } from "../types/zoom";
 
 /**
  * The map fills the window, less the news drawer when that's open (lib/overlay/newsDrawer.ts),
  * as in the camera rig's limits.
  */
-const screenAspect = (viewShiftPx = useMapStore.getState().viewShiftPx) =>
+const screenAspect = (viewShiftPx: number) =>
   mapAspect(window.innerWidth, window.innerHeight, viewShiftPx);
 
-/** Something else is moving the camera: a 2D/3D switch or a flight. */
-const cameraBusy = () => {
-  const s = useMapStore.getState();
-  return isMorphing(s) || s.returnTo !== null;
-};
-
-export function ZoomButtons() {
+export function CameraControls() {
   const { t } = useLanguage();
-  const motion = useRef<ZoomMotion | null>(null);
-  const frame = useRef(0);
-  const lastFrameAt = useRef(0);
   // The pointer whose release ends the hold: the last one to press.
   const pointer = useRef<number | null>(null);
-  // With reduced motion, the wait between a press's jump and the hold's steady zoom.
-  const holdTimer = useRef(0);
-  // The reset button's glide: where it started (null until the camera is free) and
-  // how far in it is, in seconds.
-  const glide = useRef<{ from: number | null; elapsed: number } | null>(null);
-
-  const tick = (now: number) => {
-    const dt = Math.min((now - lastFrameAt.current) / 1000, MAX_FRAME_SECONDS);
-    lastFrameAt.current = now;
-    const m = motion.current;
-    const g = glide.current;
-    const s = useMapStore.getState();
-    if (g && !cameraBusy()) {
-      g.from ??= s.altitude;
-      g.elapsed += dt;
-      const target = defaultAltitude(easedMorph(s), screenAspect());
-      s.setCamera({ altitude: resetZoomAltitude(g.from, target, g.elapsed), flickVelocity: STILL });
-      if (g.elapsed >= ZOOM_RESET_SECONDS) glide.current = null;
-    }
-    if (m?.held) s.claimTouch(now);
-    if (m && !cameraBusy()) {
-      const { reduceMotion } = useSettingsStore.getState();
-      const { steps, motion: next } = stepZoomMotion(m, dt, reduceMotion);
-      const factor = ZOOM_STEP ** (m.direction === "in" ? -steps : steps);
-      const altitude = clampAltitude(s.altitude * factor, easedMorph(s), screenAspect());
-      if (altitude !== s.altitude) s.setCamera({ altitude, flickVelocity: STILL });
-      // At the limit it has nowhere left to go.
-      motion.current = steps > 0 && altitude === s.altitude ? null : next;
-    }
-    frame.current = motion.current || glide.current ? requestAnimationFrame(tick) : 0;
-  };
-
-  const run = () => {
-    if (frame.current) return;
-    lastFrameAt.current = performance.now();
-    frame.current = requestAnimationFrame(tick);
-  };
 
   /** A button pressed, by `pointerId` (null for a key). */
   const press = (direction: ZoomDirection, pointerId: number | null) => {
     pointer.current = pointerId;
     const s = useMapStore.getState();
     s.claimTouch();
-    clearTimeout(holdTimer.current);
-    glide.current = null;
-    if (!useSettingsStore.getState().reduceMotion) {
-      motion.current = pressZoom(motion.current, direction);
-      run();
-      return;
-    }
-    // Reduced motion: one step at once, then a steady zoom if still held.
-    motion.current = null;
-    if (!cameraBusy()) {
-      const altitude = steppedAltitude(s.altitude, direction, easedMorph(s), screenAspect());
-      s.setCamera({ altitude, flickVelocity: STILL });
-    }
-    holdTimer.current = window.setTimeout(() => {
-      motion.current = pressZoom(null, direction);
-      run();
-    }, ZOOM_HOLD_DELAY_MS);
+    s.pressZoomButton(direction);
   };
 
   /** A press let go. Only the last pointer to press ends the hold. */
   const release = (pointerId: number | null) => {
     if (pointerId !== pointer.current) return;
-    clearTimeout(holdTimer.current);
     pointer.current = null;
-    if (motion.current) motion.current = releaseZoom(motion.current);
+    useMapStore.getState().releaseZoomButton();
   };
 
   /** The reset button: back to the default zoom, gliding or, with reduced motion, at once. */
   const reset = () => {
-    useMapStore.getState().claimTouch();
-    clearTimeout(holdTimer.current);
+    const s = useMapStore.getState();
+    s.claimTouch();
     pointer.current = null;
-    motion.current = null;
-    // With reduced motion, the glide is already over: it jumps on its first frame.
-    const elapsed = useSettingsStore.getState().reduceMotion ? ZOOM_RESET_SECONDS : 0;
-    glide.current = { from: null, elapsed };
-    run();
+    s.glideToDefaultZoom();
   };
-
-  useEffect(
-    () => () => {
-      clearTimeout(holdTimer.current);
-      cancelAnimationFrame(frame.current);
-    },
-    [],
-  );
 
   const handlers = { press, release };
   const spin = useSpin();
@@ -248,9 +160,9 @@ function ZoomButton({ direction, press, release }: ZoomButtonProps) {
       onKeyDown={handleKeyDown}
     >
       {direction === "in" ? (
-        <Plus size={ZOOM_ICON_SIZE_PX} aria-hidden="true" />
+        <Plus size={theme.iconPx.zoomButton} aria-hidden="true" />
       ) : (
-        <Minus size={ZOOM_ICON_SIZE_PX} aria-hidden="true" />
+        <Minus size={theme.iconPx.zoomButton} aria-hidden="true" />
       )}
     </Button>
   );
@@ -273,7 +185,7 @@ function ResetButton({ reset }: { reset: () => void }) {
         if (!atDefault) reset();
       }}
     >
-      <ScanSearch size={24} aria-hidden="true" />
+      <ScanSearch size={theme.iconPx.pillButton} aria-hidden="true" />
     </Button>
   );
 }
@@ -344,7 +256,11 @@ function SpinButton({ on, disabled, nameId, toggle }: ReturnType<typeof useSpin>
       data-spin=""
       onClick={toggle}
     >
-      {on ? <EarthLock size={24} aria-hidden="true" /> : <Rotate3d size={24} aria-hidden="true" />}
+      {on ? (
+        <EarthLock size={theme.iconPx.pillButton} aria-hidden="true" />
+      ) : (
+        <Rotate3d size={theme.iconPx.pillButton} aria-hidden="true" />
+      )}
     </Button>
   );
 }
@@ -393,46 +309,10 @@ const SpinDivider = styled.span`
 
 /** Lights up under the finger like the round buttons (styles/roundButton.ts). */
 const Button = styled.button`
-  display: grid;
-  place-items: center;
+  ${pillSegment}
   width: ${ZOOM_BUTTON_SIZE_PX}px;
   height: ${ZOOM_BUTTON_SIZE_PX}px;
-  border: none;
-  color: ${({ theme }) => theme.colors.text};
-  transition:
-    background-color 0.25s ease-out,
-    color 0.25s ease-out;
 
-  svg {
-    transition: transform 0.2s ease-out;
-  }
-
-  @media (hover: hover) {
-    &:hover:not([aria-disabled="true"]) {
-      background-color: ${({ theme }) => theme.colors.text};
-      color: ${({ theme }) => theme.colors.background};
-    }
-  }
-
-  /* Lights up at once and presses in, and stays lit while held. */
-  &:active:not([aria-disabled="true"]) {
-    background-color: ${({ theme }) => theme.colors.text};
-    color: ${({ theme }) => theme.colors.background};
-    transition-duration: 0s;
-
-    svg {
-      transform: scale(0.85);
-      transition-duration: 0.06s;
-    }
-  }
-
-  &[aria-disabled="true"] {
-    color: ${({ theme }) => theme.colors.disabled};
-    cursor: default;
-  }
-
-  /* Inside the pill, as overflow: hidden would clip an outline outside it. */
-  ${focusRing(-4)}
   &:focus-visible {
     border-radius: ${({ theme }) => theme.radiusPx.pill}px;
   }
@@ -447,16 +327,7 @@ const Name = styled.span<{ $shown: boolean; $long: boolean }>`
   position: absolute;
   right: 0;
   bottom: calc(100% + 10px);
-  padding: 6px 12px;
-  border-radius: ${({ theme }) => theme.radiusPx.card}px;
-  background-color: ${({ theme }) => theme.colors.panel};
-  box-shadow: 0 2px 8px ${({ theme }) => theme.colors.shadow};
-  color: ${({ theme }) => theme.colors.text};
-  font-size: ${({ theme }) => theme.fontSizePx.body}px;
-  white-space: nowrap;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.12s ease-out;
+  ${nameTag}
 
   /* An explanation wraps. */
   ${({ $long }) =>
@@ -466,12 +337,6 @@ const Name = styled.span<{ $shown: boolean; $long: boolean }>`
       max-width: 260px;
       white-space: normal;
       text-wrap: balance;
-    `}
-
-  ${({ $shown }) =>
-    $shown &&
-    css`
-      opacity: 1;
     `}
 
   ${Anchor}:has([data-spin]:focus-visible) > & {

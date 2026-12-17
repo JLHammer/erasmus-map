@@ -7,7 +7,7 @@
  * touch that folds the docks away: see useTouchTracking), at full speed, and stops dead
  * at the next touch. Switching it on with its button starts it straight away, without
  * the wait, until the next touch, and so does a tap on the button during the wait
- * (the button follows the spin itself, not the setting: ui/ZoomButtons.tsx) and
+ * (the button follows the spin itself, not the setting: ui/CameraControls.tsx) and
  * switching back from 2D to 3D with it on, once the globe has folded back. It turns
  * west to east like the real Earth, so places further west keep coming into view. When
  * the spin stops, the globe stays where it got to; it doesn't fly back.
@@ -26,7 +26,7 @@
  */
 
 import type { LatLng } from "../../types/geo";
-import type { CameraState, MapUiState } from "../../types/map";
+import type { CameraState, InteractionState, MapUiState } from "../../types/map";
 import { wrapLng } from "../map/geo";
 import { subsolarPoint } from "../sky/sun";
 
@@ -34,7 +34,8 @@ import { subsolarPoint } from "../sky/sun";
 export interface SpinState
   extends
     Pick<CameraState, "morphProgress" | "returnTo" | "flickVelocity">,
-    Pick<MapUiState, "view" | "touchingScene" | "closingTouch" | "expandedLocationIds"> {}
+    Pick<MapUiState, "view" | "expandedLocationIds">,
+    Pick<InteractionState, "touchingScene" | "closingTouch"> {}
 
 /**
  * How long nobody may touch the screen before the globe starts turning. Short, so the

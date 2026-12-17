@@ -1,13 +1,16 @@
 /*
  * mapStore.ts: the map's shared state.
  *
- * Holds two kinds of state, and they are read in different ways:
+ * Holds three kinds of state, and they are read in different ways:
  *
- * - UI state (view, expanded location, selected activity, info, news, settings and
- *   credits panels, docks, sky calendar and sky time, touching): changes on user
- *   actions. Read it with the hook, e.g. useMapStore((s) => s.view), so the UI
- *   re-renders. The scene reads the sky time with getState() inside useFrame instead,
- *   so picking a moment doesn't re-render it.
+ * - UI state (view, expanded location, selected activity, panels, docks, sky calendar
+ *   and sky time, scale bar): changes on user actions. Read it with the hook, e.g.
+ *   useMapStore((s) => s.view), so the UI re-renders. The scene reads the sky time with
+ *   getState() inside useFrame instead, so picking a moment doesn't re-render it.
+ * - Interaction state (touches, the idle spin): when the screen was last used, and
+ *   whether the globe turns by itself. Written by the page-wide touch listener, the
+ *   touch controls and the camera rig; read with getState() by the idle reset, the
+ *   background refresh and the camera rig. Only `spinning` is meant for the hook.
  * - Camera state (centre, altitude, morph progress, flick velocity, return spot):
  *   changes every frame. The controls write it, and the scene reads it with
  *   useMapStore.getState() inside useFrame. Never subscribe to it with the hook:
@@ -28,19 +31,50 @@ import { create } from "zustand";
 
 import { STILL } from "../../lib/camera/controls";
 import { GLOBE_ALTITUDE } from "../../lib/camera/zoom";
+import { pressZoom, releaseZoom } from "../../lib/camera/zoomMotion";
 import { HOME } from "../../lib/map/geo";
 import { isMorphing } from "../../lib/map/morph";
 import { SCALE_BAR_HOME } from "../../lib/overlay/scaleBarPlace";
 import { offsetFor } from "../../lib/sky/skyTime";
 import type { LatLng } from "../../types/geo";
-import type { CameraSpot, CameraState, MapUiState, MapView, Vec2 } from "../../types/map";
+import type {
+  CameraSpot,
+  CameraState,
+  InteractionState,
+  MapUiState,
+  MapView,
+  Panel,
+  RightPanel,
+  Vec2,
+} from "../../types/map";
 import type { DockSide } from "../../types/settings";
+import type { ZoomDirection } from "../../types/zoom";
+
+/** How expandLocation and expandLocations are asked to expand. */
+export interface ExpandOptions {
+  /**
+   * Fly this point to the centre of the screen, keeping the zoom, so the chips have
+   * room round it. It reuses the view switch's returnTo flight, so drag and pinch
+   * pause until it lands.
+   */
+  flyTo?: LatLng;
+  /** What's expanded holds one activity, so its activity panel opens by itself. */
+  hasOneActivity?: boolean;
+}
+
+/** When a touch happened, and whether it was on the scene. */
+export interface TouchOptions {
+  /** performance.now() of the touch. Now by default. */
+  at?: number;
+  /** On the scene (a drag, a pinch, a 2D/3D switch): it also stops the idle spin. */
+  onScene?: boolean;
+}
 
 /**
- * The whole store: the camera state, the UI state (both in types/map.ts) and the
+ * The whole store: the camera, UI and interaction state (all in types/map.ts) and the
  * actions that change them.
  */
-export interface MapState extends CameraState, MapUiState {
+export interface MapState extends CameraState, MapUiState, InteractionState {
   /**
    * Switches view, remembering the current centre and zoom to fly back to after
    * the unfold. Switching again mid-way keeps the original spot, so it still ends
@@ -49,56 +83,33 @@ export interface MapState extends CameraState, MapUiState {
   setView: (view: MapView) => void;
   toggleView: () => void;
   /**
-   * Expands a location and closes any open activity panel, since that activity belongs to
-   * the previous location, the information, credits and news panels. null collapses everything (a
-   * tap outside), but leaves the news panel open.
-   *
-   * With `flyTo`, the camera also flies that point to the centre of the screen,
-   * keeping the zoom, so the location's chips have room around it. It reuses the
-   * view switch's returnTo flight, so drag and pinch pause until it lands.
+   * Expands a location and closes any open activity panel (that activity belongs to the
+   * previous location), the information, credits and news panels. With `hasOneActivity`
+   * it also closes the other right-hand panels, as its activity panel takes their
+   * place. null collapses everything (a tap outside), but leaves the news panel open.
    */
-  expandLocation: (id: string | null, flyTo?: LatLng, hasOneActivity?: boolean) => void;
+  expandLocation: (id: string | null, options?: ExpandOptions) => void;
   /** Like expandLocation, for several locations at once: a cluster that can't be split. */
-  expandLocations: (ids: readonly string[], flyTo?: LatLng, hasOneActivity?: boolean) => void;
+  expandLocations: (ids: readonly string[], options?: ExpandOptions) => void;
   /**
    * Collapses everything and flies the camera to `spot`, e.g. into a cluster until it
    * splits. Reuses the view switch's returnTo flight, like expandLocation's flyTo.
    */
   flyTo: (spot: CameraSpot) => void;
   /**
-   * Opens the activity panel for an activity, closing the settings and accessibility
-   * panels. null closes it and leaves the location expanded.
+   * Opens the activity panel for an activity, closing the other right-hand panels. null
+   * closes it and leaves the location expanded.
    */
   selectActivity: (id: string | null) => void;
   /**
-   * Opens or closes the information panel. Opening it collapses the expanded location and
-   * closes the settings and accessibility panels.
+   * Opens or closes a panel. What opening one closes is in PANEL_RULES; closing one
+   * closes only it. Closing the news panel leaves the item it showed, so that stays while
+   * it slides shut.
    */
-  setInfoOpen: (open: boolean) => void;
-  toggleInfo: () => void;
-  /**
-   * Opens or closes the news panel. Opening it starts at the list and collapses the
-   * expanded location. Closing it leaves the item it showed, so that stays while it slides shut.
-   */
-  setNewsOpen: (open: boolean) => void;
-  toggleNews: () => void;
+  setPanelOpen: (panel: Panel, open: boolean) => void;
+  togglePanel: (panel: Panel) => void;
   /** Opens a news item in the news panel. null goes back to the list. */
   openNewsItem: (id: string | null) => void;
-  /**
-   * Opens or closes the settings panel. Opening it closes the others on the right: the
-   * accessibility and information panels and the activity panel.
-   */
-  setSettingsOpen: (open: boolean) => void;
-  toggleSettings: () => void;
-  /**
-   * Opens or closes the accessibility panel. Opening it closes the others on the right,
-   * as with the settings panel.
-   */
-  setAccessibilityOpen: (open: boolean) => void;
-  toggleAccessibility: () => void;
-  /** Opens or closes the credits panel. Opening it collapses the expanded location. */
-  setCreditsOpen: (open: boolean) => void;
-  toggleCredits: () => void;
   /**
    * Closes everything on the right-hand side (see isRightSideTaken), for the debug
    * panel to take its place.
@@ -115,52 +126,54 @@ export interface MapState extends CameraState, MapUiState {
   resetSkyTime: () => void;
   /** Camera writes from the controls and the camera rig. Called every frame, so keep it cheap. */
   setCamera: (camera: Partial<CameraState>) => void;
-  /** A finger down and up. Both count as use of the screen, except for a closing touch. */
-  touchStart: (timeMs?: number) => void;
-  touchEnd: (timeMs?: number) => void;
   /**
-   * Notes a touch somewhere on the screen without marking a finger as down, from the
-   * page-wide listener (useTouchTracking), so a tap on any button counts as use.
-   * Not for a closing touch.
+   * A zoom button pressed (lib/camera/zoomMotion.ts pressZoom): it stops the reset
+   * button's glide, and quick presses add up. The camera rig moves the camera.
    */
-  noteTouch: (timeMs?: number) => void;
+  pressZoomButton: (direction: ZoomDirection) => void;
+  /** The zoom button let go: a tap finishes its step, a hold stops about where it is. */
+  releaseZoomButton: () => void;
+  /** The reset button: glides back to the default zoom, stopping a press's movement. */
+  glideToDefaultZoom: () => void;
   /**
-   * A finger goes down on, or the last lifts off, the scene: like touchStart and
-   * touchEnd, and it also stops the idle spin (sceneTouchAt), unless it's a closing touch.
+   * A finger (or mouse button) goes down anywhere on the page, before anything else hears
+   * of it (useTouchTracking). `closes`: it closes something (see closingTouch), so it
+   * doesn't count as use of the screen.
    */
-  sceneTouchStart: (timeMs?: number) => void;
-  sceneTouchEnd: (timeMs?: number) => void;
+  pointerDown: (touch?: { closes?: boolean; at?: number }) => void;
+  /** The last finger lifts, anywhere on the page (useTouchTracking). */
+  pointerUp: (at?: number) => void;
   /**
-   * A touch starts, before anything else hears of it (useTouchTracking): whether it
-   * closes something (see closingTouch).
+   * A finger goes down on, or the last lifts off, the scene (scene/TouchControls.tsx).
+   * It stops the idle spin (sceneTouchAt), unless it's a closing touch.
    */
-  beginTouch: (closes: boolean) => void;
+  sceneTouchStart: (at?: number) => void;
+  sceneTouchEnd: (at?: number) => void;
   /**
    * Counts the touch as use of the screen after all, even a closing one: a zoom button,
-   * a key or the wheel. `onScene`: it also stops the idle spin, as the map was dragged,
-   * pinched or switched between 2D and 3D.
+   * a key or the wheel. With `onScene` it also stops the idle spin, as the map was
+   * dragged, pinched or switched between 2D and 3D.
    */
-  claimTouch: (timeMs?: number, onScene?: boolean) => void;
+  claimTouch: (options?: TouchOptions) => void;
   /**
    * The spin button tapped while the globe stands still: the spin starts now, without
    * the wait after a touch (spinNowAt). It collapses the expanded location and closes
    * its activity panel, as the globe never spins with one expanded. The caller switches
    * the idle spin setting on.
    */
-  startSpin: (timeMs?: number) => void;
+  startSpin: (at?: number) => void;
   /**
-   * A tap on the scene: closes the information, settings, accessibility and credits
-   * panels (scene/BackgroundTap.tsx).
+   * A tap on the scene: closes the panels it closes (see hasTapClosablePanel,
+   * scene/BackgroundTap.tsx).
    */
   closePanels: () => void;
   /**
    * Idle reset: closes the activity panel, the information, settings, accessibility and
    * credits panels, the docks and the sky calendar, puts the sky back to the real time,
-   * collapses the location and opens the news list. The
-   * camera stays over the same spot, back at the default globe zoom: from the flat map
-   * it folds back into the globe there. hooks/useIdleReset.ts calls it three minutes
-   * after the last touch, and switches the idle spin back on. It also puts the scale bar
-   * back in its corner.
+   * collapses the location and opens the news list. The camera stays over the same
+   * spot, back at the default globe zoom: from the flat map it folds back into the globe
+   * there. hooks/useIdleReset.ts calls it three minutes after the last touch, and
+   * switches the idle spin back on. It also puts the scale bar back in its corner.
    */
   resetView: () => void;
   /** Drags the scale bar to `offset` from its corner. The caller keeps it on screen. */
@@ -168,10 +181,10 @@ export interface MapState extends CameraState, MapUiState {
   /** Turns the scale bar upright, or lays it flat again. */
   flipScaleBar: () => void;
   /**
-   * Puts the scale bar back in the corner for the way it lies (lib/overlay/scaleBarPlace.ts), or
-   * with `layFlat` in its first corner lying flat, as the screen starts.
+   * Puts the scale bar back in the corner for the way it lies (lib/overlay/scaleBarPlace.ts),
+   * or with `layFlat` in its first corner lying flat, as the screen starts.
    */
-  resetScaleBar: (layFlat?: boolean) => void;
+  resetScaleBar: (options?: { layFlat?: boolean }) => void;
 }
 
 /** Nothing expanded. Shared, so the selector's value only changes when something is expanded. */
@@ -183,20 +196,41 @@ const DOCKS_CLOSED: Readonly<Record<DockSide, boolean>> = Object.freeze({
   right: false,
 });
 
-/** Closes the dock on one side, for a panel opening over it. */
-const closeDock = (s: MapState, side: DockSide) =>
-  s.docksOpen[side] ? { docksOpen: { ...s.docksOpen, [side]: false } } : {};
-
 /**
- * What a panel opening on the right closes: the other panels there and the right dock.
- * Only one panel shows on each side at a time.
+ * How each panel behaves. Opening one closes the activity panel and the dock on its
+ * side, which it covers.
+ * - `side`: where it opens. The right-hand panels share one place (rightPanel), so
+ *   opening one closes the others. On the left the news drawer and the credits panel
+ *   can be open together, so each has its own field (newsOpen, creditsOpen).
+ * - `collapses`: "always" collapses the expanded location. "oneActivity" only collapses
+ *   one with a single activity, whose activity panel would sit where it opens; a
+ *   location with chips stays, as its chips are on the left. The settings and
+ *   accessibility panels leave the map as it is, so the effect of a switch can be watched.
+ * - `tapCloses`: a tap on the scene closes it (scene/BackgroundTap.tsx, closePanels). Not
+ *   the news drawer, which stays open beside the map while it's used.
  */
-const closeRightPanels = (s: MapState) => ({
-  settingsOpen: false,
-  accessibilityOpen: false,
-  infoOpen: false,
-  ...closeDock(s, "right"),
-});
+const PANEL_RULES: Record<
+  Panel,
+  { side: DockSide; collapses: "always" | "oneActivity"; tapCloses: boolean }
+> = {
+  info: { side: "right", collapses: "always", tapCloses: true },
+  settings: { side: "right", collapses: "oneActivity", tapCloses: true },
+  accessibility: { side: "right", collapses: "oneActivity", tapCloses: true },
+  news: { side: "left", collapses: "always", tapCloses: false },
+  credits: { side: "left", collapses: "always", tapCloses: true },
+};
+
+const isRightPanel = (panel: Panel): panel is RightPanel => PANEL_RULES[panel].side === "right";
+
+/** The panels a tap on the scene closes. */
+const TAP_CLOSABLE = (Object.keys(PANEL_RULES) as Panel[]).filter((p) => PANEL_RULES[p].tapCloses);
+
+/** Whether `panel` is open. */
+export const isPanelOpen = (s: MapUiState, panel: Panel) =>
+  panel === "news" ? s.newsOpen : panel === "credits" ? s.creditsOpen : s.rightPanel === panel;
+
+/** Whether a panel is open that a tap on the scene closes (PANEL_RULES' tapCloses). */
+export const hasTapClosablePanel = (s: MapUiState) => TAP_CLOSABLE.some((p) => isPanelOpen(s, p));
 
 /**
  * Whether a panel has the right-hand side: the settings, accessibility or information
@@ -204,8 +238,52 @@ const closeRightPanels = (s: MapState) => ({
  * activity panel depends on its activities (see ui/ActivityPanel.tsx). The debug panel
  * steps aside for them (ui/DebugPanel.tsx).
  */
-export const isRightSideTaken = (s: MapState) =>
-  s.settingsOpen || s.accessibilityOpen || s.infoOpen || s.expandedLocationIds.length > 0;
+export const isRightSideTaken = (s: MapUiState) =>
+  s.rightPanel !== null || s.expandedLocationIds.length > 0;
+
+/** Closes the dock on one side, for a panel opening over it. */
+const closeDock = (s: MapState, side: DockSide) =>
+  s.docksOpen[side] ? { docksOpen: { ...s.docksOpen, [side]: false } } : {};
+
+/** Closes the right-hand panels and the right dock, for an activity panel opening there. */
+const closeRightPanels = (s: MapState) => ({ rightPanel: null, ...closeDock(s, "right") });
+
+/**
+ * What expanding a location closes on the right. One activity opens its activity panel
+ * there, which takes the whole side. Chips sit on the left, so only a panel that never
+ * shares the map with an expanded location closes (PANEL_RULES' collapses "always": the
+ * information panel).
+ */
+function makeRoomForLocation(
+  s: MapState,
+  { hasOneActivity }: { hasOneActivity: boolean },
+): Partial<MapState> {
+  if (hasOneActivity) return closeRightPanels(s);
+  return s.rightPanel && PANEL_RULES[s.rightPanel].collapses === "always"
+    ? { rightPanel: null }
+    : {};
+}
+
+/** What opening `panel` changes, by PANEL_RULES. */
+function openPanel(s: MapState, panel: Panel): Partial<MapState> {
+  const { side, collapses } = PANEL_RULES[panel];
+  const collapse = collapses === "always" || s.expandedHasOneActivity;
+  return {
+    ...closeDock(s, side),
+    selectedActivityId: null,
+    ...(collapse && { expandedLocationIds: NONE }),
+    ...(isRightPanel(panel) && { rightPanel: panel }),
+    ...(panel === "news" && { newsOpen: true, newsItemId: null }),
+    ...(panel === "credits" && { creditsOpen: true }),
+  };
+}
+
+/** What closing `panel` changes: only it. */
+function closePanel(s: MapState, panel: Panel): Partial<MapState> {
+  if (panel === "news") return { newsOpen: false };
+  if (panel === "credits") return { creditsOpen: false };
+  return s.rightPanel === panel ? { rightPanel: null } : {};
+}
 
 /** The default view: over Techcollege at the default globe zoom. A fresh copy each time. */
 const homeSpot = (): CameraSpot => ({ center: { ...HOME }, altitude: GLOBE_ALTITUDE.default });
@@ -219,6 +297,8 @@ const initialCamera = (): CameraState => ({
   switchPath: null,
   lastSwitchPath: null,
   flickVelocity: STILL,
+  zoomMotion: null,
+  zoomGlide: null,
   returnTo: null,
   viewShiftPx: 0,
 });
@@ -228,11 +308,9 @@ export const useMapStore = create<MapState>()((set, get) => ({
   expandedLocationIds: NONE,
   expandedHasOneActivity: false,
   selectedActivityId: null,
-  infoOpen: false,
+  rightPanel: null,
   newsOpen: true,
   newsItemId: null,
-  settingsOpen: false,
-  accessibilityOpen: false,
   creditsOpen: false,
   docksOpen: DOCKS_CLOSED,
   calendarOpen: false,
@@ -258,15 +336,13 @@ export const useMapStore = create<MapState>()((set, get) => ({
           },
     ),
   toggleView: () => get().setView(get().view === "globe" ? "flat" : "globe"),
-  expandLocation: (id, flyTo, hasOneActivity) =>
-    get().expandLocations(id ? [id] : NONE, flyTo, hasOneActivity),
-  expandLocations: (ids, flyTo, hasOneActivity = false) =>
+  expandLocation: (id, options) => get().expandLocations(id ? [id] : NONE, options),
+  expandLocations: (ids, { flyTo, hasOneActivity = false } = {}) =>
     set((s) => ({
       expandedLocationIds: ids.length > 0 ? [...ids] : NONE,
       expandedHasOneActivity: hasOneActivity,
-      ...(hasOneActivity && closeRightPanels(s)),
+      ...makeRoomForLocation(s, { hasOneActivity }),
       selectedActivityId: null,
-      infoOpen: false,
       creditsOpen: false,
       // A tap on the map (no ids) leaves the news open: only chips need its space.
       ...(ids.length > 0 && { newsOpen: false }),
@@ -281,7 +357,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
     set((s) => ({
       expandedLocationIds: NONE,
       selectedActivityId: null,
-      infoOpen: false,
+      ...(s.rightPanel === "info" && { rightPanel: null }),
       creditsOpen: false,
       ...(!isMorphing(s) && {
         flickVelocity: STILL,
@@ -292,70 +368,11 @@ export const useMapStore = create<MapState>()((set, get) => ({
     set((s) =>
       selectedActivityId ? { ...closeRightPanels(s), selectedActivityId } : { selectedActivityId },
     ),
-  setInfoOpen: (infoOpen) =>
-    set((s) =>
-      infoOpen
-        ? {
-            ...closeRightPanels(s),
-            infoOpen,
-            expandedLocationIds: NONE,
-            selectedActivityId: null,
-          }
-        : { infoOpen },
-    ),
-  toggleInfo: () => get().setInfoOpen(!get().infoOpen),
-  setNewsOpen: (newsOpen) =>
-    set((s) =>
-      newsOpen
-        ? {
-            newsOpen,
-            ...closeDock(s, "left"),
-            newsItemId: null,
-            expandedLocationIds: NONE,
-            selectedActivityId: null,
-          }
-        : { newsOpen },
-    ),
-  toggleNews: () => get().setNewsOpen(!get().newsOpen),
+  setPanelOpen: (panel, open) => set((s) => (open ? openPanel(s, panel) : closePanel(s, panel))),
+  togglePanel: (panel) => get().setPanelOpen(panel, !isPanelOpen(get(), panel)),
   openNewsItem: (newsItemId) => set({ newsItemId }),
-  setSettingsOpen: (settingsOpen) =>
-    set((s) =>
-      settingsOpen
-        ? {
-            ...closeRightPanels(s),
-            settingsOpen,
-            selectedActivityId: null,
-            ...(s.expandedHasOneActivity && { expandedLocationIds: NONE }),
-          }
-        : { settingsOpen },
-    ),
-  toggleSettings: () => get().setSettingsOpen(!get().settingsOpen),
-  setAccessibilityOpen: (accessibilityOpen) =>
-    set((s) =>
-      accessibilityOpen
-        ? {
-            ...closeRightPanels(s),
-            accessibilityOpen,
-            selectedActivityId: null,
-            ...(s.expandedHasOneActivity && { expandedLocationIds: NONE }),
-          }
-        : { accessibilityOpen },
-    ),
-  toggleAccessibility: () => get().setAccessibilityOpen(!get().accessibilityOpen),
-  setCreditsOpen: (creditsOpen) =>
-    set((s) =>
-      creditsOpen
-        ? {
-            creditsOpen,
-            ...closeDock(s, "left"),
-            expandedLocationIds: NONE,
-            selectedActivityId: null,
-          }
-        : { creditsOpen },
-    ),
-  toggleCredits: () => get().setCreditsOpen(!get().creditsOpen),
   closeRightSide: () => {
-    set({ settingsOpen: false, accessibilityOpen: false, infoOpen: false });
+    set({ rightPanel: null });
     if (get().expandedLocationIds.length > 0) get().expandLocation(null);
   },
   setDockOpen: (side, open) =>
@@ -367,38 +384,38 @@ export const useMapStore = create<MapState>()((set, get) => ({
   setSkyTime: (date) => set({ skyTimeOffsetMs: offsetFor(date) }),
   resetSkyTime: () => set({ skyTimeOffsetMs: 0 }),
   setCamera: (camera) => set(camera),
-  touchStart: (timeMs = performance.now()) =>
-    set((s) => ({ isTouching: true, ...(!s.closingTouch && { lastTouchAt: timeMs }) })),
-  touchEnd: (timeMs = performance.now()) =>
-    set((s) => ({ isTouching: false, ...(!s.closingTouch && { lastTouchAt: timeMs }) })),
-  noteTouch: (timeMs = performance.now()) =>
-    set((s) => (!s.closingTouch && timeMs > s.lastTouchAt ? { lastTouchAt: timeMs } : s)),
-  sceneTouchStart: (timeMs = performance.now()) =>
+  pressZoomButton: (direction) =>
+    set((s) => ({ zoomMotion: pressZoom(s.zoomMotion, direction), zoomGlide: null })),
+  releaseZoomButton: () =>
+    set((s) => (s.zoomMotion ? { zoomMotion: releaseZoom(s.zoomMotion) } : s)),
+  glideToDefaultZoom: () => set({ zoomMotion: null, zoomGlide: { from: null, elapsed: 0 } }),
+  pointerDown: ({ closes = false, at = performance.now() } = {}) =>
     set((s) => ({
       isTouching: true,
-      touchingScene: true,
-      ...(!s.closingTouch && { lastTouchAt: timeMs, sceneTouchAt: timeMs }),
+      closingTouch: closes,
+      ...(!closes && { lastTouchAt: Math.max(at, s.lastTouchAt) }),
     })),
-  sceneTouchEnd: (timeMs = performance.now()) =>
+  pointerUp: (at = performance.now()) =>
     set((s) => ({
       isTouching: false,
-      touchingScene: false,
-      ...(!s.closingTouch && { lastTouchAt: timeMs, sceneTouchAt: timeMs }),
+      ...(!s.closingTouch && { lastTouchAt: Math.max(at, s.lastTouchAt) }),
     })),
-  beginTouch: (closingTouch) =>
-    set((s) => (s.closingTouch === closingTouch ? s : { closingTouch })),
-  claimTouch: (timeMs = performance.now(), onScene = false) =>
+  sceneTouchStart: (at = performance.now()) =>
+    set((s) => ({ touchingScene: true, ...(!s.closingTouch && { sceneTouchAt: at }) })),
+  sceneTouchEnd: (at = performance.now()) =>
+    set((s) => ({ touchingScene: false, ...(!s.closingTouch && { sceneTouchAt: at }) })),
+  claimTouch: ({ at = performance.now(), onScene = false } = {}) =>
     set((s) => ({
       closingTouch: false,
-      lastTouchAt: Math.max(timeMs, s.lastTouchAt),
-      ...(onScene && { sceneTouchAt: Math.max(timeMs, s.sceneTouchAt) }),
+      lastTouchAt: Math.max(at, s.lastTouchAt),
+      ...(onScene && { sceneTouchAt: Math.max(at, s.sceneTouchAt) }),
     })),
-  startSpin: (timeMs = performance.now()) =>
-    set({ spinNowAt: timeMs, expandedLocationIds: NONE, selectedActivityId: null }),
+  startSpin: (at = performance.now()) =>
+    set({ spinNowAt: at, expandedLocationIds: NONE, selectedActivityId: null }),
   closePanels: () =>
     set((s) =>
-      s.infoOpen || s.settingsOpen || s.accessibilityOpen || s.creditsOpen
-        ? { infoOpen: false, settingsOpen: false, accessibilityOpen: false, creditsOpen: false }
+      hasTapClosablePanel(s)
+        ? TAP_CLOSABLE.reduce((change, p) => ({ ...change, ...closePanel(s, p) }), {})
         : s,
     ),
   resetView: () => {
@@ -421,13 +438,13 @@ export const useMapStore = create<MapState>()((set, get) => ({
       set({ flickVelocity: STILL, returnTo: backHome });
     }
     set({
+      zoomMotion: null,
+      zoomGlide: null,
       expandedLocationIds: NONE,
       selectedActivityId: null,
-      infoOpen: false,
+      rightPanel: null,
       newsOpen: true,
       newsItemId: null,
-      settingsOpen: false,
-      accessibilityOpen: false,
       creditsOpen: false,
       docksOpen: DOCKS_CLOSED,
       calendarOpen: false,
@@ -437,7 +454,7 @@ export const useMapStore = create<MapState>()((set, get) => ({
   },
   moveScaleBar: (offset) => set((s) => ({ scaleBar: { ...s.scaleBar, offset } })),
   flipScaleBar: () => set((s) => ({ scaleBar: { ...s.scaleBar, vertical: !s.scaleBar.vertical } })),
-  resetScaleBar: (layFlat = false) =>
+  resetScaleBar: ({ layFlat = false } = {}) =>
     set((s) => ({
       scaleBar:
         layFlat || !s.scaleBar.vertical ? SCALE_BAR_HOME : { ...SCALE_BAR_HOME, vertical: true },

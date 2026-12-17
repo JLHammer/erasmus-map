@@ -11,7 +11,6 @@ import {
   useCallback,
   useRef,
   type ComponentProps,
-  type PointerEvent,
   type ReactNode,
   type SyntheticEvent,
 } from "react";
@@ -25,7 +24,6 @@ import { useSettingsStore } from "../hooks/store/settingsStore";
 import { useFade } from "../hooks/useFade";
 import { horizonOpacity, MIN_TAPPABLE_OPACITY, toFrame } from "../lib/map/geo";
 import { easedMorph } from "../lib/map/morph";
-import { handlePanelPointerDown, handlePanelPointerUp } from "../lib/overlay/panelTouch";
 import type { LatLng } from "../types/geo";
 import type { ScreenPoint, ScreenSize } from "../types/screen";
 
@@ -34,15 +32,6 @@ type CalculatePosition = NonNullable<ComponentProps<typeof Html>["calculatePosit
 
 /** Keeps a pointer event from bubbling on to R3F's listeners on the canvas's wrapper. */
 const stop = (event: SyntheticEvent) => event.stopPropagation();
-
-const handlePointerDown = (event: PointerEvent) => {
-  stop(event);
-  handlePanelPointerDown(event);
-};
-const handlePointerUp = (event: PointerEvent) => {
-  stop(event);
-  handlePanelPointerUp(event);
-};
 
 interface HtmlOverlayProps {
   /**
@@ -122,9 +111,9 @@ export function HtmlOverlay({
           ref={measure}
           // Starts hidden: useFrame shows it once it has been measured.
           style={{ visibility: "hidden" }}
-          onPointerDown={handlePointerDown}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
+          onPointerDown={stop}
+          onPointerUp={stop}
+          onPointerCancel={stop}
           onPointerMove={stop}
           onClick={stop}
           onDoubleClick={stop}
